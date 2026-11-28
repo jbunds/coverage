@@ -15,7 +15,7 @@ func (rg *reportGenerator) writeStaticFiles() error {
 		data, err := fs.ReadFile(rg.embeddedFiles, file)
 		if                          err != nil { return fmt.Errorf("cannot read %q: %w",          file, err) }
 		if _, err := f.Write(data); err != nil { return fmt.Errorf("cannot write file %q: %w", outFile, err) }
-		if err := f.Close();        err != nil { return fmt.Errorf("cannot close file %q: %w", outFile, err) }
+		if    err := f.Close();     err != nil { return fmt.Errorf("cannot close file %q: %w", outFile, err) }
 	}
 
 	return nil
