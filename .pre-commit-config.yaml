@@ -14,13 +14,13 @@ repos:
         files: '(?:^action\.ya?ml$|^\.github/(?:workflows|actions)/.*\.ya?ml$)'
   - repo: local
     hooks:
-      - id:                      biome-ci
-        name:                    biome ci
-        entry:                   biome ci
-        files:                   '\.(?:css|js|ts)$'
-        language:                system
-        pass_filenames:          false
-        args:                    [--error-on-warnings]
+      - id:             biome-ci
+        name:           biome ci
+        entry:          biome ci
+        files:          '\.(?:css|js|ts)$'
+        language:       system
+        pass_filenames: false
+        args:           [--error-on-warnings]
   - repo: local
     hooks:
       - id:             typecheck
@@ -47,3 +47,11 @@ repos:
         language:       system
         pass_filenames: false
         require_serial: true
+  - repo: local
+    hooks:
+      - id:             govulncheck
+        name:           govulncheck
+        entry:          govulncheck ./...
+        files:          \.go$|^go\.(?:mod|sum)$
+        language:       system
+        pass_filenames: false
