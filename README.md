@@ -72,7 +72,7 @@ The well-known and relatively large (\~4.0M LoC, \~13,600 Go files, \~3,250 pack
 #### CLI Usage
 
 ```
-$ go get github.com/jbunds/coverage
+$ go install github.com/jbunds/coverage@latest
 
 $ go run github.com/jbunds/coverage
 coverage usage:
