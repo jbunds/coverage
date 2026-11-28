@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "validate-action": "action-validator --verbose action.yml .github/actions/*/action.yml .github/workflows/*.yml",
-    "lint": "biome ci demo/",
+    "lint": "biome ci",
     "typecheck": "bun check"
   },
   "dependencies": {
