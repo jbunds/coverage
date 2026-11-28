@@ -413,13 +413,12 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader,
 
 // pkgPaths extracts all unique package paths from the
 // coverage profile file for subsequent use in primeCaches.
-func (rg *reportGenerator) pkgPaths() ([]string, error) {
+func (rg *reportGenerator) pkgPaths() (allPaths []string, err error) {
 	f, err := rg.fsys.Open(filepath.Clean(rg.profilePath))
 	if err != nil { return nil, err }
 
 	defer func() {
-		closeErr := f.Close()
-		if err == nil { err = closeErr }
+		if closeErr := f.Close(); err == nil { err = closeErr }
 	}()
 
 	modePrefix := []byte("mode:")
@@ -435,7 +434,7 @@ func (rg *reportGenerator) pkgPaths() ([]string, error) {
 		pkgSet[path.Dir(string(line[:idx]))] = struct{}{}
 	}
 
-	allPaths := make([]string, 0, len(pkgSet))
+	allPaths = make([]string, 0, len(pkgSet))
 	for p := range pkgSet { allPaths = append(allPaths, p) }
 
 	return allPaths, scanner.Err()
