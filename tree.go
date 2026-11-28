@@ -216,7 +216,7 @@ func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, s
 	return res, nil
 }
 
-// processFile renders a single <li> tree-node for a Go source file, including its coverge percentage.
+// processFile renders a single <li> tree-node for a Go source file, including its coverage percentage.
 func (tb *treeBuilder) processFile(st *scanState, pkgPath, srcBasename string) (*entryResult, error) {
 	cov     := tb.covState.cov[pkgPath]
 	percent := formatCov(cov.covered, cov.total)
@@ -245,7 +245,7 @@ func (tb *treeBuilder) processFile(st *scanState, pkgPath, srcBasename string) (
 }
 
 // renderSubDirHTML wraps pre-rendered child nodes in a <li> subdirectory
-// tree-node, with its name and aggregated coverge percentage.
+// tree-node, with its name and aggregated coverage percentage.
 func (hb *htmlBuilder) renderSubDirHTML(res *entryResult) {
 	indent  := strings.Repeat("  ", hb.indent)
 	itemID  := html.EscapeString(hb.itemID)

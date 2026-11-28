@@ -72,7 +72,7 @@ func (tn *trieNode) assemble(sb *strings.Builder, depth int, counter *atomic.Uin
 	sb.WriteString(html.EscapeString(tn.segment))
 	sb.WriteString("</label>\n")
 
-	if tn.html != "" { // ignore namespace segments preceeding the module root
+	if tn.html != "" { // ignore namespace segments preceding the module root
 		sb.WriteString(indent)
 		sb.WriteString(`    <span class="cov">`)
 		sb.WriteString(formatCov(tn.covered, tn.total))

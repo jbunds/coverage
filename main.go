@@ -469,7 +469,7 @@ func loadPackages(ctx context.Context, p loadParams, totalPkgs int) (allPkgs []*
 }
 
 // shouldWrite reports whether the user-specified
-// outDir is the not OS-specific null device.
+// outDir is not the OS-specific null device.
 func shouldWrite(fv *flagVals) bool {
 	switch {
 	case runtime.GOOS == "darwin"  && fv.outDir == "/dev/null":
