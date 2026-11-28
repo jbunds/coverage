@@ -25,3 +25,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
       - run:  biome ci
+  typecheck:
+    runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run:  bun install --frozen-lockfile
+      - run:  bun check --no-script
