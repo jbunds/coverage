@@ -40,7 +40,7 @@ func (w *errorWriter) write(s string) {
 	_, w.e = io.WriteString(w.w, s)
 }
 
-// write performs a sticky-error write that optionally
+// writeColor performs a sticky-error write that optionally
 // wraps the provided string in ANSI color codes.
 func (w *errorWriter) writeColor(s, color string) {
 	if w.e != nil { return }
