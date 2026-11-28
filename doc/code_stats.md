@@ -3,7 +3,7 @@
 
 #### code metrics via [`scc`][scc]
 
-see also [COCOMO][cocomo] on Wikpedia
+see also [COCOMO][cocomo] on Wikipedia
 
 ---
 
