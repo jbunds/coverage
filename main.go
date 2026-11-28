@@ -2,7 +2,7 @@
 //
 // This module also generates a directory tree HTML file rendered within an iframe hosted by the rendered index HTML file.
 //
-// The header portion of the index HTML file will also render three buttons when served via HTTP and JavaScript is enabled:
+// The header portion of the index HTML file will also render five buttons when served via HTTP and JavaScript is enabled:
 //
 //   "tree"                   - toggles showing or hiding the source tree pane
 //   "expand" (or "collapse") - toggles opening (or closing) all subdirectories of the source tree
