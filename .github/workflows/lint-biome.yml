@@ -1,14 +1,18 @@
-name: CSS Lint (Biome)
+name: Lint (Biome)
 
 on:
   workflow_dispatch: # allows this workflow to be manually triggered from the UI
-  push:
-    branches: [main]
-    paths:
-      - '**/*.css'
   pull_request:
     branches: [main]
     paths:
+      - '**/*.js'
+      - '**/*.ts'
+      - '**/*.css'
+  push:
+    branches: [main]
+    paths:
+      - '**/*.js'
+      - '**/*.ts'
       - '**/*.css'
 
 permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
@@ -20,4 +24,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
-      - run:  biome ci --verbose .
+      - run:  biome ci
