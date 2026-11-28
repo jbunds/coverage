@@ -111,7 +111,7 @@ func run() int {
 	)
 	defer stop()
 
-	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE) // prevent SIGPIPE from killing the process; writes return EPIPE (handled below)
+	signal.Ignore(syscall.SIGPIPE) // prevent SIGPIPE from killing the process; writes return EPIPE (handled below)
 
 	// disable GC since this is a one-shot batch program with a heap bounded by
 	// the input modules, so GC can consume the majority of CPU time (dominated
