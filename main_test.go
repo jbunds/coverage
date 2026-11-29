@@ -258,12 +258,8 @@ func TestPrimeCaches(t *testing.T) {
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod", "other/go.mod"},
 		pkgLoader:   mockPkgLoader(map[string]loadResult{
-			".": {pkgs: []*packages.Package{
-				{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
-			}},
-			"other": {pkgs: []*packages.Package{
-				{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}},
-			}},
+			".":     {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
+			"other": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}}}},
 		}),
 		fsys:        fstest.MapFS{
 			"cov.out": &fstest.MapFile{

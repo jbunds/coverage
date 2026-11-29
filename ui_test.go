@@ -38,7 +38,7 @@ func TestPrintCoverage(t *testing.T) {
 			"foo       10.00%",
 			"bar/baz   90.00%",
 			"————————————————",
-			"Total     67.65%" + "\n"}, "\n"),
+			"Total     67.65%\n"}, "\n"),
 	}, {
 		name:            "sort by longest path",
 		order:           longest,
@@ -52,7 +52,7 @@ func TestPrintCoverage(t *testing.T) {
 			"boo      100.00%",
 			"foo       10.00%",
 			"————————————————",
-			"Total     67.65%" + "\n"}, "\n"),
+			"Total     67.65%\n"}, "\n"),
 	}, {
 		name:            "sort by lowest coverage",
 		order:           lowest,
@@ -66,7 +66,7 @@ func TestPrintCoverage(t *testing.T) {
 			"bar/baz   90.00%",
 			"boo      100.00%",
 			"————————————————",
-			"Total     67.65%" + "\n"}, "\n"),
+			"Total     67.65%\n"}, "\n"),
 	}, {
 		name:            "sort by highest coverage",
 		order:           highest,
@@ -80,7 +80,7 @@ func TestPrintCoverage(t *testing.T) {
 			"bar/baz   90.00%",
 			"foo       10.00%",
 			"————————————————",
-			"Total     67.65%" + "\n"}, "\n"),
+			"Total     67.65%\n"}, "\n"),
 	}, {
 		name:            "sort lexicographically",
 		order:           lex,
@@ -94,7 +94,7 @@ func TestPrintCoverage(t *testing.T) {
 			"boo      100.00%",
 			"foo       10.00%",
 			"————————————————",
-			"Total     67.65%" + "\n"}, "\n"),
+			"Total     67.65%\n"}, "\n"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -118,21 +118,21 @@ func TestPrintCoverage(t *testing.T) {
 func TestLaunchHTTPServer(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
-		name      string
-		runner    runner
-		wantErr   error
+		name    string
+		runner  runner
+		wantErr error
 	}{{
 		name:   "succeeds",
-		runner:  &mockRunner{outputs: []mockOutput{
+		runner: &mockRunner{outputs: []mockOutput{
 			{}, // Start: coverage -s -outdir ...
 			{}, // Run:   openBrowser
 		}},
 	}, {
 		name:   "Start fails",
-		runner:  &mockRunner{outputs: []mockOutput{
+		runner: &mockRunner{outputs: []mockOutput{
 			{err: errors.New("Start failed")}, // Start: coverage -s -outdir ...
 		}},
-		wantErr:   errors.New("Start failed"),
+		wantErr: errors.New("Start failed"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -159,7 +159,7 @@ func TestOpenBrowser(t *testing.T) {
 	}, {
 		name:    "fails",
 		runner:  &mockRunner{outputs: []mockOutput{{err: errors.New("Run failed")}}},
-		url:    "baz",
+		url:     "baz",
 		wantErr: errors.New("Run failed"),
 	}}
 	for _, tt := range tests {
@@ -191,9 +191,9 @@ func TestFindPortPID(t *testing.T) {
 		wantErr: errors.New("expected integer"),
 	}, {
 		name:    "lsof fails",
-		runner:  &mockRunner{outputs: []mockOutput{{err: errors.New("some lsof error")}}},
+		runner:  &mockRunner{outputs: []mockOutput{{err: errors.New("lsof failed")}}},
 		want:    -1,
-		wantErr: errors.New("some lsof error"),
+		wantErr: errors.New("lsof failed"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -212,17 +212,17 @@ func TestFindPortPID(t *testing.T) {
 func TestGetFD(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
-		name  string
-		fd    any
-		want  int
+		name string
+		fd   any
+		want int
 	}{{
-		name:  "succeeds",
-		fd:    mockFD{fd: 3},
-		want:  3,
+		name: "succeeds",
+		fd:   mockFD{fd: 3},
+		want: 3,
 	}, {
-		name:  "fails",
-		fd:    "not a file",
-		want:  -1,
+		name: "fails",
+		fd:   "not a file",
+		want: -1,
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
