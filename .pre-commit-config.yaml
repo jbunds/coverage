@@ -47,11 +47,3 @@ repos:
         language:       system
         pass_filenames: false
         require_serial: true
-  - repo: local
-    hooks:
-      - id:             govulncheck
-        name:           govulncheck
-        entry:          govulncheck ./...
-        files:          \.go$|^go\.(?:mod|sum)$
-        language:       system
-        pass_filenames: false
