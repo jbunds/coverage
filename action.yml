@@ -56,11 +56,11 @@ runs:
       shell: bash
       if:    inputs.workspace-repos != ''
       run: |
-        dirs=''
+        dirs=()
         while IFS= read -r repo; do
-          dirs="$dirs ./$(basename "$repo")"
+          dirs+=("./$(basename "$repo")")
         done <<< "${{ inputs.workspace-repos }}"
-        go work init . $dirs
+        go work init . "${dirs[@]}"
 
     - name: coverage profile
       id:   coverage_profile
