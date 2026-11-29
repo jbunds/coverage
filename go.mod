@@ -1,6 +1,6 @@
 module github.com/jbunds/coverage
 
-go 1.27.1
+go 1.27.4
 
 require (
 	github.com/google/go-cmp v0.7.0
