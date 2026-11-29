@@ -1,16 +1,15 @@
-if (window.location.protocol !== 'file:') document.getElementById('buttons').classList.add('visible')
-
 const store = {
   get(key, fallback) { try { return localStorage.getItem(key) ?? fallback } catch { return fallback } },
   set(key, value)    { try {        localStorage.setItem(key, value)      } catch {                 } },
 }
 
-const codeFrame = document.getElementById('code')
+const codeFrame    = document.getElementById('code')
+const targetOrigin = location.protocol === 'file:' ? '*' : location.origin
 
 const applyTheme = (theme) => {
   document.documentElement.setAttribute('theme', theme)
   store.set('user-theme', theme)
-  codeFrame.contentWindow.postMessage({ theme, type: 'TOGGLE_THEME' }, location.origin)
+  codeFrame.contentWindow.postMessage({ theme, type: 'TOGGLE_THEME' }, targetOrigin)
 }
 
 const savedTheme = store.get('user-theme')
@@ -61,7 +60,7 @@ document.querySelector('.dropdown-wrapper')?.addEventListener('mouseleave', () =
 const applyLineNumbers = (on) => {
   document.documentElement.setAttribute('line-numbers', on ? '1' : '0')
   store.set('line-numbers', on ? '1' : '0')
-  codeFrame.contentWindow.postMessage({ lineNumbers: on, type: 'TOGGLE_LINE_NUMBERS' }, location.origin)
+  codeFrame.contentWindow.postMessage({ lineNumbers: on, type: 'TOGGLE_LINE_NUMBERS' }, targetOrigin)
 }
 
 applyLineNumbers(store.get('line-numbers', '1') === '1')
@@ -71,7 +70,5 @@ document.getElementById('lines').addEventListener('click', () => {
 })
 
 document.getElementById('funcs').addEventListener('click', () => {
-  const boxes       = codeFrame.contentDocument.querySelectorAll('.func input[type="checkbox"]')
-  const shouldCheck = [...boxes].some(b => !b.checked)
-  for (const b of boxes) b.checked = shouldCheck
+  codeFrame.contentWindow.postMessage({ type: 'TOGGLE_FUNCS' }, targetOrigin)
 })

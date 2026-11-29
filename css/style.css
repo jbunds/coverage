@@ -88,12 +88,10 @@ button:active {
 }
 
 #buttons {
-  display:      none;
+  display:      flex;
   gap:          12px;
   justify-self: end;
 }
-
-#buttons.visible { display: flex }
 
 #tree {
   overflow-y:       auto;
