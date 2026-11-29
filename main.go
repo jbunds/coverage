@@ -142,7 +142,7 @@ func run() int {
 	if err := rg.writeCovHTMLFiles(ctx, progressWriter);          err != nil { return fatal(6, "cannot write HTML coverage files: %v", err) }
 
 	tb := &treeBuilder{
-		fsys:     &localFS{},
+		fsys:     rg.fsys,
 		modPaths: rg.modPaths,
 		outRoot:  rg.outRoot,
 		covState: rg.covState,
@@ -217,7 +217,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 			}
 		}
 
-		root, err := os.OpenRoot(fv.outDir)
+		root, err := rg.fsys.OpenRoot(fv.outDir)
 		if err != nil {
 			return nil, fmt.Errorf("cannot open %q: %v", fv.outDir, err)
 		}
