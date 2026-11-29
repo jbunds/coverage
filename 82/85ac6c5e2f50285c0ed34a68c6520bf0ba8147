@@ -1,1 +1,1 @@
-{"go-coverage-action-fmt":1,"coverage_pct":78.50919651500485,"pkg_stats":{"github.com/jbunds/coverage":[87.89808917197452],"github.com/jbunds/fractal":[46.167883211678834],"github.com/jbunds/progress":[96.18138424821002]},"skipped_count":0}
+{"go-coverage-action-fmt":1,"coverage_pct":87.89808917197452,"pkg_stats":{"github.com/jbunds/coverage":[87.89808917197452]},"skipped_count":0}
