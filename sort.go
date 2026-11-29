@@ -34,6 +34,28 @@ const ( // must cohere with `allowedSortOrders` in flags.go
 	longest
 )
 
+// byKey returns a comparator that sorts by the extracted key,
+// breaking ties lexicographically.
+//
+// If desc is true, the primary key is compared in descending order.
+//
+// Integer keys (path depth, string length) are passed as float64;
+// the conversion is lossless for all realistic values (well under 2^53).
+func byKey(key func(string) float64, desc bool) func(a, b string) int {
+	return func(a, b string) int {
+		c := cmp.Compare(key(a), key(b))
+		if desc { c = -c }
+		if c != 0 { return c }
+		return strings.Compare(a, b)
+	}
+}
+
+// percent returns the coverage ratio in [0, 1].
+func (c coverage) percent() float64 {
+	if c.total == 0 { return 0 }
+	return float64(c.covered) / float64(c.total)
+}
+
 // sortLex sorts file paths lexicographically.
 func (cs *coverageState) sortLex() []string {
 	return slices.SortedFunc(maps.Keys(cs.cov), strings.Compare)
@@ -41,64 +63,36 @@ func (cs *coverageState) sortLex() []string {
 
 // sortByShallowPath first sorts file paths by path depth (shallowest first) and then lexicographically.
 func (cs *coverageState) sortByShallowPath() []string {
-	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
-		depthA, depthB := strings.Count(a, "/"), strings.Count(b, "/")
-		if depthA != depthB { return cmp.Compare(depthA, depthB) }
-		return strings.Compare(a, b)
-	})
+	depth := func(s string) float64 { return float64(strings.Count(s, "/")) }
+	return slices.SortedFunc(maps.Keys(cs.cov), byKey(depth, false))
 }
 
 // sortByDeepPath first sorts file paths by path depth (deepest first) and then lexicographically.
 func (cs *coverageState) sortByDeepPath() []string {
-	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
-		depthA, depthB := strings.Count(a, "/"), strings.Count(b, "/")
-		if depthA != depthB { return cmp.Compare(depthB, depthA) }
-		return strings.Compare(a, b)
-	})
+	depth := func(s string) float64 { return float64(strings.Count(s, "/")) }
+	return slices.SortedFunc(maps.Keys(cs.cov), byKey(depth, true))
 }
 
 // sortByLowCov first sorts file paths by coverage (lowest first) and then lexicographically.
 func (cs *coverageState) sortByLowCov() []string {
-	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
-		aCovered, bCovered := cs.cov[a].covered, cs.cov[b].covered
-		aTotal,   bTotal   := cs.cov[a].total,   cs.cov[b].total
-		aPercent, bPercent := 0.0, 0.0
-		if aTotal   >  0        { aPercent = float64(aCovered) / float64(aTotal) }
-		if bTotal   >  0        { bPercent = float64(bCovered) / float64(bTotal) }
-		if aPercent != bPercent { return cmp.Compare(aPercent, bPercent) }
-		return strings.Compare(a, b)
-	})
+	pct := func(s string) float64 { return cs.cov[s].percent() }
+	return slices.SortedFunc(maps.Keys(cs.cov), byKey(pct, false))
 }
 
 // sortByHighCov first sorts file paths by coverage (highest first) and then lexicographically.
 func (cs *coverageState) sortByHighCov() []string {
-	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
-		aCovered, bCovered := cs.cov[a].covered, cs.cov[b].covered
-		aTotal,   bTotal   := cs.cov[a].total,   cs.cov[b].total
-		aPercent, bPercent := 0.0, 0.0
-		if aTotal   > 0         { aPercent = float64(aCovered) / float64(aTotal) }
-		if bTotal   > 0         { bPercent = float64(bCovered) / float64(bTotal) }
-		if aPercent != bPercent { return cmp.Compare(bPercent, aPercent) }
-		return strings.Compare(a, b)
-	})
+	pct := func(s string) float64 { return cs.cov[s].percent() }
+	return slices.SortedFunc(maps.Keys(cs.cov), byKey(pct, true))
 }
 
 // sortByShortPath first sorts file paths by path length (shortest first) and then lexicographically.
 func (cs *coverageState) sortByShortPath() []string {
-	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
-		aLen, bLen := len(a), len(b)
-		if aLen != bLen { return cmp.Compare(aLen, bLen) }
-		return strings.Compare(a, b)
-	})
+	return slices.SortedFunc(maps.Keys(cs.cov), byKey(func(s string) float64 { return float64(len(s)) }, false))
 }
 
 // sortByLongPath first sorts file paths by path length (longest first) and then lexicographically.
 func (cs *coverageState) sortByLongPath() []string {
-	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
-		aLen, bLen := len(a), len(b)
-		if aLen != bLen { return cmp.Compare(bLen, aLen) }
-		return strings.Compare(a, b)
-	})
+	return slices.SortedFunc(maps.Keys(cs.cov), byKey(func(s string) float64 { return float64(len(s)) }, true))
 }
 
 // bind returns the sort function for the given order; unrecognized orders default to lex.
