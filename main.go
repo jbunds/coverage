@@ -177,7 +177,6 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 		fsys:              &localFS{},
 		covState:          &coverageState{},
 		outRoot:           nullRoot{},
-		goModFiles:        splitGoModFiles(fv.goModFiles), // updated by registerModPaths
 		profilePath:       filepath.Clean(fv.coverProfileFile),
 		profiles:          profiles,
 		pkgDirCache:       make(map[string]string),
