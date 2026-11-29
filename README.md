@@ -86,7 +86,7 @@ coverage usage:
     	per-file coverage stdout rows sort order
   -outdir string
     	path where HTML files will be written
-  -s	serve the generated HTML via a Python HTTP server
+  -s	serve the generated HTML via an HTTP server
 ```
 
 ---

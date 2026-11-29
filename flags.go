@@ -40,7 +40,7 @@ func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
 	fs.StringVar(&coverProfileFile, "coverprofile", "",       "path to the coverage profile file")
 	fs.StringVar(&outDir,           "outdir",       "",       "path where HTML files will be written")
 	fs.BoolVar(  &noBrowser,        "n",            false,    "suppress opening the browser (overrides -s)")
-	fs.BoolVar(  &httpServer,       "s",            false,    "serve the generated HTML via a Python HTTP server")
+	fs.BoolVar(  &httpServer,       "s",            false,    "serve the generated HTML via an HTTP server")
 	fs.Func(                        "order",                  "per-file coverage stdout rows sort order", func(val string) error {
 		switch val {
 		case "lex":
@@ -73,7 +73,7 @@ func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
 		return nil, err
 	}
 
-	if coverProfileFile == "" {
+	if coverProfileFile == "" && !httpServer {
 		fs.Usage()
 		return nil, errors.New("no value specified for -coverprofile")
 	}

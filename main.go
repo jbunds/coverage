@@ -121,6 +121,11 @@ func run() int {
 	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]))
 	if err != nil { return fatal(1, "cannot parse flags: %v", err) }
 
+	if fv.httpServer && fv.coverProfileFile == "" {
+		serveFiles(ctx, fv.outDir)
+		return 0
+	}
+
 	rg, err := newReportGenerator(fv)
 	if err != nil { return fatal(2, "cannot instantiate report generator: %v", err) }
 	defer rg.outRoot.Close()

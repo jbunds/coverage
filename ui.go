@@ -2,10 +2,13 @@ package main
 
 import (
 	"cmp"
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,9 +17,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/term"
 )
+
+const port = "8000"
 
 // printCoverage prints per-file coverage percentages to stdout.
 func (cs *coverageState) printCoverage(w io.Writer) error {
@@ -83,7 +89,7 @@ func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
 	}
 
 	if fv.httpServer {
-		return launchHTTPServer(runner, rg.outRoot.Name(), portInUse)
+		return launchHTTPServer(runner, rg.outRoot.Name())
 	}
 
 	absPath, err := filepath.Abs(filepath.Join(rg.outRoot.Name(), "index.html"))
@@ -96,19 +102,8 @@ func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
 	return openBrowser(runner, absPath)
 }
 
-// launchHTTPServer launches a Python HTTP server when -s is set and -n is not set.
-func launchHTTPServer(runner runner, outDir string, portInUse func(string) bool) error {
-	python := "python3"
-	if runtime.GOOS == "windows" {
-		python = "python"
-	}
-	pyPath, err := exec.LookPath(python)
-	if err != nil {
-		return err
-	}
-
-	const port = "8000" // https://docs.python.org/3/library/http.server.html#cmdoption-http.server-arg-port
-
+// launchHTTPServer launches an HTTP server when -s is set and -n is not set.
+func launchHTTPServer(runner runner, outDir string) error {
 	url := "http://localhost:" + port
 
 	if portInUse(port) {
@@ -119,20 +114,48 @@ func launchHTTPServer(runner runner, outDir string, portInUse func(string) bool)
 			}
 			fmt.Fprintf(os.Stderr, "%s; opening browser\n", msg)
 		}
-		return openBrowser(runner, url) // assume the process listening on port 8000 is an HTTP server rather than launch a new one
+		return openBrowser(runner, url)
 	}
 
-	cmd := exec.Command(pyPath, "-m", "http.server", "-d", outDir) // #nosec G204 G702 - no shell (no injection); outDir confined to outRoot (no path escape)
+	exe, err := os.Executable()
+	if err != nil { return err }
 
-	if err := runner.Start(cmd); err != nil {
-		return err
-	}
+	cmd := exec.Command(exe, "-s", "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (absolute path); outDir is user-specified but confined to outRoot
+	if err := runner.Start(cmd); err != nil { return err }
 
-	if runtime.GOOS != "windows" && isTerm(os.Stderr) {
-		fmt.Fprintf(os.Stderr, "HTTP server listening on port %s (PID: %d)\n", port, cmd.Process.Pid)
+	if isTerm(os.Stderr) {
+		fmt.Fprintf(os.Stderr, "HTTP server listening on %s (PID: %d)\n", url, cmd.Process.Pid)
 	}
 
 	return openBrowser(runner, url)
+}
+
+// serveFiles serves the generated HTML files until the context is canceled.
+func serveFiles(ctx context.Context, dir string) {
+	if _, err := os.Stat(dir); err != nil {
+		fmt.Fprintf(os.Stderr, "cannot serve %q: %v\n", dir, err)
+		os.Exit(1)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:" + port)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "cannot listen on port %s: %v\n", port, err)
+		os.Exit(1)
+	}
+	srv := &http.Server{
+		Handler:           http.FileServer(http.Dir(dir)),
+		ReadHeaderTimeout: 10 * time.Second, // satisfy GOSEC G112
+	}
+	go func() {
+		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
+			fmt.Fprintf(os.Stderr, "server error: %v\n", err)
+		}
+	}()
+
+	<-ctx.Done()
+
+	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		fmt.Fprintf(os.Stderr, "shutdown error: %v\n", err)
+	}
 }
 
 // openBrowser opens the default browser with the specified URL.
@@ -153,7 +176,7 @@ func openBrowser(runner runner, url string) error {
 
 // findPortPID searches for a process listening on the specified port and returns its PID if found.
 func findPortPID(runner runner, port string) (int, error) {
-	out, err := runner.Output(exec.Command("lsof", "-ti", ":" + port)) // #nosec G204 - port is a const defined in launchHTTPServer()
+	out, err := runner.Output(exec.Command("lsof", "-ti", "tcp:" + port, "-sTCP:LISTEN")) // #nosec G204 - port is a const defined in launchHTTPServer()
 	if err != nil { return -1, err }
 	var pid int
 	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d", &pid); err != nil {

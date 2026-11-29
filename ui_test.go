@@ -120,35 +120,24 @@ func TestLaunchHTTPServer(t *testing.T) {
 	tests := []struct{
 		name      string
 		runner    runner
-		portInUse func(string) bool
 		wantErr   error
 	}{{
 		name:   "succeeds",
 		runner:  &mockRunner{outputs: []mockOutput{
-			{}, // Output: findPortPID -> no listener
-			{}, // Start:  python -m http.server
-			{}, // Run:    openBrowser
+			{}, // Start: coverage -s -outdir ...
+			{}, // Run:   openBrowser
 		}},
-		portInUse: func(_ string) bool { return false },
-	}, {
-		name:   "port in use",
-		runner:  &mockRunner{outputs: []mockOutput{
-			{}, // Run: openBrowser (findPortPID skipped: isTerm is false in tests)
-		}},
-		portInUse: func(_ string) bool { return true },
-		wantErr:   nil,
 	}, {
 		name:   "Start fails",
 		runner:  &mockRunner{outputs: []mockOutput{
-			{err: errors.New("Start failed")}, // Start:  python -m http.server
+			{err: errors.New("Start failed")}, // Start: coverage -s -outdir ...
 		}},
-		portInUse: func(_ string) bool { return false },
 		wantErr:   errors.New("Start failed"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			err := launchHTTPServer(tt.runner, "foo", tt.portInUse)
+			err := launchHTTPServer(tt.runner, "foo")
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("launchHTTPServer(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
@@ -193,8 +182,8 @@ func TestFindPortPID(t *testing.T) {
 		wantErr error
 	}{{
 		name:   "succeeds",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "8000"}}},
-		want:   8000,
+		runner: &mockRunner{outputs: []mockOutput{{stdout: "12345"}}},
+		want:   12345,
 	}, {
 		name:    "pid not found",
 		runner:  &mockRunner{outputs: []mockOutput{{stdout: "not an integer"}}},
@@ -209,7 +198,7 @@ func TestFindPortPID(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := findPortPID(tt.runner, "8000")
+			got, err := findPortPID(tt.runner, port)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("findPortPID(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
