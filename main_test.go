@@ -6,7 +6,6 @@ import (
 	"go/types"
 	"io"
 	"io/fs"
-	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -19,16 +18,18 @@ import (
 func TestRegisterModPaths(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
-		name       string
-		fsys       fs.FS
-		goModFiles string
-		want       []string
-		wantErr    error
+		name           string
+		fsys           fs.FS
+		goModFiles     string
+		want           []string
+		wantGoModFiles []string
+		wantErr        error
 	}{{
-		name:       "single go.mod file",
-		fsys:       fstest.MapFS{"go.mod": &fstest.MapFile{Data: []byte("module github.com/foo/bar")}},
-		goModFiles: "go.mod",
-		want:       []string{"github.com/foo/bar"},
+		name:           "single go.mod file",
+		fsys:           fstest.MapFS{"go.mod": &fstest.MapFile{Data: []byte("module github.com/foo/bar")}},
+		goModFiles:     "go.mod",
+		want:           []string{"github.com/foo/bar"},
+		wantGoModFiles: []string{"go.mod"},
 	}, {
 		name:       "cannot read go.mod",
 		fsys:       fstest.MapFS{},
@@ -40,13 +41,24 @@ func TestRegisterModPaths(t *testing.T) {
 		goModFiles: "go.mod",
 		wantErr:    errors.New(`cannot parse "go.mod": go.mod:1: unknown directive: bad_directive`),
 	}, {
-		name:       "go.work file",
-		fsys:       fstest.MapFS{
+		name:           "go.work file",
+		fsys:           fstest.MapFS{
 			"go.work":    &fstest.MapFile{Data: []byte("use ./foo")},
 			"foo/go.mod": &fstest.MapFile{Data: []byte("module foo")},
 		},
-		goModFiles: "go.work",
-		want:       []string{"foo"},
+		goModFiles:     "go.work",
+		want:           []string{"foo"},
+		wantGoModFiles: []string{"foo/go.mod"},
+	}, {
+		name:           "multi-module go.work",
+		fsys:           fstest.MapFS{
+			"go.work":    &fstest.MapFile{Data: []byte("use (\n	.\n	./bar\n)")},
+			"go.mod":     &fstest.MapFile{Data: []byte("module github.com/foo/bar")},
+			"bar/go.mod": &fstest.MapFile{Data: []byte("module github.com/foo/bar/baz")},
+		},
+		goModFiles:     "go.work",
+		want:           []string{"github.com/foo/bar", "github.com/foo/bar/baz"},
+		wantGoModFiles: []string{"go.mod", "bar/go.mod"},
 	}, {
 		name:       "cannot read go.work",
 		fsys:       fstest.MapFS{},
@@ -85,6 +97,9 @@ func TestRegisterModPaths(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, rg.modPaths); diff != "" {
 				t.Errorf("registerModPaths(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+			if diff := cmp.Diff(tt.wantGoModFiles, rg.goModFiles); diff != "" {
+				t.Errorf("registerModPaths(%q) goModFiles mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
 	}
@@ -130,8 +145,11 @@ func TestResolveRepoURLs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			rg  := &reportGenerator{modPaths: []string{"github.com/foo/bar"}}
-			err := rg.resolveRepoURLs(tt.runner, &flagVals{goModFiles: "go.mod"})
+			rg  := &reportGenerator{
+				modPaths:   []string{"github.com/foo/bar"},
+				goModFiles: []string{"go.mod"},
+			}
+			err := rg.resolveRepoURLs(tt.runner)
 			if err != nil {
 				t.Errorf("resolveRepoURL(%q) returned unexpected error: %v", tt.name, err)
 			}
@@ -191,33 +209,34 @@ func TestPkgPaths(t *testing.T) {
 	}
 }
 
+// mockPkgLoader returns a pkgLoader that dispatches on cfg.Dir.
+func mockPkgLoader(m map[string]loadResult) pkgLoader {
+	return func(cfg *packages.Config, _ ...string) ([]*packages.Package, error) {
+		r := m[cfg.Dir]
+		return r.pkgs, r.err
+	}
+}
+
 func TestPrimeCaches(t *testing.T) {
 	t.Parallel()
-	mockPkgLoader := func(_ *packages.Config, patterns ...string) ([]*packages.Package, error) {
-		pkgs := make([]*packages.Package, len(patterns))
-		for i, p := range patterns {
-			if strings.Contains(p, "this/will/fail") {
-				return nil, errors.New("packages.Load failed")
-			}
-			filename := filepath.Join(p, filepath.Base(p) + ".go")
-			if p == "github.com/foo/bar"     { filename = "github.com/foo/bar/baz.go"     }
-			if p == "github.com/foo/bar/boo" { filename = "github.com/foo/bar/boo/bug.go" }
-			pkgs[i] = &packages.Package{
-				PkgPath: p,
-				GoFiles: []string{filename},
-			}
-		}
-		return pkgs, nil
-	}
 	tests := []struct {
 		name        string
 		profilePath string
+		goModFiles  []string
+		pkgLoader   pkgLoader
 		fsys        fs.FS
 		want        map[string]string
 		wantErr     error
 	}{{
 		name:        "succeeds",
 		profilePath: "cov.out",
+		goModFiles:  []string{"go.mod"},
+		pkgLoader:   mockPkgLoader(map[string]loadResult{
+			".": {pkgs: []*packages.Package{
+				{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
+				{PkgPath: "github.com/foo/bar/boo", GoFiles: []string{"github.com/foo/bar/boo/bug.go"}},
+			}},
+		}),
 		fsys:        fstest.MapFS{
 			"cov.out": &fstest.MapFile{
 				Data: []byte(strings.Join([]string{
@@ -235,18 +254,51 @@ func TestPrimeCaches(t *testing.T) {
 			"github.com/foo/bar/boo": "github.com/foo/bar/boo",
 		},
 	}, {
+		name:        "multi-module accumulation",
+		profilePath: "cov.out",
+		goModFiles:  []string{"go.mod", "other/go.mod"},
+		pkgLoader:   mockPkgLoader(map[string]loadResult{
+			".": {pkgs: []*packages.Package{
+				{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+			}},
+			"other": {pkgs: []*packages.Package{
+				{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}},
+			}},
+		}),
+		fsys:        fstest.MapFS{
+			"cov.out": &fstest.MapFile{
+				Data: []byte(strings.Join([]string{
+					"mode: set",
+					"github.com/foo/bar/baz.go:0",
+					"github.com/foo/baz/boo.go:0",
+				}, "\n")),
+			},
+			"github.com/foo/bar/baz.go": &fstest.MapFile{Data: []byte("package bar")},
+			"github.com/foo/baz/boo.go": &fstest.MapFile{Data: []byte("package baz")},
+		},
+		want: map[string]string{
+			"github.com/foo/bar": "github.com/foo/bar",
+			"github.com/foo/baz": "github.com/foo/baz",
+		},
+	}, {
 		name:        "cannot read coverage profile file",
 		profilePath: "nope",
+		goModFiles:  []string{"go.mod"},
+		pkgLoader:   mockPkgLoader(nil),
 		fsys:        fstest.MapFS{},
 		wantErr:     errors.New("open nope: file does not exist"),
 	}, {
 		name:        "packages.Load fails",
 		profilePath: "cov.out",
+		goModFiles:  []string{"go.mod"},
+		pkgLoader:   mockPkgLoader(map[string]loadResult{
+			".": {err: errors.New("packages.Load failed")},
+		}),
 		fsys:        fstest.MapFS{
 			"cov.out": &fstest.MapFile{
 				Data: []byte(strings.Join([]string{
 					"mode: set",
-					"this/will/fail/fosho:0",
+					"this/will/fail:0",
 				}, "\n")),
 			},
 		},
@@ -258,12 +310,12 @@ func TestPrimeCaches(t *testing.T) {
 			rg := &reportGenerator{
 				fsys:        &mockFS{FS: tt.fsys},
 				profilePath: tt.profilePath,
-				goModFiles:  []string{"go.mod"},
+				goModFiles:  tt.goModFiles,
 				pkgDirCache: make(map[string]string),
 				globalTypes: make(map[string]*types.Info),
 				globalASTs:  make(map[string]*ast.File),
 			}
-			err := rg.primeCaches(t.Context(), mockPkgLoader, io.Discard)
+			err := rg.primeCaches(t.Context(), tt.pkgLoader, io.Discard)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("primeCaches(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}

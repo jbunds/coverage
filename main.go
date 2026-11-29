@@ -30,7 +30,6 @@ import (
 	"os/signal"
 	"path"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -133,7 +132,7 @@ func run() int {
 	if !isTerm(os.Stdin) { fmt.Fprintln(os.Stderr) }
 
 	if err := rg.registerModPaths(fv);                            err != nil { return fatal(3, "cannot determine module path: %v",     err) }
-	if err := rg.resolveRepoURLs(&realRunner{}, fv);              err != nil { return fatal(4, "cannot resolve repository URL: %v",    err) }
+	if err := rg.resolveRepoURLs(&realRunner{});                  err != nil { return fatal(4, "cannot resolve repository URL: %v",    err) }
 	if err := rg.primeCaches(ctx, packages.Load, progressWriter); err != nil { return fatal(5, "cannot index assets: %v",              err) }
 	if err := rg.writeCovHTMLFiles(ctx, progressWriter);          err != nil { return fatal(6, "cannot write HTML coverage files: %v", err) }
 
@@ -204,7 +203,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	}
 
 	rg.covState.sort = fv.sortOrder.bind(rg.covState)
-	rg.write         = shouldWrite(fv)
+	rg.write         = fv.outDir != "/dev/null" && !strings.EqualFold(fv.outDir, "nul")
 
 	if rg.write {
 		info, err := rg.fsys.Stat(fv.outDir)
@@ -224,12 +223,15 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	return rg, nil
 }
 
-// registerModPaths parses the go.work or go.mod files
-// and appends their module paths to modPaths.
+// registerModPaths resolves each specified go.work or go.mod file (expanding
+// go.work files into their constituent go.mod paths), sets goModFiles to the
+// resolved list, and appends each module path to modPaths.
 func (rg *reportGenerator) registerModPaths(fv *flagVals) error {
+	var goModFiles []string
 	for _, file := range splitGoModFiles(fv.goModFiles) {
 		paths, err := rg.goModPaths(file)
 		if err != nil { return err }
+		goModFiles = append(goModFiles, paths...)
 		for _, p := range paths {
 			if err := rg.registerModPath(p); err != nil {
 				return err
@@ -237,6 +239,7 @@ func (rg *reportGenerator) registerModPaths(fv *flagVals) error {
 		}
 	}
 
+	rg.goModFiles = goModFiles
 	return nil
 }
 
@@ -289,7 +292,7 @@ func (rg *reportGenerator) registerModPath(goModFile string) error {
 // resolveRepoURLs determines the repository URL for the Go module
 // by reading the git remote origin and normalizing it to an HTTP(S) URL,
 // falling back to the module path if no remote is configured.
-func (rg *reportGenerator) resolveRepoURLs(runner runner, fv *flagVals) error {
+func (rg *reportGenerator) resolveRepoURLs(runner runner) error {
 	// handles custom import paths (a.k.a. "vanity URLs") resolved via the `go-import`
 	// <meta> tag discovery mechanism described in https://go.dev/ref/mod#vcs-find:
 	//
@@ -299,10 +302,10 @@ func (rg *reportGenerator) resolveRepoURLs(runner runner, fv *flagVals) error {
 	//
 	//   https://pkg.go.dev/cmd/go#hdr-Fully_qualified_import_paths
 
-	for i, goModFile := range splitGoModFiles(fv.goModFiles) {
-		cmd       := exec.Command("git", "config", "--get", "remote.origin.url")
-		cmd.Dir    = filepath.Dir(goModFile)
-		out, err  := runner.Output(cmd)
+	for i, goModFile := range rg.goModFiles {
+		cmd      := exec.Command("git", "config", "--get", "remote.origin.url")
+		cmd.Dir   = filepath.Dir(goModFile)
+		out, err := runner.Output(cmd)
 		if err != nil {
 			rg.repoURLs = append(rg.repoURLs, "https://" + rg.modPaths[i]) // fallback to module path
 			continue
@@ -387,7 +390,12 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader,
 			prog:         pkgsProg,
 		}
 
-		if allPkgs, totalASTFiles, err = loadPackages(ctx, lp, totalPkgs); err != nil { return err }
+		var modPkgs     []*packages.Package
+		var modASTFiles int
+
+		if modPkgs, modASTFiles, err = loadPackages(ctx, lp, totalPkgs); err != nil { return err }
+		allPkgs        = append(allPkgs, modPkgs...)
+		totalASTFiles += modASTFiles
 	}
 
 	astsProg := progress.New(ctx, uint64(totalASTFiles), progressWriter)
@@ -465,20 +473,6 @@ func loadPackages(ctx context.Context, p loadParams, totalPkgs int) (allPkgs []*
 			p.prog.Report(0, string(p.spinner[n]) + " type-checking " + strconv.Itoa(totalPkgs) + " package(s)")
 		}
 	}
-}
-
-// shouldWrite reports whether the user-specified
-// outDir is not the OS-specific null device.
-func shouldWrite(fv *flagVals) bool {
-	switch {
-	case runtime.GOOS == "darwin"  && fv.outDir == "/dev/null":
-		return false
-	case runtime.GOOS == "linux"   && fv.outDir == "/dev/null":
-		return  false
-	case runtime.GOOS == "windows" && fv.outDir == "nul":
-		return  false
-	}
-	return true
 }
 
 // splitGoModFiles splits the comma-delimited list of
