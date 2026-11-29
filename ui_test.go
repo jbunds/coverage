@@ -118,9 +118,10 @@ func TestPrintCoverage(t *testing.T) {
 func TestLaunchHTTPServer(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
-		name    string
-		runner  runner
-		wantErr error
+		name      string
+		runner    runner
+		portInUse func(string) bool
+		wantErr   error
 	}{{
 		name:   "succeeds",
 		runner:  &mockRunner{outputs: []mockOutput{
@@ -128,33 +129,26 @@ func TestLaunchHTTPServer(t *testing.T) {
 			{}, // Start:  python -m http.server
 			{}, // Run:    openBrowser
 		}},
+		portInUse: func(_ string) bool { return false },
 	}, {
 		name:   "port in use",
 		runner:  &mockRunner{outputs: []mockOutput{
-			{stdout: "8000"}, // Output: findPortPID -> listener identified
-			{},               // Run:    openBrowser
+			{}, // Run: openBrowser (findPortPID skipped: isTerm is false in tests)
 		}},
-		wantErr: nil,
-	}, {
-		name:   "findPortPID fails",
-		runner:  &mockRunner{outputs: []mockOutput{
-			{err: errors.New("findPortPID failed")}, // Output: findPortPID -> error, ignored by SUT
-			{},                                      // Start:  python -m http.server
-			{},                                      // Run:    openBrowser
-		}},
-		wantErr: nil,
+		portInUse: func(_ string) bool { return true },
+		wantErr:   nil,
 	}, {
 		name:   "Start fails",
 		runner:  &mockRunner{outputs: []mockOutput{
-			{},                                // Output: findPortPID -> no listener
 			{err: errors.New("Start failed")}, // Start:  python -m http.server
 		}},
-		wantErr: errors.New("Start failed"),
+		portInUse: func(_ string) bool { return false },
+		wantErr:   errors.New("Start failed"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			err := launchHTTPServer(tt.runner, "foo")
+			err := launchHTTPServer(tt.runner, "foo", tt.portInUse)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("launchHTTPServer(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}

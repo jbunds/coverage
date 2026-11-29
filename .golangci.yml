@@ -66,6 +66,7 @@ linters:
             - io
             - maps
             - math
+            - net
             - net/url
             - os
             - os/exec

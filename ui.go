@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -82,7 +83,7 @@ func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
 	}
 
 	if fv.httpServer {
-		return launchHTTPServer(runner, rg.outRoot.Name())
+		return launchHTTPServer(runner, rg.outRoot.Name(), portInUse)
 	}
 
 	absPath, err := filepath.Abs(filepath.Join(rg.outRoot.Name(), "index.html"))
@@ -96,7 +97,7 @@ func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
 }
 
 // launchHTTPServer launches a Python HTTP server when -s is set and -n is not set.
-func launchHTTPServer(runner runner, outDir string) error {
+func launchHTTPServer(runner runner, outDir string, portInUse func(string) bool) error {
 	python := "python3"
 	if runtime.GOOS == "windows" {
 		python = "python"
@@ -110,13 +111,15 @@ func launchHTTPServer(runner runner, outDir string) error {
 
 	url := "http://localhost:" + port
 
-	if runtime.GOOS != "windows" {
-		if pid, err := findPortPID(runner, port); err == nil { // macOS / Linux: check for existing process listening on port 8000
-			if isTerm(os.Stderr) {
-				fmt.Fprintf(os.Stderr, "process already listening on port %s (PID: %d)\n", port, pid)
+	if portInUse(port) {
+		if isTerm(os.Stderr) {
+			msg := fmt.Sprintf("port %s is already in use", port)
+			if pid, err := findPortPID(runner, port); err == nil {
+				msg += fmt.Sprintf(" (PID: %d)", pid)
 			}
-			return openBrowser(runner, url) // assume the process listening on port 8000 is an HTTP server rather than launch a new one
+			fmt.Fprintf(os.Stderr, "%s; opening browser\n", msg)
 		}
+		return openBrowser(runner, url) // assume the process listening on port 8000 is an HTTP server rather than launch a new one
 	}
 
 	cmd := exec.Command(pyPath, "-m", "http.server", "-d", outDir) // #nosec G204 G702 - no shell (no injection); outDir confined to outRoot (no path escape)
@@ -157,6 +160,14 @@ func findPortPID(runner runner, port string) (int, error) {
 		return -1, err
 	}
 	return pid, nil
+}
+
+// portInUse reports whether any process is listening on the specified port.
+func portInUse(port string) bool {
+	ln, err := net.Listen("tcp", "127.0.0.1:" + port)
+	if err != nil { return true }
+	_ = ln.Close()
+	return false
 }
 
 // isTerm determines if the specified writer is connected to a terminal.
