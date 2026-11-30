@@ -22,8 +22,6 @@ import (
 	"golang.org/x/term"
 )
 
-const port = "8000"
-
 // printCoverage prints per-file coverage percentages to stdout.
 func (cs *coverageState) printCoverage(w io.Writer) error {
 	keys       := slices.Collect(maps.Keys(cs.cov))
@@ -104,23 +102,25 @@ func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
 
 // launchHTTPServer launches an HTTP server when -s is set and -n is not set.
 func launchHTTPServer(runner runner, outDir string) error {
-	url := "http://localhost:" + port
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil { return fmt.Errorf("cannot allocate ephemeral port: %w", err) }
 
-	if portInUse(port) {
-		if isTerm(os.Stderr) {
-			msg := fmt.Sprintf("port %s is already in use", port)
-			if pid, err := findPortPID(runner, port); err == nil {
-				msg += fmt.Sprintf(" (PID: %d)", pid)
-			}
-			fmt.Fprintf(os.Stderr, "%s; opening browser\n", msg)
-		}
-		return openBrowser(runner, url)
-	}
+	// net.Listen("tcp", ...) returns a *net.TCPListener by contract; see pkg.go.dev/net#ListenTCP
+	// (*TCPListener).Addr()  returns a *net.TCPAddr     by contract; see pkg.go.dev/net#TCPListener.Addr
+	url := fmt.Sprintf("http://localhost:%d", ln.Addr().(*net.TCPAddr).Port) // nolint:forcetypeassert
+
+	f, err := ln.(*net.TCPListener).File()                                   // nolint:forcetypeassert
+	if err != nil { return fmt.Errorf("cannot get listener fd: %w", err) }
+	defer f.Close()
+	_ = ln.Close() // close parent's copy; child holds its own dup
 
 	exe, err := os.Executable()
 	if err != nil { return err }
 
-	cmd := exec.Command(exe, "-s", "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (absolute path); outDir is user-specified but confined to outRoot
+	cmd := exec.Command(exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
+	cmd.Env = append(os.Environ(), "_COVERAGE_FD3_LISTENER=1")
+	cmd.ExtraFiles = []*os.File{f}
+
 	if err := runner.Start(cmd); err != nil { return err }
 
 	if isTerm(os.Stderr) {
@@ -132,14 +132,15 @@ func launchHTTPServer(runner runner, outDir string) error {
 
 // serveFiles serves the generated HTML files until the context is canceled.
 func serveFiles(ctx context.Context, dir string) {
+	f := os.NewFile(3, "listener") // fd 3: listener passed by parent
+	ln, err := net.FileListener(f)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "cannot use inherited listener: %v\n", err)
+		os.Exit(12)
+	}
 	if _, err := os.Stat(dir); err != nil {
 		fmt.Fprintf(os.Stderr, "cannot serve %q: %v\n", dir, err)
-		os.Exit(1)
-	}
-	ln, err := net.Listen("tcp", "127.0.0.1:" + port)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "cannot listen on port %s: %v\n", port, err)
-		os.Exit(1)
+		os.Exit(13)
 	}
 	srv := &http.Server{
 		Handler:           http.FileServer(http.Dir(dir)),
@@ -172,25 +173,6 @@ func openBrowser(runner runner, url string) error {
 		return fmt.Errorf("unrecognized OS: %s", os)
 	}
 	return runner.Run(cmd)
-}
-
-// findPortPID searches for a process listening on the specified port and returns its PID if found.
-func findPortPID(runner runner, port string) (int, error) {
-	out, err := runner.Output(exec.Command("lsof", "-ti", "tcp:" + port, "-sTCP:LISTEN")) // #nosec G204 - port is a const defined in launchHTTPServer()
-	if err != nil { return -1, err }
-	var pid int
-	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d", &pid); err != nil {
-		return -1, err
-	}
-	return pid, nil
-}
-
-// portInUse reports whether any process is listening on the specified port.
-func portInUse(port string) bool {
-	ln, err := net.Listen("tcp", "127.0.0.1:" + port)
-	if err != nil { return true }
-	_ = ln.Close()
-	return false
 }
 
 // isTerm determines if the specified writer is connected to a terminal.

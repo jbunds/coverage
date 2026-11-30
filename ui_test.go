@@ -173,42 +173,6 @@ func TestOpenBrowser(t *testing.T) {
 	}
 }
 
-func TestFindPortPID(t *testing.T) {
-	t.Parallel()
-	tests := []struct{
-		name    string
-		runner  runner
-		want    int
-		wantErr error
-	}{{
-		name:   "succeeds",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "12345"}}},
-		want:   12345,
-	}, {
-		name:    "pid not found",
-		runner:  &mockRunner{outputs: []mockOutput{{stdout: "not an integer"}}},
-		want:    -1,
-		wantErr: errors.New("expected integer"),
-	}, {
-		name:    "lsof fails",
-		runner:  &mockRunner{outputs: []mockOutput{{err: errors.New("lsof failed")}}},
-		want:    -1,
-		wantErr: errors.New("lsof failed"),
-	}}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			got, err := findPortPID(tt.runner, port)
-			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
-				t.Errorf("findPortPID(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
-			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("findPortPID(%q) mismatch (-want +got):\n%s", tt.name, diff)
-			}
-		})
-	}
-}
-
 func TestGetFD(t *testing.T) {
 	t.Parallel()
 	tests := []struct{

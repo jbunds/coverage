@@ -74,7 +74,7 @@ The well-known and relatively large (\~4.0M LoC, \~13,600 Go files, \~3,250 pack
 ```
 $ go install github.com/jbunds/coverage@latest
 
-$ go run github.com/jbunds/coverage
+$ go run github.com/jbunds/coverage -h
 coverage usage:
 
   -coverprofile string

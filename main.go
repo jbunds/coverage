@@ -122,7 +122,7 @@ func run() int {
 	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]))
 	if err != nil { return fatal(1, "cannot parse flags: %v", err) }
 
-	if fv.httpServer && fv.coverProfileFile == "" {
+	if os.Getenv("_COVERAGE_FD3_LISTENER") == "1" {
 		serveFiles(ctx, fv.outDir)
 		return 0
 	}

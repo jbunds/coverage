@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -73,7 +74,7 @@ func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
 		return nil, err
 	}
 
-	if coverProfileFile == "" && !httpServer {
+	if coverProfileFile == "" && os.Getenv("_COVERAGE_FD3_LISTENER") != "1" {
 		fs.Usage()
 		return nil, errors.New("no value specified for -coverprofile")
 	}
