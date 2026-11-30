@@ -20,13 +20,6 @@ type flagVals struct {
 
 // flags parses command line flags.
 func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
-	allowedSortOrders := []string{ // must cohere with the `sortOrder` enum in sort.go
-		"lex",
-		"shallowest", "deepest",
-		"lowest",     "highest",
-		"shortest",   "longest",
-	}
-
 	fs.Usage = func() {
 		fmt.Fprintf(fs.Output(), "%s usage:\n\n", filepath.Base(fs.Name()))
 		fs.PrintDefaults()
@@ -42,33 +35,7 @@ func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
 	fs.StringVar(&outDir,           "outdir",       "",       "path where HTML files will be written")
 	fs.BoolVar(  &noBrowser,        "n",            false,    "suppress opening the browser (overrides -s)")
 	fs.BoolVar(  &httpServer,       "s",            false,    "serve the generated HTML via an HTTP server")
-	fs.Func(                        "order",                  "per-file coverage stdout rows sort order", func(val string) error {
-		switch val {
-		case "lex":
-			sortOrder = lex
-			return nil
-		case "shallowest":
-			sortOrder = shallowest
-			return nil
-		case "deepest":
-			sortOrder = deepest
-			return nil
-		case "lowest":
-			sortOrder = lowest
-			return nil
-		case "highest":
-			sortOrder = highest
-			return nil
-		case "shortest":
-			sortOrder = shortest
-			return nil
-		case "longest":
-			sortOrder = longest
-			return nil
-		default:
-			return fmt.Errorf("invalid sort order specified\nmust be one of (%s)", strings.Join(allowedSortOrders, ", "))
-		}
-	})
+	fs.Var(      &sortOrder,        "order",                  fmt.Sprintf("per-file coverage stdout rows sort order (default %q)", sortOrder))
 
 	if err = fs.Parse(args); err != nil {
 		return nil, err

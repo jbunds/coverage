@@ -196,14 +196,12 @@ func TestFlags(t *testing.T) {
 		name:    "-order invalid",
 		args:    []string{"-order", "invalid"},
 		wantOut: strings.Join([]string{
-			`invalid value "invalid" for flag -order: invalid sort order specified`,
-			"must be one of (lex, shallowest, deepest, lowest, highest, shortest, longest)",
+			`invalid value "invalid" for flag -order: must be one of (lex, shallowest, deepest, lowest, highest, shortest, longest)`,
 			"-order invalid usage:",
 			usage,
 		}, "\n"),
 		err: strings.Join([]string{
-			`invalid value "invalid" for flag -order: invalid sort order specified`,
-			"must be one of (lex, shallowest, deepest, lowest, highest, shortest, longest)",
+			`invalid value "invalid" for flag -order: must be one of (lex, shallowest, deepest, lowest, highest, shortest, longest)`,
 		}, "\n"),
 	}, {
 		name:    "invalid",
