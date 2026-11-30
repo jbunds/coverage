@@ -43,7 +43,7 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-//go:embed html/* img/* css/* js/*
+//go:embed assets/*
 var embeddedFiles embed.FS
 
 // coverage tracks per-file coverage.
@@ -76,6 +76,7 @@ type reportGenerator struct {
 	globalASTs        map[string]*ast.File   // AST per source file (keyed by filename)
 	globalFset        *token.FileSet         // single file set to consistently resolve source offsets across all packages
 	staticFiles       []string               // static CSS, HTML, and image files required by the generated HTML
+	indexHTMLPath     string                 // path to the embedded index.html Go template
 	iconFilename      string                 // name of the icon file included by index.html and generated source HTML files
 	styleCSSFilename  string                 // name of the CSS file included by index.html and generated source HTML files
 	syntaxCSSFilename string                 // name of the CSS file included by generated source HTML files
@@ -189,20 +190,21 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 		globalASTs:        make(map[string]*ast.File),
 		globalFset:        token.NewFileSet(),
 		embeddedFiles:     embeddedFiles,
+		indexHTMLPath:     "assets/html/index.html",
 		iconFilename:      "favicon.ico",
 		childJSFilename:   "child.js",
 		styleCSSFilename:  "style.css",
 		syntaxCSSFilename: "syntax.css",
 		staticFiles:       []string{
-			"html/code.html",
-			"img/favicon.ico",
-			"img/go-blue-gradient.svg",
-			"css/style.css",
-			"css/syntax.css",
-			"css/modules.css",
-			"css/tree.css",
-			"js/events.js",
-			"js/child.js",
+			"assets/html/code.html",
+			"assets/img/favicon.ico",
+			"assets/img/go-blue-gradient.svg",
+			"assets/css/style.css",
+			"assets/css/syntax.css",
+			"assets/css/modules.css",
+			"assets/css/tree.css",
+			"assets/js/events.js",
+			"assets/js/child.js",
 		},
 	}
 

@@ -393,7 +393,7 @@
     <div class="line" data-line="331"><span class="hit">		</span><span class="hit field">TreeHTML</span><span class="hit base">:</span><span class="hit">   </span><span class="hit base">template</span><span class="hit base">.</span><span class="hit type">HTML</span><span class="hit base">(</span><span class="hit arg">treeHTML</span><span class="hit base">)</span><span class="hit base">,</span><span class="hit">    </span><span class="hit comment">// #nosec G203 - tree HTML fragments are escaped during tree/trie rendering</span></div>
     <div class="line" data-line="332">	<span class="base">}</span></div>
     <div class="line" data-line="333"></div>
-    <div class="line" data-line="334"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit base">.</span><span class="hit call">writeTemplateFile</span><span class="hit base">(</span><span class="hit string">&#34;html/index.html&#34;</span><span class="hit base">,</span><span class="hit"> </span><span class="hit base">data</span><span class="hit base">)</span></div>
+    <div class="line" data-line="334"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit base">.</span><span class="hit call">writeTemplateFile</span><span class="hit base">(</span><span class="hit arg">rg</span><span class="hit base">.</span><span class="hit field">indexHTMLPath</span><span class="hit base">,</span><span class="hit"> </span><span class="hit base">data</span><span class="hit base">)</span></div>
     <div class="line" data-line="335"><span class="base">}</span></div>
   </div>
 </div>

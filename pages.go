@@ -331,7 +331,7 @@ func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 		TreeHTML:   template.HTML(treeHTML),    // #nosec G203 - tree HTML fragments are escaped during tree/trie rendering
 	}
 
-	return rg.writeTemplateFile("html/index.html", data)
+	return rg.writeTemplateFile(rg.indexHTMLPath, data)
 }
 
 // writeTemplateFile writes the specified template file.
