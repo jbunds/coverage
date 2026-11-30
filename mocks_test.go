@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"time"
 
+	"golang.org/x/tools/go/packages"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -16,10 +17,13 @@ type badWriter struct{}
 
 func (w *badWriter) Write(_ []byte) (int, error) { return 0, errors.New("i refuse to write") }
 
-type sliceWriter struct { data *[]byte }
+type sliceWriter struct {
+	fs   *mockFS
+	name string
+}
 
 func (w *sliceWriter) Write(p []byte) (int, error) {
-	*w.data = append(*w.data, p...)
+	w.fs.files[w.name] = append(w.fs.files[w.name], p...)
 	return len(p), nil
 }
 
@@ -47,16 +51,19 @@ type mockFS struct {
 	mkdirAllFails  bool
 	writeFileFails bool
 	badWriter      bool
-	data           []byte
+	files          map[string][]byte
 }
 
-func (m *mockFS) Create(_ string) (io.WriteCloser, error) {
+func (m *mockFS) Create(name string) (io.WriteCloser, error) {
 	if m.createFails { return nil, errors.New("Create failed") }
 	var w io.Writer
 	if m.badWriter {
 		w = &badWriter{}
 	} else {
-		w = &sliceWriter{data: &m.data}
+		w = &sliceWriter{
+			fs:   m,
+			name: name,
+		}
 	}
 	return &mockFile{
 		writer:     w,
@@ -92,9 +99,9 @@ func (m *mockFS) ReadFile(name string) ([]byte, error) {
 	return fs.ReadFile(m.FS, name)
 }
 
-func (m *mockFS) WriteFile(_ string, data []byte, _ fs.FileMode) error {
+func (m *mockFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
 	if m.writeFileFails { return errors.New("WriteFile failed") }
-	m.data = data
+	m.files[name] = data
 	return nil
 }
 
@@ -162,6 +169,14 @@ func (m *mockRunner) Output(cmd *exec.Cmd) ([]byte, error) {
 	out    := m.outputs[m.idx]
 	m.idx++
 	return []byte(out.stdout), out.err
+}
+
+// mockPkgLoader returns a pkgLoader that dispatches on cfg.Dir.
+func mockPkgLoader(m map[string]loadResult) pkgLoader {
+	return func(cfg *packages.Config, _ ...string) ([]*packages.Package, error) {
+		r := m[cfg.Dir]
+		return r.pkgs, r.err
+	}
 }
 
 type mockFD struct{ fd uintptr }

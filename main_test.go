@@ -209,14 +209,6 @@ func TestPkgPaths(t *testing.T) {
 	}
 }
 
-// mockPkgLoader returns a pkgLoader that dispatches on cfg.Dir.
-func mockPkgLoader(m map[string]loadResult) pkgLoader {
-	return func(cfg *packages.Config, _ ...string) ([]*packages.Package, error) {
-		r := m[cfg.Dir]
-		return r.pkgs, r.err
-	}
-}
-
 func TestPrimeCaches(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

@@ -28,7 +28,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 		profiles       []*cover.Profile
 		mkdirAllFails  bool
 		writeFileFails bool
-		want           string
+		wantFiles      map[string]string
 		wantErr        error
 	}{{
 		name: "succeeds",
@@ -82,57 +82,59 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				NumStmt:    1, Count:    1,
 			}},
 		}},
-		want: strings.Join([]string{
-			`<!DOCTYPE html>`,
-			`<html lang="en">`,
-			`<head>`,
-			`<meta charset="utf-8">`,
-			`<link rel="icon"       href="../../favicon.ico" type="image/vnd.microsoft.icon">`,
-			`<link rel="stylesheet" href="../../style.css">`,
-			`<link rel="stylesheet" href="../../syntax.css">`,
-			`<title>foo/bar/baz.go</title>`,
-			`</head>`,
-			`<body id="code" class="line-numbers">`,
-			`<div class="line" data-line="1"><span class="kw">package</span> <span class="base">hello</span></div>`,
-			`<div class="line" data-line="2"></div>`,
-			`<div class="line" data-line="3"><span class="kw">import</span> <span class="base">(</span></div>`,
-			`<div class="line" data-line="4">	<span class="string">&#34;context&#34;</span></div>`,
-			`<div class="line" data-line="5">	<span class="string">&#34;fmt&#34;</span></div>`,
-			`<div class="line" data-line="6">	<span class="string">&#34;os&#34;</span></div>`,
-			`<div class="line" data-line="7"></div>`,
-			`<div class="line" data-line="8">	<span class="string">&#34;github.com/jbunds/</span><span class="base">progress</span><span class="string">&#34;</span></div>`,
-			`<div class="line" data-line="9"><span class="base">)</span></div>`,
-			`<div class="line" data-line="10"></div>`,
-			`<div class="line" data-line="11"><span class="comment">// line comment</span></div>`,
-			`<div class="line" data-line="12"></div>`,
-			`<div class="line" data-line="13"><span class="comment">/* block</span></div>`,
-			`<div class="line" data-line="14"><span class="comment">   comment */</span></div>`,
-			`<div class="line" data-line="15"></div>`,
-			`<div class="func"><input type="checkbox" id="func-0" checked/>`,
-			`  <label for="func-0" class="line" data-line="16"><span class="kw">func</span> <span class="call">hello</span><span class="base">(</span><span class="base">)</span> <span class="base">{</span></label>`,
-			`  <div class="func-body">`,
-			`    <div class="line" data-line="17"></div>`,
-			`    <div class="line" data-line="18"><span class="hit">	</span><span class="hit comment">// another line comment</span></div>`,
-			`    <div class="line" data-line="19"></div>`,
-			`    <div class="line" data-line="20">	<span class="comment">/* another</span></div>`,
-			`    <div class="line" data-line="21"><span class="comment">	   block</span></div>`,
-			`    <div class="line" data-line="22"><span class="comment">	   comment */</span></div>`,
-			`    <div class="line" data-line="23"></div>`,
-			`    <div class="line" data-line="24">	<span class="base">prog</span> <span class="oper">:=</span> <span class="base">progress</span><span class="base">.</span><span class="call">New</span><span class="base">(</span><span class="base">context</span><span class="base">.</span><span class="call">Background</span><span class="base">(</span><span class="base">)</span><span class="base">,</span> <span class="number">3</span><span class="base">,</span> <span class="base">os</span><span class="base">.</span><span class="base">Stderr</span><span class="base">)</span></div>`,
-			`    <div class="line" data-line="25">	<span class="kw">defer</span> <span class="base">prog</span><span class="base">.</span><span class="call">Close</span><span class="base">(</span><span class="base">)</span></div>`,
-			`    <div class="line" data-line="26"></div>`,
-			`    <div class="line" data-line="27">	<span class="kw">for</span> <span class="kw">range</span> <span class="number">3</span> <span class="base">{</span></div>`,
-			`    <div class="line" data-line="28">		<span class="base">fmt</span><span class="base">.</span><span class="call">Println</span><span class="base">(</span><span class="string">&#34;hello world&#34;</span><span class="base">)</span></div>`,
-			`    <div class="line" data-line="29">		<span class="base">prog</span><span class="base">.</span><span class="call">Report</span><span class="base">(</span><span class="type">float64</span><span class="base">(</span><span class="number">1</span><span class="base">)</span><span class="base">,</span> <span class="string">&#34;said hello&#34;</span><span class="base">)</span></div>`,
-			`    <div class="line" data-line="30">	<span class="base">}</span></div>`,
-			`    <div class="line" data-line="31"></div>`,
-			`    <div class="line" data-line="32">	<span class="comment">// yet another line comment</span></div>`,
-			`    <div class="line" data-line="33"><span class="base">}</span></div>`,
-			`  </div>`,
-			`</div>`,
-			`<script src="../../child.js"></script>`,
-			`</body>`,
-			`</html>`}, "\n"),
+		wantFiles: map[string]string{
+			"some/path/foo/bar/baz.go.html": strings.Join([]string{
+				`<!DOCTYPE html>`,
+				`<html lang="en">`,
+				`<head>`,
+				`<meta charset="utf-8">`,
+				`<link rel="icon"       href="../../favicon.ico" type="image/vnd.microsoft.icon">`,
+				`<link rel="stylesheet" href="../../style.css">`,
+				`<link rel="stylesheet" href="../../syntax.css">`,
+				`<title>foo/bar/baz.go</title>`,
+				`</head>`,
+				`<body id="code" class="line-numbers">`,
+				`<div class="line" data-line="1"><span class="kw">package</span> <span class="base">hello</span></div>`,
+				`<div class="line" data-line="2"></div>`,
+				`<div class="line" data-line="3"><span class="kw">import</span> <span class="base">(</span></div>`,
+				`<div class="line" data-line="4">	<span class="string">&#34;context&#34;</span></div>`,
+				`<div class="line" data-line="5">	<span class="string">&#34;fmt&#34;</span></div>`,
+				`<div class="line" data-line="6">	<span class="string">&#34;os&#34;</span></div>`,
+				`<div class="line" data-line="7"></div>`,
+				`<div class="line" data-line="8">	<span class="string">&#34;github.com/jbunds/</span><span class="base">progress</span><span class="string">&#34;</span></div>`,
+				`<div class="line" data-line="9"><span class="base">)</span></div>`,
+				`<div class="line" data-line="10"></div>`,
+				`<div class="line" data-line="11"><span class="comment">// line comment</span></div>`,
+				`<div class="line" data-line="12"></div>`,
+				`<div class="line" data-line="13"><span class="comment">/* block</span></div>`,
+				`<div class="line" data-line="14"><span class="comment">   comment */</span></div>`,
+				`<div class="line" data-line="15"></div>`,
+				`<div class="func"><input type="checkbox" id="func-0" checked/>`,
+				`  <label for="func-0" class="line" data-line="16"><span class="kw">func</span> <span class="call">hello</span><span class="base">(</span><span class="base">)</span> <span class="base">{</span></label>`,
+				`  <div class="func-body">`,
+				`    <div class="line" data-line="17"></div>`,
+				`    <div class="line" data-line="18"><span class="hit">	</span><span class="hit comment">// another line comment</span></div>`,
+				`    <div class="line" data-line="19"></div>`,
+				`    <div class="line" data-line="20">	<span class="comment">/* another</span></div>`,
+				`    <div class="line" data-line="21"><span class="comment">	   block</span></div>`,
+				`    <div class="line" data-line="22"><span class="comment">	   comment */</span></div>`,
+				`    <div class="line" data-line="23"></div>`,
+				`    <div class="line" data-line="24">	<span class="base">prog</span> <span class="oper">:=</span> <span class="base">progress</span><span class="base">.</span><span class="call">New</span><span class="base">(</span><span class="base">context</span><span class="base">.</span><span class="call">Background</span><span class="base">(</span><span class="base">)</span><span class="base">,</span> <span class="number">3</span><span class="base">,</span> <span class="base">os</span><span class="base">.</span><span class="base">Stderr</span><span class="base">)</span></div>`,
+				`    <div class="line" data-line="25">	<span class="kw">defer</span> <span class="base">prog</span><span class="base">.</span><span class="call">Close</span><span class="base">(</span><span class="base">)</span></div>`,
+				`    <div class="line" data-line="26"></div>`,
+				`    <div class="line" data-line="27">	<span class="kw">for</span> <span class="kw">range</span> <span class="number">3</span> <span class="base">{</span></div>`,
+				`    <div class="line" data-line="28">		<span class="base">fmt</span><span class="base">.</span><span class="call">Println</span><span class="base">(</span><span class="string">&#34;hello world&#34;</span><span class="base">)</span></div>`,
+				`    <div class="line" data-line="29">		<span class="base">prog</span><span class="base">.</span><span class="call">Report</span><span class="base">(</span><span class="type">float64</span><span class="base">(</span><span class="number">1</span><span class="base">)</span><span class="base">,</span> <span class="string">&#34;said hello&#34;</span><span class="base">)</span></div>`,
+				`    <div class="line" data-line="30">	<span class="base">}</span></div>`,
+				`    <div class="line" data-line="31"></div>`,
+				`    <div class="line" data-line="32">	<span class="comment">// yet another line comment</span></div>`,
+				`    <div class="line" data-line="33"><span class="base">}</span></div>`,
+				`  </div>`,
+				`</div>`,
+				`<script src="../../child.js"></script>`,
+				`</body>`,
+				`</html>`}, "\n"),
+			},
 	}, {
 		name:     "source does not exist",
 		fsys:     fstest.MapFS{},
@@ -157,6 +159,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 
 			mfs := &mockFS{
 				FS:             tt.fsys,
+				files:          make(map[string][]byte),
 				mkdirAllFails:  tt.mkdirAllFails,
 				writeFileFails: tt.writeFileFails,
 			}
@@ -195,11 +198,14 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				t.Errorf("writeCovHTMLFiles(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}
 
-			wantLines := strings.Split(strings.TrimSuffix(string(tt.want ), "\n"), "\n")
-			gotLines  := strings.Split(strings.TrimSuffix(string(mfs.data), "\n"), "\n")
-			var rep reporter
-			if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
-				t.Errorf("writeCovHTMLFiles(%q) mismatch (-want +got):\n%s", tt.name, strings.Join(rep.diffs, "\n"))
+			for name, data := range tt.wantFiles {
+				got       := string(mfs.files[name])
+				wantLines := strings.Split(strings.TrimSuffix(data, "\n"), "\n")
+				gotLines  := strings.Split(strings.TrimSuffix(got,  "\n"), "\n")
+				var rep reporter
+				if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
+					t.Errorf("writeCovHTMLFiles(%q) mismatch (-want +got):\n%s", tt.name, strings.Join(rep.diffs, "\n"))
+				}
 			}
 		})
 	}
@@ -216,7 +222,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		openRootFails bool
 		rootCloseFunc func() error
 		createFails   bool
-		want          string
+		wantFiles     map[string]string
 		wantErr       error
 	}{{
 		name:          "single go.mod file",
@@ -227,14 +233,16 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"treeHTML:   {{ .TreeHTML   }}"}, "\n"),
 			),
 		}},
-		modPaths:      []string{"github.com/foo/bar"},
-		repoURLs:      []string{"https://github.com/foo/bar"},
-		treeHTML:      "foo",
-		want:          strings.Join([]string{
-			"title:      Go test coverage // github.com/foo/bar",
-			`headerHTML: <code><a target="_blank" href="https://github.com/foo/bar">github.com/foo/bar</a></code>`,
-			`treeHTML:   foo`}, "\n",
-		),
+		modPaths:  []string{"github.com/foo/bar"},
+		repoURLs:  []string{"https://github.com/foo/bar"},
+		treeHTML:  "foo",
+		wantFiles: map[string]string{
+			"some/path/index.html": strings.Join([]string{
+				"title:      Go test coverage // github.com/foo/bar",
+				`headerHTML: <code><a target="_blank" href="https://github.com/foo/bar">github.com/foo/bar</a></code>`,
+				`treeHTML:   foo`}, "\n",
+			),
+		},
 	}, {
 		name:          "multiple go.mod files",
 		embeddedFiles: fstest.MapFS{"html/index.html": &fstest.MapFile{
@@ -244,23 +252,26 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"<div id=\"tree-body\">\n{{ .TreeHTML }}\n</div>",
 			}, "\n")),
 		}},
-		modPaths: []string{"github.com/foo/bar", "github.com/baz/boo"},
-		treeHTML: "tree HTML",
-		want:     strings.Join([]string{
-			`<title>Go test coverage</title>`,
-			`<div class="centered">`,
-			`  <div class="dropdown-wrapper">`,
-			`    <input type="checkbox" id="modules-menu"/>`,
-			`    <label for="modules-menu" class="dropdown-toggle">modules</label>`,
-			`    <div class="dropdown-menu">`,
-			`      <span data-for="module-github-com-foo-bar" class="dropdown-link">github.com/foo/bar</span>`,
-			`      <span data-for="module-github-com-baz-boo" class="dropdown-link">github.com/baz/boo</span>`,
-			`    </div>`,
-			`  </div>`,
-			`</div>`,
-			`<div id="tree-body">`,
-			`tree HTML`,
-			`</div>`}, "\n"),
+		modPaths:  []string{"github.com/foo/bar", "github.com/baz/boo"},
+		treeHTML:  "tree HTML",
+		wantFiles: map[string]string{
+			"some/path/index.html": strings.Join([]string{
+				`<title>Go test coverage</title>`,
+				`<div class="centered">`,
+				`  <div class="dropdown-wrapper">`,
+				`    <input type="checkbox" id="modules-menu"/>`,
+				`    <label for="modules-menu" class="dropdown-toggle">modules</label>`,
+				`    <div class="dropdown-menu">`,
+				`      <span data-for="module-github-com-foo-bar" class="dropdown-link">github.com/foo/bar</span>`,
+				`      <span data-for="module-github-com-baz-boo" class="dropdown-link">github.com/baz/boo</span>`,
+				`    </div>`,
+				`  </div>`,
+				`</div>`,
+				`<div id="tree-body">`,
+				`tree HTML`,
+				`</div>`}, "\n",
+			),
+		},
 	}, {
 		name:          "escapes HTML in single go.mod file",
 		embeddedFiles: fstest.MapFS{"html/index.html": &fstest.MapFile{
@@ -270,14 +281,16 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"{{ .TreeHTML }}"}, "\n"),
 			),
 		}},
-		modPaths: []string{`github.com/foo/<bar>&"baz"`},
-		repoURLs: []string{`https://github.com/foo/bar?a=1&b="2"`},
-		treeHTML: "<ul></ul>",
-		want: strings.Join([]string{
-			`<title>Go test coverage // github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</title>`,
-			`<code><a target="_blank" href="https://github.com/foo/bar?a=1&amp;b=&#34;2&#34;">github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</a></code>`,
-			`<ul></ul>`}, "\n",
-		),
+		modPaths:  []string{`github.com/foo/<bar>&"baz"`},
+		repoURLs:  []string{`https://github.com/foo/bar?a=1&b="2"`},
+		treeHTML:  "<ul></ul>",
+		wantFiles: map[string]string{
+			"some/path/index.html": strings.Join([]string{
+				`<title>Go test coverage // github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</title>`,
+				`<code><a target="_blank" href="https://github.com/foo/bar?a=1&amp;b=&#34;2&#34;">github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</a></code>`,
+				`<ul></ul>`}, "\n",
+			),
+		},
 	}, {
 		name:          "escapes HTML in multiple go.mod files",
 		embeddedFiles: fstest.MapFS{"html/index.html": &fstest.MapFile{
@@ -287,19 +300,22 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"{{ .TreeHTML }}",
 			}, "\n")),
 		}},
-		modPaths: []string{`github.com/foo/<bar>`, `github.com/baz/"boo"&qux`},
-		treeHTML: "<ul></ul>",
-		want: strings.Join([]string{
-			`<title>Go test coverage</title>`,
-			`  <div class="dropdown-wrapper">`,
-			`    <input type="checkbox" id="modules-menu"/>`,
-			`    <label for="modules-menu" class="dropdown-toggle">modules</label>`,
-			`    <div class="dropdown-menu">`,
-			`      <span data-for="module-github-com-foo-&lt;bar&gt;" class="dropdown-link">github.com/foo/&lt;bar&gt;</span>`,
-			`      <span data-for="module-github-com-baz-&#34;boo&#34;&amp;qux" class="dropdown-link">github.com/baz/&#34;boo&#34;&amp;qux</span>`,
-			`    </div>`,
-			`  </div>`,
-			`<ul></ul>`}, "\n"),
+		modPaths:  []string{`github.com/foo/<bar>`, `github.com/baz/"boo"&qux`},
+		treeHTML:  "<ul></ul>",
+		wantFiles: map[string]string{
+			"some/path/index.html": strings.Join([]string{
+				`<title>Go test coverage</title>`,
+				`  <div class="dropdown-wrapper">`,
+				`    <input type="checkbox" id="modules-menu"/>`,
+				`    <label for="modules-menu" class="dropdown-toggle">modules</label>`,
+				`    <div class="dropdown-menu">`,
+				`      <span data-for="module-github-com-foo-&lt;bar&gt;" class="dropdown-link">github.com/foo/&lt;bar&gt;</span>`,
+				`      <span data-for="module-github-com-baz-&#34;boo&#34;&amp;qux" class="dropdown-link">github.com/baz/&#34;boo&#34;&amp;qux</span>`,
+				`    </div>`,
+				`  </div>`,
+				`<ul></ul>`}, "\n",
+			),
+		},
 	}, {
 		name:          "template.ParseFS fails because index file does not exist",
 		modPaths:      []string{"github.com/foo/bar", "github.com/baz/boo"},
@@ -316,7 +332,8 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			mfs    := &mockFS{
+			mfs := &mockFS{
+				files:         make(map[string][]byte),
 				openRootFails: tt.openRootFails,
 				createFails:   tt.createFails,
 			}
@@ -331,7 +348,12 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 			if got, want := errStr(gotErr), errStr(tt.wantErr); got != want {
 				t.Errorf("writeIndexHTMLFile(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}
-			if diff := cmp.Diff(tt.want, string(mfs.data)); diff != "" {
+			if tt.wantErr != nil { return }
+			got := make(map[string]string, len(mfs.files))
+			for name, data := range mfs.files {
+				got[name] = string(data)
+			}
+			if diff := cmp.Diff(tt.wantFiles, got); diff != "" {
 				t.Errorf("writeIndexHTMLFile(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
@@ -345,19 +367,19 @@ func TestWriteTemplateFile(t *testing.T) {
 		embeddedFiles fs.FS
 		fileName      string
 		tmplData      struct{ SomeVar string }
-		want          string
+		wantFiles     map[string]string
 		wantErr       error
 	}{{
 		name:          "succeeds",
 		fileName:      "foo",
 		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{Data: []byte("someVar: {{ .SomeVar }}") }},
 		tmplData:      struct{ SomeVar string }{SomeVar: "some var value"},
-		want:          "someVar: some var value",
+		wantFiles:     map[string]string{"some/path/foo": "someVar: some var value"},
 	}, {
 		name:          "template.Execute fails",
 		fileName:      "bar",
 		embeddedFiles: fstest.MapFS{"bar": &fstest.MapFile{Data: []byte("NoSuchField: {{ .NoSuchField }}") }},
-		want:          "NoSuchField: ",
+		wantFiles:     map[string]string{"some/path/bar": "NoSuchField: "},
 		wantErr:       errors.New(
 			`cannot render template: `            +
 			`template: bar:1:16: `                +
@@ -367,7 +389,7 @@ func TestWriteTemplateFile(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			mfs := &mockFS{}
+			mfs := &mockFS{files: make(map[string][]byte)}
 			rg  := &reportGenerator{
 				fsys:          mfs,
 				outRoot:       &mockRoot{name: "some/path"},
@@ -377,7 +399,11 @@ func TestWriteTemplateFile(t *testing.T) {
 			if got, want := errStr(err), errStr(tt.wantErr); got != want {
 				t.Errorf("writeTemplateFile(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}
-			if diff := cmp.Diff(tt.want, string(mfs.data)); diff != "" {
+			got := make(map[string]string, len(mfs.files))
+			for name, data := range mfs.files {
+				got[name] = string(data)
+			}
+			if diff := cmp.Diff(tt.wantFiles, got); diff != "" {
 				t.Errorf("writeTemplateFile(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})

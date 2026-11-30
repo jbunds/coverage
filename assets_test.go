@@ -19,12 +19,18 @@ func TestWriteStaticFiles(t *testing.T) {
 		closeFails    bool
 		badWriter     bool
 		wantErr       error
-		want          string
+		wantFiles     map[string]string
 	}{{
 		name:          "succeeds",
-		embeddedFiles: fstest.MapFS{ "foo": &fstest.MapFile{ Data: []byte("bar") }},
-		staticFiles:   []string{"foo"},
-		want:          "bar",
+		embeddedFiles: fstest.MapFS{
+			"foo": &fstest.MapFile{Data: []byte("bar")},
+			"baz": &fstest.MapFile{Data: []byte("boo")},
+		},
+		staticFiles:   []string{"foo", "baz"},
+		wantFiles:     map[string]string{
+			"some/path/foo": "bar",
+			"some/path/baz": "boo",
+		},
 	}, {
 		name:          "Create fails",
 		embeddedFiles: fstest.MapFS{},
@@ -38,13 +44,13 @@ func TestWriteStaticFiles(t *testing.T) {
 		wantErr:       errors.New(`cannot read "foo": open foo: file does not exist`),
 	}, {
 		name:          "Close fails",
-		embeddedFiles: fstest.MapFS{ "foo": &fstest.MapFile{}},
+		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{}},
 		staticFiles:   []string{"foo"},
 		closeFails:    true,
 		wantErr:       errors.New(`cannot close file "some/path/foo": Close failed`),
 	}, {
 		name:          "fmt.Fprint fails",
-		embeddedFiles: fstest.MapFS{ "foo": &fstest.MapFile{ Data: []byte("bar") }},
+		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{Data: []byte("bar")}},
 		staticFiles:   []string{"foo"},
 		badWriter:     true,
 		wantErr:       errors.New(`cannot write file "some/path/foo": i refuse to write`),
@@ -53,6 +59,7 @@ func TestWriteStaticFiles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			mfs := &mockFS{
+				files:       make(map[string][]byte),
 				createFails: tt.createFails,
 				closeFails:  tt.closeFails,
 				badWriter:   tt.badWriter,
@@ -67,7 +74,12 @@ func TestWriteStaticFiles(t *testing.T) {
 			if got, want := errStr(err), errStr(tt.wantErr); got != want {
 				t.Errorf("writeStaticFiles(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}
-			if diff := cmp.Diff(tt.want, string(mfs.data)); diff != "" {
+			if tt.wantErr != nil { return }
+			got := make(map[string]string, len(mfs.files))
+			for name, data := range mfs.files {
+				got[name] = string(data)
+			}
+			if diff := cmp.Diff(tt.wantFiles, got); diff != "" {
 				t.Errorf("writeStaticFiles(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
