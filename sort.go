@@ -22,10 +22,12 @@ const (
 	longest              // longest    sorts file paths by path length    (longest    to shortest)
 )
 
+// String returns the name of the sort order.
 func (o sortOrder) String() string {
 	return sortOrderNames()[o]
 }
 
+// Set parses val and sets o to the corresponding sort order.
 func (o *sortOrder) Set(val string) error {
 	names := sortOrderNames()
 	if idx := slices.Index(names, val); idx != -1 {
@@ -35,6 +37,7 @@ func (o *sortOrder) Set(val string) error {
 	return fmt.Errorf("must be one of (%s)", strings.Join(names, ", "))
 }
 
+// sortOrderNames returns the display names for each sortOrder constant, indexed by value.
 func sortOrderNames() []string {
 	return []string{
 		lex:        "lex",
