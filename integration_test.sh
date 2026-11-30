@@ -8,8 +8,9 @@ tmpdir=$(mktemp -d) || exit 1
 trap 'rm -rf $tmpdir' EXIT
 
 for skip in '-skip TestIntegrationTest|TestClassifierMatchesTreeSitter' ''; do  #fuglyButFunctional
-  go test -race -coverprofile cov.out $skip
-  go run . -n -gomod go.mod -coverprofile cov.out -outdir $tmpdir
-  cp cov.out testdata
+  go test -race -coverprofile $tmpdir/cov.out $skip
+  #cp $tmpdir/cov.out testdata  # this causes churn on every integration_test.sh run since the coverage hit counts vary with Go's scheduler under -race and t.Parallel
+  awk 'NR==1 { print; next } { if ($NF > 0) $NF = 1; print }' $tmpdir/cov.out > testdata/cov.out  # normalize hit counts
+  go run . -coverprofile testdata/cov.out -outdir $tmpdir -n
   cp $tmpdir/github.com/jbunds/coverage/*.go.html testdata
 done
