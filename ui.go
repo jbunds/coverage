@@ -24,8 +24,7 @@ import (
 
 // printCoverage prints per-file coverage percentages to stdout.
 func (cs *coverageState) printCoverage(w io.Writer) error {
-	keys       := slices.Collect(maps.Keys(cs.cov))
-	maxPathLen := len(slices.MaxFunc(keys, func(a, b string) int {
+	maxPathLen := len(slices.MaxFunc(slices.Collect(maps.Keys(cs.cov)), func(a, b string) int {
 		return cmp.Compare(len(a), len(b))
 	}))
 
@@ -91,12 +90,12 @@ func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
 	}
 
 	absPath, err := filepath.Abs(filepath.Join(rg.outRoot.Name(), "index.html"))
-	if err != nil {
-		return err
-	}
+	if err != nil { return err }
+
 	if runtime.GOOS == "linux" {
 		absPath = "file://" + absPath // Linux requires explicit file:// scheme prefix
 	}
+
 	return openBrowser(runner, absPath)
 }
 
@@ -117,8 +116,8 @@ func launchHTTPServer(runner runner, outDir string) error {
 	exe, err := os.Executable()
 	if err != nil { return err }
 
-	cmd := exec.Command(exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
-	cmd.Env = append(os.Environ(), "_COVERAGE_FD3_LISTENER=1")
+	cmd           := exec.Command(exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
+	cmd.Env        = append(os.Environ(), "_COVERAGE_FD3_LISTENER=1")
 	cmd.ExtraFiles = []*os.File{f}
 
 	if err := runner.Start(cmd); err != nil { return err }
@@ -138,14 +137,17 @@ func serveFiles(ctx context.Context, dir string) {
 		fmt.Fprintf(os.Stderr, "cannot use inherited listener: %v\n", err)
 		os.Exit(12)
 	}
+
 	if _, err := os.Stat(dir); err != nil {
 		fmt.Fprintf(os.Stderr, "cannot serve %q: %v\n", dir, err)
 		os.Exit(13)
 	}
+
 	srv := &http.Server{
 		Handler:           http.FileServer(http.Dir(dir)),
 		ReadHeaderTimeout: 10 * time.Second, // satisfy GOSEC G112
 	}
+
 	go func() {
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 			fmt.Fprintf(os.Stderr, "server error: %v\n", err)
@@ -162,16 +164,14 @@ func serveFiles(ctx context.Context, dir string) {
 // openBrowser opens the default browser with the specified URL.
 func openBrowser(runner runner, url string) error {
 	var cmd *exec.Cmd
+
 	switch os := runtime.GOOS; os {
-	case "darwin":
-		cmd = exec.Command("open",         url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
-	case "windows":
-		cmd = exec.Command("explorer.exe", url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
-	case "linux":
-		cmd = exec.Command("xdg-open",     url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
-	default:
-		return fmt.Errorf("unrecognized OS: %s", os)
+	case "darwin":  cmd = exec.Command("open",         url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
+	case "windows": cmd = exec.Command("explorer.exe", url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
+	case "linux":   cmd = exec.Command("xdg-open",     url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
+	default: return fmt.Errorf("unrecognized OS: %s", os)
 	}
+
 	return runner.Run(cmd)
 }
 
