@@ -16,22 +16,19 @@ func TestPrintCoverage(t *testing.T) {
 		"bar/baz": { covered: 180, total: 200 },
 		"boo":     { covered:  40, total:  40 },
 	}
-	var totalCovered    uint64 =  10 + 180 + 40
-	var totalStatements uint64 = 100 + 200 + 40
+	var totalCovered, totalStatements uint64
+	for _, c := range cov {
+		totalCovered    += c.covered
+		totalStatements += c.total
+	}
 	tests := []struct{
-		name            string
-		order           sortOrder
-		cov             map[string]coverage
-		totalCovered    uint64
-		totalStatements uint64
-		want            string
+		name  string
+		order sortOrder
+		want  string
 	}{{
-		name:            "sort by shortest path",
-		order:           shortest,
-		cov:             cov,
-		totalCovered:    totalCovered,
-		totalStatements: totalStatements,
-		want:            strings.Join([]string{
+		name:  "sort by shortest path",
+		order: shortest,
+		want:  strings.Join([]string{
 			"File    Coverage",
 			"————————————————",
 			"boo      100.00%",
@@ -40,12 +37,9 @@ func TestPrintCoverage(t *testing.T) {
 			"————————————————",
 			"Total     67.65%\n"}, "\n"),
 	}, {
-		name:            "sort by longest path",
-		order:           longest,
-		cov:             cov,
-		totalCovered:    totalCovered,
-		totalStatements: totalStatements,
-		want:            strings.Join([]string{
+		name:  "sort by longest path",
+		order: longest,
+		want:  strings.Join([]string{
 			"File    Coverage",
 			"————————————————",
 			"bar/baz   90.00%",
@@ -54,12 +48,9 @@ func TestPrintCoverage(t *testing.T) {
 			"————————————————",
 			"Total     67.65%\n"}, "\n"),
 	}, {
-		name:            "sort by lowest coverage",
-		order:           lowest,
-		cov:             cov,
-		totalCovered:    totalCovered,
-		totalStatements: totalStatements,
-		want:            strings.Join([]string{
+		name:  "sort by lowest coverage",
+		order: lowest,
+		want:  strings.Join([]string{
 			"File    Coverage",
 			"————————————————",
 			"foo       10.00%",
@@ -68,12 +59,9 @@ func TestPrintCoverage(t *testing.T) {
 			"————————————————",
 			"Total     67.65%\n"}, "\n"),
 	}, {
-		name:            "sort by highest coverage",
-		order:           highest,
-		cov:             cov,
-		totalCovered:    totalCovered,
-		totalStatements: totalStatements,
-		want:            strings.Join([]string{
+		name:  "sort by highest coverage",
+		order: highest,
+		want:  strings.Join([]string{
 			"File    Coverage",
 			"————————————————",
 			"boo      100.00%",
@@ -82,12 +70,9 @@ func TestPrintCoverage(t *testing.T) {
 			"————————————————",
 			"Total     67.65%\n"}, "\n"),
 	}, {
-		name:            "sort lexicographically",
-		order:           lex,
-		cov:             cov,
-		totalCovered:    totalCovered,
-		totalStatements: totalStatements,
-		want:            strings.Join([]string{
+		name:  "sort lexicographically",
+		order: lex,
+		want:  strings.Join([]string{
 			"File    Coverage",
 			"————————————————",
 			"bar/baz   90.00%",
@@ -99,14 +84,13 @@ func TestPrintCoverage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			cs     := &coverageState{cov: tt.cov}
+			cs     := &coverageState{cov: cov}
 			cs.sort = tt.order.bind(cs)
-			cs.totalCovered.Store(tt.totalCovered)
-			cs.totalStatements.Store(tt.totalStatements)
+			cs.totalCovered.Store(totalCovered)
+			cs.totalStatements.Store(totalStatements)
 			got := new(bytes.Buffer)
-			err := cs.printCoverage(got)
-			if err != nil {
-				t.Errorf("printCoverage(%q) returned unexpected error: %v", tt.name, err)
+			if err := cs.printCoverage(got); err != nil {
+				t.Fatalf("printCoverage(%q) returned unexpected error: %v", tt.name, err)
 			}
 			if diff := cmp.Diff(tt.want, got.String()); diff != "" {
 				t.Errorf("printCoverage(%q) mismatch (-want +got):\n%s", tt.name, diff)

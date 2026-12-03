@@ -63,7 +63,7 @@ func (o sortOrder) bind(cs *coverageState) func() []string {
 	case highest:    return func() []string { return sortBy(cs, pct,    true ) }
 	case shortest:   return func() []string { return sortBy(cs, length, false) }
 	case longest:    return func() []string { return sortBy(cs, length, true ) }
-	default:         return func() []string { return slices.SortedFunc(maps.Keys(cs.cov), strings.Compare) }
+	default:         return func() []string { return sortBy(cs, func(s string) string { return s }, false) }
 	}
 }
 

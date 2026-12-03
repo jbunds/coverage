@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -24,7 +23,8 @@ import (
 
 // printCoverage prints per-file coverage percentages to stdout.
 func (cs *coverageState) printCoverage(w io.Writer) error {
-	maxPathLen := len(slices.MaxFunc(slices.Collect(maps.Keys(cs.cov)), func(a, b string) int {
+	paths      := cs.sort()
+	maxPathLen := len(slices.MaxFunc(paths, func(a, b string) int {
 		return cmp.Compare(len(a), len(b))
 	}))
 
@@ -38,24 +38,17 @@ func (cs *coverageState) printCoverage(w io.Writer) error {
 	ew.write("Coverage\n")
 	ew.write(divider)
 
-	for _, path := range cs.sort() {
-		cov     := cs.cov[path]
-		percent := 0.0
-		if cov.total > 0 {
-			percent = float64(cov.covered) / float64(cov.total) * 100
-		}
-		writeRow(ew, path, percent, maxPathLen)
+	for _, path := range paths {
+		writeRow(ew, path, cs.cov[path].percent() * 100, maxPathLen)
 	}
 
-	totalPercent    := 0.0
-	totalCovered    := cs.totalCovered.Load()
-	totalStatements := cs.totalStatements.Load()
-	if totalStatements > 0 {
-		totalPercent = float64(totalCovered) / float64(totalStatements) * 100
+	totalCov := coverage{
+		covered: cs.totalCovered.Load(),
+		total:   cs.totalStatements.Load(),
 	}
 
 	ew.write(divider)
-	writeRow(ew, "Total", totalPercent, maxPathLen)
+	writeRow(ew, "Total", totalCov.percent() * 100, maxPathLen)
 
 	return ew.err()
 }
