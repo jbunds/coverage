@@ -9,7 +9,7 @@
   "dependencies": {
     "@puppeteer/replay": "^4.0.2",
     "ghost-cursor": "^1.4.2",
-    "puppeteer": "^25.17.0"
+    "puppeteer": "^25.19.0"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5"
