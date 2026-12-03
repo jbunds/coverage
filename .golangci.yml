@@ -34,12 +34,6 @@ linters:
     - revive                    # fast, configurable, extensible, flexible, and beautiful linter
     - thelper                   # thelper detects tests helpers which do not start with the t.Helper() method
   settings:
-    errcheck:
-      exclude-functions:
-        - fmt.Fprintf
-        - fmt.Fprintln
-        - (*os.File).Close
-        - (github.com/jbunds/coverage.rootHandle).Close
     depguard:
       rules:
         production_whitelist:
@@ -144,6 +138,12 @@ linters:
             - github.com/odvcencio/gotreesitter/grammars
             - golang.org/x/tools/cover
             - golang.org/x/tools/go/packages
+    errcheck:
+      exclude-functions:
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - (*os.File).Close
+        - (github.com/jbunds/coverage.rootHandle).Close
   exclusions:
     paths:
       - tools/loctrace/
