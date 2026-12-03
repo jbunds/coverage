@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -110,7 +111,6 @@ func launchHTTPServer(runner runner, outDir string) error {
 	if err != nil { return err }
 
 	cmd           := exec.Command(exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
-	cmd.Env        = append(os.Environ(), "_COVERAGE_FD3_LISTENER=1")
 	cmd.ExtraFiles = []*os.File{f}
 
 	if err := runner.Start(cmd); err != nil { return err }
@@ -123,17 +123,10 @@ func launchHTTPServer(runner runner, outDir string) error {
 }
 
 // serveFiles serves the generated HTML files until the context is canceled.
-func serveFiles(ctx context.Context, dir string) {
-	f := os.NewFile(3, "listener") // fd 3: listener passed by parent
-	ln, err := net.FileListener(f)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "cannot use inherited listener: %v\n", err)
-		os.Exit(12)
-	}
-
+func serveFiles(ctx context.Context, ln net.Listener, dir string) {
 	if _, err := os.Stat(dir); err != nil {
-		fmt.Fprintf(os.Stderr, "cannot serve %q: %v\n", dir, err)
-		os.Exit(13)
+		_ = ln.Close()
+		fatal(12, "cannot serve %q: %v", dir, err)
 	}
 
 	srv := &http.Server{
@@ -152,6 +145,23 @@ func serveFiles(ctx context.Context, dir string) {
 	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintf(os.Stderr, "shutdown error: %v\n", err)
 	}
+}
+
+// inheritedListener checks if file descriptor 3 is an open socket passed by a parent process.
+func inheritedListener() net.Listener {
+	// probe fd 3 to confirm it's a socket before net.FileListener registers it with the runtime poller
+	if _, err := syscall.GetsockoptInt(3, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil {
+		return nil
+	}
+
+	f       := os.NewFile(3, "listener")
+	ln, err := net.FileListener(f)
+	if err != nil {
+		_ = f.Close()
+		return nil
+	}
+
+	return ln
 }
 
 // openBrowser opens the default browser with the specified URL.

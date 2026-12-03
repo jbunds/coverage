@@ -119,11 +119,16 @@ func run() int {
 	// since no memory is ever reclaimed for reuse before the program exits
 	debug.SetGCPercent(-1)
 
-	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]))
-	if err != nil { return fatal(1, "cannot parse flags: %v", err) }
+	ln := inheritedListener()
 
-	if os.Getenv("_COVERAGE_FD3_LISTENER") == "1" {
-		serveFiles(ctx, fv.outDir)
+	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]), ln != nil)
+	if err != nil {
+		if ln != nil { _ = ln.Close() }
+		return fatal(1, "cannot parse flags: %v", err)
+	}
+
+	if ln != nil {
+		serveFiles(ctx, ln, fv.outDir)
 		return 0
 	}
 

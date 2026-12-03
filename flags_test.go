@@ -15,6 +15,7 @@ func TestFlags(t *testing.T) {
 	tests := []struct{
 		name    string
 		args    []string
+		isChild bool
 		wantFV  *flagVals
 		wantOut string
 		err     string // zero value means no error expected (err113)
@@ -29,6 +30,18 @@ func TestFlags(t *testing.T) {
 			goModFiles:       "foo",
 			coverProfileFile: "bar",
 			outDir:           "baz",
+			sortOrder:        lex,
+		},
+	}, {
+		name: "default -gomod value",
+		args: []string{
+			"-coverprofile", "foo",
+			"-outdir",       "bar",
+		},
+		wantFV: &flagVals{
+			goModFiles:       "go.mod",
+			coverProfileFile: "foo",
+			outDir:           "bar",
 			sortOrder:        lex,
 		},
 	}, {
@@ -94,6 +107,29 @@ func TestFlags(t *testing.T) {
 			sortOrder:        lex,
 			httpServer:       true,
 		},
+	}, {
+		name: "-s set and -outdir=dev-null",
+		args: []string{
+			"-coverprofile", "bar",
+			"-outdir",       "/dev/null",
+			"-s",
+		},
+		err:     "-s cannot be used when -outdir is not a regular directory",
+		wantOut: "-s set and -outdir=dev-null usage:\n" + usage,
+	}, {
+		name:    "valid child process (no -coverprofile)",
+		isChild: true,
+		args:    []string{"-outdir", "foo"},
+		wantFV:  &flagVals{
+			goModFiles: "go.mod",
+			outDir:     "foo",
+			sortOrder:  lex,
+		},
+	}, {
+		name:    "child process missing -outdir",
+		isChild: true,
+		err:     "no value specified for -outdir",
+		wantOut: "child process missing -outdir usage:\n" + usage,
 	}, {
 		name: "-order lex",
 		args: []string{
@@ -193,6 +229,15 @@ func TestFlags(t *testing.T) {
 			sortOrder:        longest,
 		},
 	}, {
+		name:    "invalid",
+		args:    []string{"-invalid"},
+		wantOut: strings.Join([]string{
+			"flag provided but not defined: -invalid",
+			"invalid usage:",
+			usage,
+		}, "\n"),
+		err: "flag provided but not defined: -invalid",
+	}, {
 		name:    "-order invalid",
 		args:    []string{"-order", "invalid"},
 		wantOut: strings.Join([]string{
@@ -203,15 +248,6 @@ func TestFlags(t *testing.T) {
 		err: strings.Join([]string{
 			`invalid value "invalid" for flag -order: must be one of (lex, shallowest, deepest, lowest, highest, shortest, longest)`,
 		}, "\n"),
-	}, {
-		name:    "invalid",
-		args:    []string{"-invalid"},
-		wantOut: strings.Join([]string{
-			"flag provided but not defined: -invalid",
-			"invalid usage:",
-			usage,
-		}, "\n"),
-		err: "flag provided but not defined: -invalid",
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -219,7 +255,10 @@ func TestFlags(t *testing.T) {
 			gotOut := new(bytes.Buffer)
 			fs     := flag.NewFlagSet(tt.name, flag.ContinueOnError)
 			fs.SetOutput(gotOut)
-			gotFV, err := flags(fs, tt.args)
+			gotFV, err := flags(fs, tt.args, tt.isChild)
+			if diff := cmp.Diff(tt.wantOut, gotOut.String()); diff != "" {
+				t.Errorf("flags(%q) usage message mismatch (-want +got):\n%s", tt.name, diff)
+			}
 			if tt.err != "" {
 				if err == nil {
 					t.Errorf("flags(%q) did not fail", tt.name)
@@ -228,9 +267,6 @@ func TestFlags(t *testing.T) {
 					t.Errorf("flags(%q) returned %q; expected %q\n", tt.name, err, tt.err)
 				}
 				return
-			}
-			if diff := cmp.Diff(tt.wantOut, gotOut.String()); diff != "" {
-				t.Errorf("flags(%q) usage message mismatch (-want +got):\n%s", tt.name, diff)
 			}
 			if diff := cmp.Diff(tt.wantFV.goModFiles, gotFV.goModFiles); diff != "" {
 				t.Errorf("flags(%q) goMod mismatch (-want +got):\n%s", tt.name, diff)
@@ -289,7 +325,7 @@ func getUsage(t *testing.T) string {
 	buf := new(bytes.Buffer)
 	fs  := flag.NewFlagSet("test", flag.ContinueOnError)
 	fs.SetOutput(buf)
-	if _, err := flags(fs, []string{"-invalid"}); err == nil {
+	if _, err := flags(fs, []string{"-invalid"}, false); err == nil {
 		t.Fatal("flags() unexpectedly succeeded")
 	}
 	return strings.SplitN(buf.String(), "\n", 3)[2]

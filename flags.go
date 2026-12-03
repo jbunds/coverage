@@ -4,7 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 )
@@ -19,7 +18,7 @@ type flagVals struct {
 }
 
 // flags parses command line flags.
-func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
+func flags(fs *flag.FlagSet, args []string, isChild bool) (fv *flagVals, err error) {
 	fs.Usage = func() {
 		fmt.Fprintf(fs.Output(), "%s usage:\n\n", filepath.Base(fs.Name()))
 		fs.PrintDefaults()
@@ -41,7 +40,7 @@ func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
 		return nil, err
 	}
 
-	if coverProfileFile == "" && os.Getenv("_COVERAGE_FD3_LISTENER") != "1" {
+	if coverProfileFile == "" && !isChild {
 		fs.Usage()
 		return nil, errors.New("no value specified for -coverprofile")
 	}
@@ -49,6 +48,11 @@ func flags(fs *flag.FlagSet, args []string) (fv *flagVals, err error) {
 	if outDir == "" {
 		fs.Usage()
 		return nil, errors.New("no value specified for -outdir")
+	}
+
+	if httpServer && (outDir == "/dev/null" || strings.EqualFold(outDir, "nul")) {
+		fs.Usage()
+		return nil, errors.New("-s cannot be used when -outdir is not a regular directory")
 	}
 
 	fv = &flagVals{
