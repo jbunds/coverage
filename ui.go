@@ -150,16 +150,13 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) {
 // inheritedListener checks if file descriptor 3 is an open socket passed by a parent process.
 func inheritedListener() net.Listener {
 	// probe fd 3 to confirm it's a socket before net.FileListener registers it with the runtime poller
-	if _, err := syscall.GetsockoptInt(3, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil {
-		return nil
-	}
+	if _, err := syscall.GetsockoptInt(3, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil { return nil }
 
-	f       := os.NewFile(3, "listener")
+	f := os.NewFile(3, "listener")
+	defer f.Close()
+
 	ln, err := net.FileListener(f)
-	if err != nil {
-		_ = f.Close()
-		return nil
-	}
+	if err != nil { return nil }
 
 	return ln
 }
