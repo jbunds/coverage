@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 latest_tag=$(git tag -l --sort=-v:refname | head -1)
 
 semver='^v?[0-9]+\.[0-9]+\.[0-9]+$'
@@ -30,8 +32,9 @@ git tag $new_tag
 
 git push origin $new_tag
 
-git tag -fa v1 $new_tag -m "update v1 to point to $new_tag"
-
-git push origin v1 --force
+if git rev-parse --verify v1 >/dev/null 2>&1; then
+  git tag -fa v1 $new_tag -m "update v1 to point to $new_tag"
+  git push origin v1 --force
+fi
 
 gh release create $new_tag --generate-notes
