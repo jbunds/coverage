@@ -177,19 +177,15 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 			}
 
 			rg := &reportGenerator{
-				write:             true,
-				fsys:              mfs,
-				outRoot:           &mockRoot{name: "some/path"},
-				covState:          &coverageState{},
-				profiles:          tt.profiles,
-				globalFset:        fset,
-				globalASTs:        asts,
-				globalTypes:       typs,
-				pkgDirCache:       tt.pkgDirCache,
-				iconFilename:      "favicon.ico",
-				styleCSSFilename:  "style.css",
-				syntaxCSSFilename: "syntax.css",
-				childJSFilename:   "child.js",
+				write:       true,
+				fsys:        mfs,
+				outRoot:     &mockRoot{name: "some/path"},
+				covState:    &coverageState{},
+				profiles:    tt.profiles,
+				globalFset:  fset,
+				globalASTs:  asts,
+				globalTypes: typs,
+				pkgDirCache: tt.pkgDirCache,
 			}
 
 			err := rg.writeCovHTMLFiles(t.Context(), io.Discard)
@@ -213,7 +209,6 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 
 func TestWriteIndexHTMLFile(t *testing.T) {
 	t.Parallel()
-	indexHTMLPath := "assets/html/index.html"
 	tests := []struct{
 		name          string
 		embeddedFiles fs.FS
@@ -227,7 +222,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		wantErr       error
 	}{{
 		name:          "single go.mod file",
-		embeddedFiles: fstest.MapFS{indexHTMLPath: &fstest.MapFile{
+		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{
 			Data: []byte(strings.Join([]string{
 				"title:      {{ .Title      }}",
 				"headerHTML: {{ .HeaderHTML }}",
@@ -246,7 +241,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		},
 	}, {
 		name:          "multiple go.mod files",
-		embeddedFiles: fstest.MapFS{indexHTMLPath: &fstest.MapFile{
+		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{
 			Data: []byte(strings.Join([]string{
 				`<title>{{ .Title }}</title>`,
 				"<div class=\"centered\">\n{{ .HeaderHTML }}\n</div>",
@@ -275,7 +270,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		},
 	}, {
 		name:          "escapes HTML in single go.mod file",
-		embeddedFiles: fstest.MapFS{indexHTMLPath: &fstest.MapFile{
+		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{
 			Data: []byte(strings.Join([]string{
 				"<title>{{ .Title }}</title>",
 				"{{ .HeaderHTML }}",
@@ -294,7 +289,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		},
 	}, {
 		name:          "escapes HTML in multiple go.mod files",
-		embeddedFiles: fstest.MapFS{indexHTMLPath: &fstest.MapFile{
+		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{
 			Data: []byte(strings.Join([]string{
 				`<title>{{ .Title }}</title>`,
 				"{{ .HeaderHTML }}",
@@ -321,12 +316,12 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		name:          "template.ParseFS fails because index file does not exist",
 		modPaths:      []string{"github.com/foo/bar", "github.com/baz/boo"},
 		embeddedFiles: fstest.MapFS{},
-		wantErr:       fmt.Errorf("cannot parse %q: template: pattern matches no files: `%s`", indexHTMLPath, indexHTMLPath),
+		wantErr:       fmt.Errorf("cannot parse %q: template: pattern matches no files: `%s`", indexHTML, indexHTML),
 	}, {
 		name:          "Create fails",
 		modPaths:      []string{"foo"},
 		repoURLs:      []string{"bar"},
-		embeddedFiles: fstest.MapFS{indexHTMLPath: &fstest.MapFile{}},
+		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{}},
 		createFails:   true,
 		wantErr:       fmt.Errorf("cannot create %q: Create failed", "some/path/index.html"),
 	}}
@@ -344,7 +339,6 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				modPaths:      tt.modPaths,
 				repoURLs:      tt.repoURLs,
 				embeddedFiles: tt.embeddedFiles,
-				indexHTMLPath: indexHTMLPath,
 			}
 			gotErr := rg.writeIndexHTMLFile(tt.treeHTML)
 			if got, want := errStr(gotErr), errStr(tt.wantErr); got != want {
@@ -414,13 +408,9 @@ func TestWriteTemplateFile(t *testing.T) {
 
 func TestWritePreambleAndPostamble(t *testing.T) {
 	t.Parallel()
+	rg := new(reportGenerator)
 	sb := new(strings.Builder)
 	ew := newErrorWriter(sb)
-	rg := &reportGenerator{
-		iconFilename:      "favicon.ico",
-		styleCSSFilename:  "style.css",
-		syntaxCSSFilename: "syntax.css",
-	}
 	rg.writePreamble(ew, `../"evil"/`, `pkg/<script>&"x".go`)
 	writePostamble(ew, `../"evil"/child.js`)
 	if err := ew.err(); err != nil {

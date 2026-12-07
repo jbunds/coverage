@@ -186,7 +186,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 		return fmt.Errorf("cannot annotate source file %q: %v", srcFile, err)
 	}
 
-	writePostamble(ew, relPath + rg.childJSFilename)
+	writePostamble(ew, relPath + childJS)
 
 	if rg.write {
 		if err := rg.fsys.WriteFile(unit.outPath, buf.Bytes(), 0600); err != nil {
@@ -267,13 +267,13 @@ func (rg *reportGenerator) writePreamble(ew stickyWriter, relPath, srcPath strin
 	ew.write("<head>\n")
 	ew.write("<meta charset=\"utf-8\">\n")
 	ew.write(`<link rel="icon"       href="`)
-	ew.write(html.EscapeString(relPath + rg.iconFilename))
+	ew.write(html.EscapeString(relPath + icon))
 	ew.write("\" type=\"image/vnd.microsoft.icon\">\n")
 	ew.write(`<link rel="stylesheet" href="`)
-	ew.write(html.EscapeString(relPath + rg.styleCSSFilename))
+	ew.write(html.EscapeString(relPath + styleCSS))
 	ew.write("\">\n")
 	ew.write(`<link rel="stylesheet" href="`)
-	ew.write(html.EscapeString(relPath + rg.syntaxCSSFilename))
+	ew.write(html.EscapeString(relPath + syntaxCSS))
 	ew.write("\">\n")
 	ew.write("<title>")
 	ew.write(html.EscapeString(srcPath))
@@ -331,7 +331,7 @@ func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 		TreeHTML:   template.HTML(treeHTML),    // #nosec G203 - tree HTML fragments are escaped during tree/trie rendering
 	}
 
-	return rg.writeTemplateFile(rg.indexHTMLPath, data)
+	return rg.writeTemplateFile(indexHTML, data)
 }
 
 // writeTemplateFile writes the specified template file.

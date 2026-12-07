@@ -43,6 +43,14 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
+const (
+	indexHTML = "assets/html/index.html" // path to the embedded index.html Go template
+	icon      = "favicon.ico"            // icon file included by index.html and generated source HTML
+	styleCSS  = "style.css"              // CSS file included by index.html and generated source HTML
+	syntaxCSS = "syntax.css"             // CSS file included by generated source HTML
+	childJS   = "child.js"               // JS file included by generated source HTML
+)
+
 //go:embed assets/*
 var embeddedFiles embed.FS
 
@@ -76,11 +84,6 @@ type reportGenerator struct {
 	globalASTs        map[string]*ast.File   // AST per source file (keyed by filename)
 	globalFset        *token.FileSet         // single file set to consistently resolve source offsets across all packages
 	staticFiles       []string               // static CSS, HTML, and image files required by the generated HTML
-	indexHTMLPath     string                 // path to the embedded index.html Go template
-	iconFilename      string                 // name of the icon file included by index.html and generated source HTML files
-	styleCSSFilename  string                 // name of the CSS file included by index.html and generated source HTML files
-	syntaxCSSFilename string                 // name of the CSS file included by generated source HTML files
-	childJSFilename   string                 // name of the JS file included by generated source HTML files (implements theme toggling, etc)
 	write             bool                   // true when static and generated files should be written to disk
 }
 
@@ -185,22 +188,17 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	}
 
 	rg := &reportGenerator{
-		fsys:              &localFS{},
-		covState:          &coverageState{},
-		outRoot:           nullRoot{},
-		profilePath:       filepath.Clean(fv.coverProfileFile),
-		profiles:          profiles,
-		pkgDirCache:       make(map[string]string),
-		globalTypes:       make(map[string]*types.Info),
-		globalASTs:        make(map[string]*ast.File),
-		globalFset:        token.NewFileSet(),
-		embeddedFiles:     embeddedFiles,
-		indexHTMLPath:     "assets/html/index.html",
-		iconFilename:      "favicon.ico",
-		childJSFilename:   "child.js",
-		styleCSSFilename:  "style.css",
-		syntaxCSSFilename: "syntax.css",
-		staticFiles:       []string{
+		fsys:          &localFS{},
+		covState:      &coverageState{},
+		outRoot:       nullRoot{},
+		profilePath:   filepath.Clean(fv.coverProfileFile),
+		profiles:      profiles,
+		pkgDirCache:   make(map[string]string),
+		globalTypes:   make(map[string]*types.Info),
+		globalASTs:    make(map[string]*ast.File),
+		globalFset:    token.NewFileSet(),
+		embeddedFiles: embeddedFiles,
+		staticFiles:   []string{
 			"assets/html/code.html",
 			"assets/img/favicon.ico",
 			"assets/img/go-blue-gradient.svg",
