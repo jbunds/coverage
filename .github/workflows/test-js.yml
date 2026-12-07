@@ -1,7 +1,9 @@
 name: JS test
 on:
-  push:
-    paths: &js_paths  # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
+  workflow_dispatch: # allows this workflow to be manually triggered from the UI
+  pull_request:
+    branches: [main]
+    paths: &js_paths # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
       - '**/*.js'
       - '**/*.ts'
       - 'bun.lock'
@@ -9,8 +11,10 @@ on:
       - 'package.json'
       - 'tsconfig.json'
       - '.github/workflows/test-js.yml'
-  pull_request:
+  push:
+    branches: [main]
     paths: *js_paths
+
 jobs:
   test:
     runs-on: ubuntu-latest

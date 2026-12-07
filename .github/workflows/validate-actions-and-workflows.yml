@@ -3,11 +3,13 @@ name: validate actions and workflows
 on:
   workflow_dispatch: # allows this workflow to be manually triggered from the UI
   pull_request:
-    paths: &actions_and_workflows_files
+    branches: [main]
+    paths: &actions_and_workflows_files # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
       - 'action.yml'
       - '.github/actions/**/action.yml'
       - '.github/workflows/*.yml'
   push:
+    branches: [main]
     paths: *actions_and_workflows_files
 
 jobs:

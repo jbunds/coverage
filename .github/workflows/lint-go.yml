@@ -4,13 +4,15 @@
 name: Go lint
 
 on:
-  push:
-    paths: &go_files
+  workflow_dispatch: # allows this workflow to be manually triggered from the UI
+  pull_request:
+    branches: [main]
+    paths: &go_files # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
       - '**/*.go'
       - '.github/workflows/lint-go.yml'
-  pull_request:
+  push:
+    branches: [main]
     paths: *go_files
-  workflow_dispatch: # allows this workflow to be manually triggered from the UI
 
 permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
   contents: read
