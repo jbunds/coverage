@@ -2,30 +2,33 @@
 
 # useful for validating doc/structure.md, and dirty workspace checks:
 #
-#   diff <(tools/untree.sh) <(git ls-tree -r --name-only HEAD)
+#   diff <(tools/untree.sh) <(git ls-tree -r --name-only HEAD | grep -Ev '^\.(?:github/|golangci\.yml|pre-commit-config\.yaml)')
 #   diff <(tools/untree.sh) <(tools/untree.sh | xargs git ls-files)
 
-shopt -s lastpipe # enable lastpipe so the `lines` array persists outside the pipeline
-shopt -s extglob  # enable extended globbing for trimming whitespace
+set -euo pipefail
+export LC_ALL=C.UTF-8
+shopt -s extglob
 
-grep -E '^[│├└]' doc/structure.md | sed 's/\xc2\xa0/ /g' | mapfile -t lines
+declare -a stack=()
 
-paths=()
+while IFS= read -r line; do
+  # extract name (strip up to and including "├── " or "└── ")
+  name="${line#*├── }"
+  name="${name#*└── }"
+  name="${name%%+([[:space:]])}"  # trim trailing whitespace
 
-for line in "${lines[@]}"; do
-  name=$(echo "$line" | sed -E 's/^([│[:space:]]*├──|[│[:space:]]*└──|[│[:space:]]+)//')
-  name="${name##+([[:space:]])}"
-  name="${name%%+([[:space:]])}"
+  # depth = number of │ chars in the prefix before ├ or └
+  prefix="${line%%[├└]*}"
+  depth=$(( ${#prefix} / 4 ))  # each level is "│   " (4 chars in UTF-8)
 
-  prefix="${line%%[├──└──]*}"
-  depth=$((${#prefix} / 4))
+  stack=("${stack[@]:0:$depth}")
+  stack+=("$name")
 
-  paths=("${paths[@]:0:$depth}")
-  paths+=("$name")
+  IFS=/
+  full_path="${stack[*]}"
 
-  full_path=$(IFS=/; echo "${paths[*]}")
-
+  #if git ls-files --error-unmatch -- "$full_path" &>/dev/null; then
   if [[ -f "$full_path" ]]; then
-    echo "$full_path"
+    printf '%s\n' "$full_path"
   fi
-done
+done < <(grep -E '^[│├└]' doc/structure.md | sed 's/\xc2\xa0/ /g')
