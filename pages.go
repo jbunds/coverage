@@ -259,8 +259,8 @@ func renderCovHTML(ctx context.Context, ew stickyWriter, lines []annotatedLine) 
 	return ew.err()
 }
 
-// writePreamble writes the preamble portion of the
-// HTML content common to every Go source HTML file.
+// writePreamble writes the preamble portion of the HTML
+// content common to every generated Go source HTML file.
 func (rg *reportGenerator) writePreamble(ew stickyWriter, relPath, srcPath string) {
 	ew.write("<!DOCTYPE html>\n")
 	ew.write("<html lang=\"en\">\n")
@@ -282,8 +282,8 @@ func (rg *reportGenerator) writePreamble(ew stickyWriter, relPath, srcPath strin
 	ew.write("<body id=\"code\" class=\"line-numbers\">\n")
 }
 
-// writePostamble writes the postamble portion of the
-// HTML content common to every Go source HTML file.
+// writePostamble writes the postamble portion of the HTML
+// content common to every generated Go source HTML file.
 func writePostamble(ew stickyWriter, childJSPath string) {
 	ew.write(`<script src="`)
 	ew.write(html.EscapeString(childJSPath)) // DOM-dependent

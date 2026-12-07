@@ -45,10 +45,10 @@ import (
 
 const (
 	indexHTML = "assets/html/index.html" // path to the embedded index.html Go template
-	icon      = "favicon.ico"            // icon file included by index.html and generated source HTML
-	styleCSS  = "style.css"              // CSS file included by index.html and generated source HTML
-	syntaxCSS = "syntax.css"             // CSS file included by generated source HTML
-	childJS   = "child.js"               // JS file included by generated source HTML
+	icon      = "favicon.ico"            // icon file included by index.html and generated HTML
+	styleCSS  = "style.css"              // CSS  file included by index.html and generated HTML
+	syntaxCSS = "syntax.css"             // CSS  file included by generated HTML
+	childJS   = "child.js"               // JS   file included by generated HTML
 )
 
 //go:embed assets/*
