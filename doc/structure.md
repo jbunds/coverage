@@ -5,13 +5,23 @@
 ├── action.yml
 ├── assets.go
 ├── assets_test.go
+├── assets
+│   ├── css
+│   │   ├── modules.css
+│   │   ├── style.css
+│   │   ├── syntax.css
+│   │   └── tree.css
+│   ├── html
+│   │   ├── code.html
+│   │   └── index.html
+│   ├── img
+│   │   ├── favicon.ico
+│   │   └── go-blue-gradient.svg
+│   └── js
+│       ├── child.js
+│       └── events.js
 ├── biome.json
 ├── bun.lock
-├── css
-│   ├── modules.css
-│   ├── style.css
-│   ├── syntax.css
-│   └── tree.css
 ├── doc
 │   ├── code_stats.md
 │   ├── deepwiki.svg
@@ -25,18 +35,9 @@
 ├── flags_test.go
 ├── go.mod
 ├── go.sum
-├── html
-│   ├── code.html
-│   └── index.html
-├── img
-│   ├── favicon.ico
-│   └── go-blue-gradient.svg
 ├── integration_test.go
 ├── integration_test.sh
 ├── interfaces.go
-├── js
-│   ├── child.js
-│   └── events.js
 ├── main.go
 ├── main_test.go
 ├── mocks_test.go
