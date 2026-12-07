@@ -1,13 +1,14 @@
-name: test-js
+name: JS test
 on:
   push:
     paths: &js_paths  # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
       - '**/*.js'
       - '**/*.ts'
-      - 'package.json'
       - 'bun.lock'
       - 'bunfig.toml'
+      - 'package.json'
       - 'tsconfig.json'
+      - '.github/workflows/test-js.yml'
   pull_request:
     paths: *js_paths
 jobs:

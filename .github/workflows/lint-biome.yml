@@ -3,17 +3,13 @@ name: Lint (Biome)
 on:
   workflow_dispatch: # allows this workflow to be manually triggered from the UI
   pull_request:
-    branches: [main]
-    paths:
+    paths: &css_js_and_ts_files
       - '**/*.js'
       - '**/*.ts'
       - '**/*.css'
+      - '.github/workflows/lint-biome.yml'
   push:
-    branches: [main]
-    paths:
-      - '**/*.js'
-      - '**/*.ts'
-      - '**/*.css'
+    paths: *css_js_and_ts_files
 
 permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
   contents: read
