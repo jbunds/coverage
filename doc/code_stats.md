@@ -9,7 +9,7 @@ see also [COCOMO][cocomo] on Wikipedia
 
 ```
 $ date
-Mon Dec  7 20:33:46 CET 2026
+Mon Dec  7 23:36:41 CET 2026
 ```
 
 ```
@@ -43,21 +43,21 @@ flags.go                                    83         13          2           6
 integration_test.go                         63         14          1           48         18            37.50
 assets.go                                   22          3          1           18          9            50.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-YAML                           12          643         40         35          568          0             0.00
-(ULOC)                                     405
+YAML                           12          650         41         35          574          0             0.00
+(ULOC)                                     422
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 .golangci.yml                              149          1          2          146          0             0.00
-.github/workflows/pages.yml                102          8         15           79          0             0.00
+.github/workflows/pages.yml                103          8         15           80          0             0.00
 action.yml                                  83          7         10           66          0             0.00
-.github/workflows/test-go.yml               68          5          1           62          0             0.00
+.github/workflows/test-go.yml               66          5          1           60          0             0.00
 .pre-commit-config.yaml                     49          1          2           46          0             0.00
 .github/workflows/lint-go.yml               37          7          2           28          0             0.00
-.github/workflows/lint-biome.yml            34          3          0           31          0             0.00
-~lidate-actions-and-workflows.yml           31          2          0           29          0             0.00
+.github/workflows/lint-biome.yml            32          3          0           29          0             0.00
 .github/dependabot.yml                      28          1          1           26          0             0.00
+~lidate-actions-and-workflows.yml           26          2          0           24          0             0.00
 ~ub/workflows/deploy-to-pages.yml           26          0          0           26          0             0.00
 ~/actions/upload-pages/action.yml           26          5          2           19          0             0.00
-.github/workflows/test-js.yml               10          0          0           10          0             0.00
+.github/workflows/test-js.yml               25          1          0           24          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Shell                           6          222         56         48          118         18            15.25
 (ULOC)                                     143
@@ -103,14 +103,14 @@ TOML                            1            2          0          0            
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 bunfig.toml                                  2          0          0            2          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Total                          54        6,817        724        360        5,733        751            13.10
+Total                          54        6,824        725        360        5,739        751            13.09
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Unique Lines of Code (ULOC)              4,115
-DRYness %                                 0.60
+Unique Lines of Code (ULOC)              4,132
+DRYness %                                 0.61
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Estimated Cost to Develop (organic) $169,021
+Estimated Cost to Develop (organic) $169,207
 Estimated Schedule Effort (organic) 7.00 months
 Estimated People Required (organic) 2.15
-Processed 221,260 bytes, 0.221 megabytes (SI)
+Processed 222,240 bytes, 0.222 megabytes (SI)
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ```
