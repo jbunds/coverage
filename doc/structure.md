@@ -3,8 +3,6 @@
 ├── LICENSE
 ├── README.md
 ├── action.yml
-├── assets.go
-├── assets_test.go
 ├── assets
 │   ├── css
 │   │   ├── modules.css
@@ -18,10 +16,15 @@
 │   │   ├── favicon.ico
 │   │   └── go-blue-gradient.svg
 │   └── js
+│       ├── _child.test.js
+│       ├── _events.test.js
 │       ├── child.js
 │       └── events.js
+├── assets.go
+├── assets_test.go
 ├── biome.json
 ├── bun.lock
+├── bunfig.toml
 ├── doc
 │   ├── code_stats.md
 │   ├── deepwiki.svg
@@ -35,6 +38,7 @@
 ├── flags_test.go
 ├── go.mod
 ├── go.sum
+├── happydom.ts
 ├── integration_test.go
 ├── integration_test.sh
 ├── interfaces.go
@@ -84,5 +88,5 @@
 ├── ui.go
 └── ui_test.go
 
-11 directories, 72 files
+12 directories, 76 files
 ```
