@@ -55,6 +55,10 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		return nil, errors.New("-s cannot be used when -outdir is not a regular directory")
 	}
 
+	if len(fs.Args()) > 0 {
+		fmt.Fprintf(fs.Output(), "ignored arguments: %s\n", strings.Join(fs.Args(), ", "))
+	}
+
 	fv := &flagVals{
 		goModFiles:       goModFiles,
 		coverProfileFile: coverProfileFile,
@@ -62,10 +66,6 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		noBrowser:        noBrowser,
 		httpServer:       httpServer,
 		sortOrder:        sortOrder,
-	}
-
-	if len(fs.Args()) > 0 {
-		fmt.Fprintf(fs.Output(), "ignored arguments: %s\n", strings.Join(fs.Args(), ", "))
 	}
 
 	return fv, nil
