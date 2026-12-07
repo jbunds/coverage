@@ -1,10 +1,20 @@
 name: test-js
-on:   [push, pull_request]
+on:
+  push:
+    paths: &js_paths  # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
+      - '**/*.js'
+      - '**/*.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
+      - 'tsconfig.json'
+  pull_request:
+    paths: *js_paths
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
-      - run:  bun install --frozen-lockfile
+      - run:  bun ci
       - run:  bun test
