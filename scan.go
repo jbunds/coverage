@@ -231,9 +231,9 @@ func computeLineOffsets(src []byte) []int {
 //
 // The first block on a given line starts at the line's beginning rather than at its
 // StartCol, since the `go tool cover` reports the column of the first token on the line.
-func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) (out []*profileBlock) {
+func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) []*profileBlock {
 	lineStarted := make(map[int]bool)
-	out          = make([]*profileBlock, 0, len(blocks))
+	out         := make([]*profileBlock, 0, len(blocks))
 
 	for _, block := range blocks {
 		startOffset := 0
@@ -252,7 +252,7 @@ func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) (out []*
 		})
 	}
 
-	return
+	return out
 }
 
 // computeFuncSpans returns one funcSpan per top-level function in the file.
@@ -294,9 +294,9 @@ func coverClass(blocks []*profileBlock, start, end int) string {
 
 // finalizeLines splits the rendered buffer into per-line entries
 // and attaches function-span metadata.
-func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) (lines []annotatedLine) {
+func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) []annotatedLine {
 	annotated := strings.Split(strings.TrimRight(raw, "\n"), "\n")
-	lines      = make([]annotatedLine, len(annotated))
+	lines     := make([]annotatedLine, len(annotated))
 
 	for i, text := range annotated {
 		lines[i].text      = text
@@ -304,7 +304,7 @@ func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) (lines [
 		lines[i].isFuncEnd = lines[i].funcIdx   >= 0 &&
 		                     lineOffsets[i + 1] >= funcSpans[lines[i].funcIdx].endOffset
 	}
-	return
+	return lines
 }
 
 // splitImportSpans splits an import path string literal into prefix,
