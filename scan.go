@@ -217,15 +217,14 @@ func writeEscaped(buf *strings.Builder, s []byte) {
 }
 
 // computeLineOffsets returns the byte offset of each line start in src.
-func computeLineOffsets(src []byte) (offsets []int) {
-	offsets = make([]int, 0, 256)
-	offsets = append(offsets, 0)
+func computeLineOffsets(src []byte) []int {
+	offsets := []int{0}
 	for i, ch := range src {
 		if ch == '\n' {
 			offsets = append(offsets, i + 1)
 		}
 	}
-	return
+	return offsets
 }
 
 // computeBlockOffsets converts cover.ProfileBlock line/column positions to byte offsets.
