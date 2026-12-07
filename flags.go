@@ -18,7 +18,7 @@ type flagVals struct {
 }
 
 // flags parses command line flags.
-func flags(fs *flag.FlagSet, args []string, isChild bool) (fv *flagVals, err error) {
+func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 	fs.Usage = func() {
 		fmt.Fprintf(fs.Output(), "%s usage:\n\n", filepath.Base(fs.Name()))
 		fs.PrintDefaults()
@@ -36,7 +36,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (fv *flagVals, err err
 	fs.BoolVar(  &httpServer,       "s",            false,    "serve the generated HTML via an HTTP server")
 	fs.Var(      &sortOrder,        "order",                  fmt.Sprintf("per-file coverage stdout rows sort order (default %q)", sortOrder))
 
-	if err = fs.Parse(args); err != nil {
+	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}
 
@@ -55,7 +55,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (fv *flagVals, err err
 		return nil, errors.New("-s cannot be used when -outdir is not a regular directory")
 	}
 
-	fv = &flagVals{
+	fv := &flagVals{
 		goModFiles:       goModFiles,
 		coverProfileFile: coverProfileFile,
 		outDir:           outDir,
@@ -68,7 +68,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (fv *flagVals, err err
 		fmt.Fprintf(fs.Output(), "ignored arguments: %s\n", strings.Join(fs.Args(), ", "))
 	}
 
-	return
+	return fv, nil
 }
 
 // filterArgs discards any arguments up to and including "--".
