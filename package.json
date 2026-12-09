@@ -9,7 +9,7 @@
   "dependencies": {
     "@puppeteer/replay": "^4.0.2",
     "ghost-cursor": "^1.4.2",
-    "puppeteer": "^25.19.0"
+    "puppeteer": "^26.0.0"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
