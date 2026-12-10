@@ -49,7 +49,7 @@ jobs:
         id:   coverage_report
         env:
           GOWORK: off
-        uses: ./action.yml # self-hosting
+        uses: . # self-hosting
         with:
           cover-pkg:          .
           test-pkgs:          .
