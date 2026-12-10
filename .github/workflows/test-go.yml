@@ -51,7 +51,12 @@ jobs:
       - name: coverage summary
         if:   always()
         run: | # use a block scalar to avoid the YAML parser treating "coverage: " as a map key
-          echo "### coverage: ${{ steps.coverage_report.outputs.coverage-pct }}%" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### coverage: ${{ steps.coverage_report.outputs.coverage-pct }}%"
+            echo '```'
+            go tool cover -func=cover.out
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: update coverage badge # https://github.com/schneegans/dynamic-badges-action#%EF%B8%8F-configuration
         if:   always()
         uses: schneegans/dynamic-badges-action@v1.9.0
