@@ -91,7 +91,7 @@ runs:
         path: cover.out
 
     - name: PR coverage delta comment
-      if:   github.event_name == pull_request
+      if:   github.event_name == 'pull_request'
       uses: fgrosse/go-coverage-report@v1
       with:
         coverage-artifact-name: code-coverage
