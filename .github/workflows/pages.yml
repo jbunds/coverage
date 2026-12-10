@@ -83,7 +83,7 @@ jobs:
           done <<< "${{ inputs.workspace-repos }}"
 
       - name: Go test coverage report
-        uses: ./action.yml
+        uses: ./ # s,\./,jbunds/coverage@v1, => temporarily self-hosting via a non-released / non-tagged version during testing of the reusable actions and workflow changes
         with:
           go-mod:                 ${{ inputs.go-mod                 || 'go.mod'          }}
           test-pkgs:              ${{ inputs.test-pkgs              || './...'           }}
