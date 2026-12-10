@@ -4,10 +4,11 @@ on:
   release:
     types: [published]
   push:
-    branches: [main]
+    branches: [main, test/stop-using-gwatts-go-coverage-action]
     paths:
       - '**/*.go'
       - '**/go.mod'
+      - '**/go.sum'
 concurrency:
   group:              coverage-notes
   cancel-in-progress: false
