@@ -1,7 +1,6 @@
 # all-in-one reusable workflow which does the following:
 #
 #   1. generates a Go test coverage HTML report via ./action.yml
-#      (resolved via jbunds/coverage@v1)
 #
 #   2. uses ./.github/actions/upload-pages/action.yml
 #      (resolved via jbunds/coverage/.github/actions/upload-pages@v1)
@@ -21,44 +20,34 @@ on:
     inputs:
       go-mod:
         type:        string
-        description: path to the module's go.mod or go.work file
-        required:    false
+        description: comma-delimited list of path(s) to the module's go.mod or go.work file(s)
         default:     go.mod
       test-pkgs:
         type:        string
-        description: Go package patterns to test (newline-separated, passed to `go test`)
-        required:    false
+        description: package patterns to test (comma-delimited, passed to `go test`)
         default:     ./...
       cover-pkg:
         type:        string
-        description: Go package scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
-        required:    false
+        description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
         default:     ./...
       coverage-threshold:
         type:        string
         description: coverage threshold percentage
-        required:    false
-        default:     0
+        default:     '0'
       coverage-report-outdir:
         type:        string
-        description: path to the root of the Go coverage report
-        required:    false
+        description: path to the root of the HTML coverage report
         default:     coverage_report
       workspace-repos:
         type:        string
         description: newline-separated list of GitHub repos ("owner/repo") to check out
-        required:    false
         default:     ''
 
 jobs:
   generate-and-upload:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # required for callers to execute `git push origin refs/notes/gocoverage`; https://docs.github.com/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-and-permissions-for-nested-workflows
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 10 # https://github.com/gwatts/go-coverage-action#example-workflow
 
       - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
         with:
@@ -91,7 +80,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs:   generate-and-upload
-    permissions:      # required permissions for the GITHUB_TOKEN to deploy to GitHub Pages
+    permissions: # required permissions for the GITHUB_TOKEN to deploy to GitHub Pages
       pages:    write
       id-token: write
     environment:

@@ -8,6 +8,7 @@ on:
     paths:
       - '**/*.go'
       - '**/go.mod'
+      - '**/go.sum'
 concurrency:
   group:              coverage-notes
   cancel-in-progress: false

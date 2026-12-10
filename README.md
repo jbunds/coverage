@@ -10,11 +10,6 @@
 [k8s]:              https://github.com/kubernetes/kubernetes
 [light theme]:      ./screenshots/light_theme.jpg "light theme"
 [dark theme]:       ./screenshots/dark_theme.jpg   "dark theme"
-[gwatts-action]:    https://github.com/gwatts/go-coverage-action
-[gwatts-outputs]:   https://github.com/gwatts/go-coverage-action/blob/main/action.yml
-[gwatts-cover-pkg]: https://github.com/gwatts/go-coverage-action/blob/main/action.yml#:~:text=cover-pkg
-[gwatts-test-pkgs]: https://github.com/gwatts/go-coverage-action/blob/main/action.yml#:~:text=test-pkgs
-[gwatts-cov-thold]: https://github.com/gwatts/go-coverage-action/blob/main/action.yml#:~:text=coverage-threshold
 [action]:           https://github.com/jbunds/coverage/blob/main/action.yml
 [workflow]:         https://github.com/jbunds/coverage/blob/main/.github/workflows/pages.yml
 [actions]:          https://docs.github.com/actions
@@ -95,31 +90,25 @@ coverage usage:
 
 Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to incorporate the `coverage` module within [GitHub workflows][workflows]:
 
-1. The [`jbunds/coverage@v1`][action] reusable [GitHub Action][actions] generates the test coverage report and writes the files comprising the report to `coverage-report-outdir`. For example:
+1. The [`jbunds/coverage@v1`][action] reusable [GitHub Action][actions] runs `go test` with coverage, enforces a coverage threshold, and generates the test coverage HTML report in `coverage-report-outdir`. For example:
 
    ```
    - uses: jbunds/coverage@v1
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
-       test-pkgs:              './...'            # optional; default is './...'
-       cover-pkg:              './...'            # optional; default is './...'
+       test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
+       cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```
 
-   The [`go-mod`][action], [`test-pkgs`][gwatts-test-pkgs], [`cover-pkg`][gwatts-cover-pkg], [`coverage-threshold`][gwatts-cov-thold], and [`coverage-report-outdir`][workflow] parameters are all optional.
+   All parameters are optional.
 
-   All [outputs][gwatts-outputs] produced by the [`gwatts/go-coverage-action`][gwatts-action] workflow step are available downstream via JSON decoding, e.g.:
+   The action publishes a single output, `coverage-pct` (aggregate coverage percentage as a string), accessible downstream via:
 
    ```
-   ${{ fromJson(steps.coverage_report.outputs.all).gcov-pathname    }}
-   ${{ fromJson(steps.coverage_report.outputs.all).report-pathname  }}
-   ${{ fromJson(steps.coverage_report.outputs.all).coverage-pct     }}
-   ${{ fromJson(steps.coverage_report.outputs.all).coverage-pct-1dp }}
-   ${{ fromJson(steps.coverage_report.outputs.all).meets-threshold  }}
+   ${{ steps.coverage_report.outputs.coverage-pct }}
    ```
-
-   etc.
 
    See [`jbunds/progress/.github/workflows/test-go.yml`](https://github.com/jbunds/progress/blob/main/.github/workflows/test-go.yml#:~:text=jbunds/coverage) for a working example.
 
@@ -128,13 +117,12 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
    ```
    - uses: jbunds/coverage/.github/workflows/pages.yml@v1
      permissions:
-       contents: write  # required by gwatts/go-coverage-action to execute `git push origin refs/notes/gocoverage`
        pages:    write  # required by actions/deploy-pages
        id-token: write  # required by actions/deploy-pages
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
-       test-pkgs:              './...'            # optional; default is './...'
-       cover-pkg:              './...'            # optional; default is './...'
+       test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
+       cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```
