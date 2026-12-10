@@ -75,12 +75,27 @@ runs:
       run: |
         COVERAGE=$(go tool cover -func=cover.out | grep total | awk '{print $3}' | tr -d '%')
         echo coverage-pct=$COVERAGE >> "$GITHUB_OUTPUT"
+        echo "## Coverage: ${COVERAGE}%" >> "$GITHUB_STEP_SUMMARY"
         if [ "${{ inputs.coverage-threshold }}" != '0' ]; then
           if [ $(echo "$COVERAGE < ${{ inputs.coverage-threshold }}" | bc -l) -eq 1 ]; then
             echo "error: coverage ${COVERAGE}% is below threshold ${{ inputs.coverage-threshold }}%"
             exit 1
           fi
         fi
+
+    - name: upload coverage artifact
+      id:   upload_coverage_artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: code-coverage
+        path: cover.out
+
+    - name: PR coverage delta comment
+      if:   github.event_name == pull_request
+      uses: fgrosse/go-coverage-report@v1
+      with:
+        coverage-artifact-name: code-coverage
+        coverage-file-name:     cover.out
 
     - name:  HTML coverage report
       id:    html_coverage_report
