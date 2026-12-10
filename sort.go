@@ -78,6 +78,8 @@ func sortBy[K cmp.Ordered](cs *coverageState, key func(string) K, desc bool) []s
 	//               this workaround was chosen to allow the TestClassifierMatchesTreeSitter
 	//               test to maintain high fidelity rather than working around the gotreesitter
 	//               limitation by degrading that test's permittedClasses helper
+	//
+	//               see also github.com/zed-industries/zed/pull/64562
 	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
 		c := cmp.Compare(key(a), key(b))
 		if desc { c = -c }

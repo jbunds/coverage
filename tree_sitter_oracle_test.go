@@ -47,27 +47,16 @@ func sortSpans(s []span) {
 // emit a more specific class than the capture implies.
 func permittedClasses(capture string) []string {
 	switch capture {
-	case "variable":
-		// classify() distinguishes these identifier sub-roles; tree-sitter-go does not
-		return []string{"base", "call", "arg", "type", "field"}
-	case "keyword":
-		return []string{"kw"}
-	case "property":
-		return []string{"base", "field", "call", "type"} // qualified type conversions (pkg.Type(x)) are syntactically identical to calls
-	case "type":
-		return []string{"type"}
-	case "operator":
-		return []string{"oper"}
-	case "string":
-		return []string{"string", "number"} // @string also covers rune_literal in gotreesitter's query version
-	case "number":
-		return []string{"number"}
-	case "constant.builtin":
-		return []string{"base"}
-	case "comment":
-		return []string{"comment"}
-	default:
-		return nil // unmapped -> skip
+	case "variable":         return []string{"base", "call", "arg", "type", "field"} // classify() distinguishes these identifier sub-roles; tree-sitter-go does not
+	case "keyword":          return []string{"kw"}
+	case "property":         return []string{"base", "field", "call", "type"} // qualified type conversions (pkg.Type(x)) are syntactically identical to calls
+	case "type":             return []string{"type"}
+	case "operator":         return []string{"oper"}
+	case "string":           return []string{"string", "number"} // @string also covers rune_literal in gotreesitter's query version
+	case "number":           return []string{"number"}
+	case "constant.builtin": return []string{"base"}
+	case "comment":          return []string{"comment"}
+	default:                 return nil // unmapped -> skip
 	}
 }
 
