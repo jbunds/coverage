@@ -26,6 +26,10 @@ on:
         type:        string
         description: package patterns to test (comma-delimited, passed to `go test`)
         default:     ./...
+      test-args:
+        type:        string
+        description: additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
+        default:     ''
       cover-pkg:
         type:        string
         description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
@@ -67,6 +71,7 @@ jobs:
         with:
           go-mod:                 ${{ inputs.go-mod                 || 'go.mod'          }}
           test-pkgs:              ${{ inputs.test-pkgs              || './...'           }}
+          test-args:              ${{ inputs.test-args              || ''                }}
           cover-pkg:              ${{ inputs.cover-pkg              || './...'           }}
           coverage-threshold:     ${{ inputs.coverage-threshold     || '0'               }}
           coverage-report-outdir: ${{ inputs.coverage-report-outdir || 'coverage_report' }}

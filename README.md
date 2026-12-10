@@ -97,6 +97,7 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
        test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
+       test-args:              '-tags test'       # optional; default is ''      (space-delimited)
        cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'

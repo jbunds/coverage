@@ -23,6 +23,9 @@ inputs:
   test-pkgs:
     description: package patterns to test (comma-delimited, passed to `go test`)
     default:     ./...
+  test-args:
+    description: additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
+    default:     ''
   cover-pkg:
     description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
     default:     ./...
@@ -63,6 +66,7 @@ runs:
           -covermode=atomic \
           -coverprofile=cover.out \
           -coverpkg="${{ inputs.cover-pkg }}" \
+          ${{ inputs.test-args }} \
           $(echo "${{ inputs.test-pkgs }}" | tr , ' ')
 
     - name:  coverage threshold
