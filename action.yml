@@ -4,8 +4,7 @@
 #
 #   1. expects callers to call actions/setup-go@v7 in a preceeding step
 #
-#   2. uses gwatts/go-coverage-action@v2 to create a Go test coverage
-#      profile file
+#   2. runs `go test` to create a Go test coverage profile file
 #
 #   3. runs `go run github.com/jbunds/coverage@latest` to generate a Go
 #      test coverage HTML report from the generated coverage profile
@@ -19,34 +18,28 @@ branding:
 
 inputs:
   go-mod:
-    description: path to the module's go.mod file
-    required:    false
+    description: comma-delimited list of path(s) to the module's go.mod or go.work file(s)
     default:     go.mod
   test-pkgs:
-    description: Go package patterns to test (newline-separated, passed to `go test`)
-    required:    false
+    description: package patterns to test (comma-delimited, passed to `go test`)
     default:     ./...
   cover-pkg:
-    description: Go package scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
-    required:    false
+    description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
     default:     ./...
   coverage-threshold:
-    description: coverage threshold percentage (gwatts/go-coverage-action)
-    required:    false
+    description: coverage threshold percentage
     default:     '0'
   coverage-report-outdir:
-    description: path to the root of the Go coverage report
-    required:    false
+    description: path to the root of the HTML coverage report
     default:     coverage_report
   workspace-repos:
     description: newline-separated list of GitHub repos ("owner/repo") to check out
-    required:    false
     default:     ''
 
 outputs:
-  all:           # accessed downstream via ${{ fromJson(steps.coverage_report.outputs.all).report-pathname }} for example
-    description: JSON string containing all outputs published by gwatts/go-coverage-action
-    value:       ${{ toJson(steps.coverage_profile.outputs) }}
+  coverage-pct:
+    description: aggregate coverage percentage
+    value:       ${{ steps.coverage_threshold.outputs.coverage-pct }}
 
 runs:
   using: composite
@@ -62,16 +55,31 @@ runs:
         done <<< "${{ inputs.workspace-repos }}"
         go work init . "${dirs[@]}"
 
-    - name: coverage profile
-      id:   coverage_profile
-      uses: gwatts/go-coverage-action@v2
-      with:
-        test-pkgs:          ${{ inputs.test-pkgs          }}
-        cover-pkg:          ${{ inputs.cover-pkg          }}
-        coverage-threshold: ${{ inputs.coverage-threshold }}
+    - name:  test
+      id:    test
+      shell: bash
+      run: |
+        go test \
+          -covermode=atomic \
+          -coverprofile=cover.out \
+          -coverpkg="${{ inputs.cover-pkg }}" \
+          $(echo "${{ inputs.test-pkgs }}" | tr , ' ')
 
-    - name:  coverage report
-      id:    coverage_report
+    - name:  coverage threshold
+      id:    coverage_threshold
+      shell: bash
+      run: |
+        COVERAGE=$(go tool cover -func=cover.out | grep total | awk '{print $3}' | tr -d '%')
+        echo coverage-pct=$COVERAGE >> "$GITHUB_OUTPUT"
+        if [ "${{ inputs.coverage-threshold }}" != '0' ]; then
+          if [ $(echo "$COVERAGE < ${{ inputs.coverage-threshold }}" | bc -l) -eq 1 ]; then
+            echo "error: coverage ${COVERAGE}% is below threshold ${{ inputs.coverage-threshold }}%"
+            exit 1
+          fi
+        fi
+
+    - name:  HTML coverage report
+      id:    html_coverage_report
       shell: bash
       run: |
         gomod="${{ inputs.go-mod }}"
@@ -79,5 +87,5 @@ runs:
         go run github.com/jbunds/coverage@latest \
           -n \
           -gomod="$gomod" \
-          -coverprofile="${{ steps.coverage_profile.outputs.gocov-pathname }}" \
+          -coverprofile=cover.out \
           -outdir="${{ inputs.coverage-report-outdir }}"

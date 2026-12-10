@@ -8,8 +8,7 @@ author:      jbunds
 
 inputs:
   coverage-report-outdir:
-    description: path to the root of the Go coverage report
-    required:    false
+    description: path to the root of the coverage report
     default:     coverage_report
 
 runs:
