@@ -1,7 +1,6 @@
 # all-in-one reusable workflow which does the following:
 #
 #   1. generates a Go test coverage HTML report via ./action.yml
-#      (resolved via jbunds/coverage@v1)
 #
 #   2. uses ./.github/actions/upload-pages/action.yml
 #      (resolved via jbunds/coverage/.github/actions/upload-pages@v1)
@@ -84,7 +83,7 @@ jobs:
           done <<< "${{ inputs.workspace-repos }}"
 
       - name: Go test coverage report
-        uses: jbunds/coverage@v1
+        uses: ./action.yml
         with:
           go-mod:                 ${{ inputs.go-mod                 || 'go.mod'          }}
           test-pkgs:              ${{ inputs.test-pkgs              || './...'           }}

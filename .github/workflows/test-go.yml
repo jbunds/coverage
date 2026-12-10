@@ -51,7 +51,7 @@ jobs:
         id:   coverage_report
         env:
           GOWORK: off
-        uses: jbunds/coverage@v1 # self-hosting
+        uses: ./action.yml # self-hosting
         with:
           cover-pkg:          .
           test-pkgs:          .
