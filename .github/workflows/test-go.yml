@@ -6,14 +6,14 @@ on:
   workflow_dispatch: # allows this workflow to be manually triggered from the UI
   pull_request:
     branches: [main]
-    paths: &go_paths # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
+    paths:    &go_paths # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
       - '**/*.go'
       - '**/go.mod'
       - '**/go.sum'
       - '.github/workflows/test-go.yml'
   push:
-    branches: [main]
-    paths: *go_paths
+    branches: [main, test/stop-using-gwatts-go-coverage-action]
+    paths:    *go_paths
 
 permissions:           # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
   contents:      write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-contents
@@ -37,8 +37,6 @@ jobs:
     runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
     steps:
       - uses: actions/checkout@v7 # https://github.com/actions/checkout
-        with:
-          fetch-depth: 10         # https://github.com/gwatts/go-coverage-action#example-workflow
       - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
         with:
           go-version-file: go.mod # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
@@ -55,13 +53,14 @@ jobs:
         with:
           cover-pkg:          .
           test-pkgs:          .
-          coverage-threshold: 50 # https://github.com/gwatts/go-coverage-action#usage
+          coverage-threshold: 50
       - name: update coverage badge # https://github.com/schneegans/dynamic-badges-action#%EF%B8%8F-configuration
+        if:   always()
         uses: schneegans/dynamic-badges-action@v1.9.0
         with:
           auth:     ${{ secrets.GIST_SECRET }}
           gistID:   5a36403860174baeee62844ab96a77d9
           filename: coverage.json
           label:    coverage
-          message:  ${{ fromJson(steps.coverage_report.outputs.all).coverage-pct-1dp }}%
-          color:    ${{ fromJson(steps.coverage_report.outputs.all).meets-threshold == 'true' && 'green' || 'red' }}
+          message:  ${{ steps.coverage_report.outputs.coverage-pct }}%
+          color:    ${{ steps.coverage_report.outcome == 'success' && 'green' || 'red' }}
