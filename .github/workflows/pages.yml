@@ -16,26 +16,6 @@
 name: deploy coverage report to Pages
 
 on:
-  workflow_dispatch: # delete this block
-    inputs:
-      go-mod:
-        description: comma-delimited list of path(s) to the module's go.mod or go.work file(s)
-        default:     go.mod
-      test-pkgs:
-        description: package patterns to test (comma-delimited, passed to `go test`)
-        default:     ./...
-      cover-pkg:
-        description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
-        default:     ./...
-      coverage-threshold:
-        description: coverage threshold percentage
-        default:     '0'
-      coverage-report-outdir:
-        description: path to the root of the HTML coverage report
-        default:     coverage_report
-      workspace-repos:
-        description: newline-separated list of GitHub repos ("owner/repo") to check out
-        default:     ''
   workflow_call:
     inputs:
       go-mod:
