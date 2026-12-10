@@ -12,7 +12,7 @@ on:
       - '**/go.sum'
       - '.github/workflows/test-go.yml'
   push:
-    branches: [main, test/stop-using-gwatts-go-coverage-action]
+    branches: [main]
     paths:    *go_paths
 
 permissions:           # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions

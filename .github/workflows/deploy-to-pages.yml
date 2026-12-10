@@ -4,7 +4,7 @@ on:
   release:
     types: [published]
   push:
-    branches: [main, test/stop-using-gwatts-go-coverage-action]
+    branches: [main]
     paths:
       - '**/*.go'
       - '**/go.mod'

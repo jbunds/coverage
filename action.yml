@@ -6,7 +6,7 @@
 #
 #   2. runs `go test` to create a Go test coverage profile file
 #
-#   3. runs `go run github.com/jbunds/coverage@latest` to generate a Go
+#   3. runs `go run github.com/jbunds/coverage@v1` to generate a Go
 #      test coverage HTML report from the generated coverage profile
 
 name:        Go test coverage HTML report
@@ -84,7 +84,7 @@ runs:
       run: |
         gomod="${{ inputs.go-mod }}"
         [ -f go.work ] && gomod=go.work
-        go run github.com/jbunds/coverage@latest \
+        go run github.com/jbunds/coverage@v1 \
           -n \
           -gomod="$gomod" \
           -coverprofile=cover.out \
