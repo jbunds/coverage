@@ -15,8 +15,9 @@ on:
     branches: [main]
     paths: *go_paths
 
-permissions:      # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
-  contents: write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps?apiVersion=2026-03-10#repository-permissions-for-contents
+permissions:           # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
+  contents:      write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-contents
+  pull-requests: write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-pull-requests
 
 concurrency: # avoid races
   group:              coverage-notes
