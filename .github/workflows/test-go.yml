@@ -40,20 +40,18 @@ jobs:
       - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
         with:
           go-version-file: go.mod # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
-      - name: test                # https://pkg.go.dev/cmd/go#hdr-Testing_functions
-        id:   test
-        env:
-          GOWORK: off
-        run:  go test -race
       - name: coverage report
         id:   coverage_report
-        env:
-          GOWORK: off
         uses: ./ # self-hosting
         with:
           cover-pkg:          .
           test-pkgs:          .
+          test-args:          -race
           coverage-threshold: 50
+      - name: coverage summary
+        if:   always()
+        run: | # use a block scalar to avoid the YAML parser treating "coverage: " as a map key
+          echo "### coverage: ${{ steps.coverage_report.outputs.coverage-pct }}%" >> "$GITHUB_STEP_SUMMARY"
       - name: update coverage badge # https://github.com/schneegans/dynamic-badges-action#%EF%B8%8F-configuration
         if:   always()
         uses: schneegans/dynamic-badges-action@v1.9.0

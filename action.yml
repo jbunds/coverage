@@ -75,7 +75,6 @@ runs:
       run: |
         COVERAGE=$(go tool cover -func=cover.out | grep total | awk '{print $3}' | tr -d '%')
         echo coverage-pct=$COVERAGE >> "$GITHUB_OUTPUT"
-        echo "## Coverage: ${COVERAGE}%" >> "$GITHUB_STEP_SUMMARY"
         if [ "${{ inputs.coverage-threshold }}" != '0' ]; then
           if [ $(echo "$COVERAGE < ${{ inputs.coverage-threshold }}" | bc -l) -eq 1 ]; then
             echo "error: coverage ${COVERAGE}% is below threshold ${{ inputs.coverage-threshold }}%"
