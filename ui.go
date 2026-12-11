@@ -85,7 +85,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 		ew.write("| File | Coverage |\n")
 		ew.write("| :--- | :------- |\n")
 		for _, row := range summary.rows {
-			ew.write(fmt.Sprintf("| %s | %.2f%% |\n", row.path, row.percent))
+			ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
 		}
 		ew.write(fmt.Sprintf("| **Total** | **%.2f%%** |\n", summary.total))
 		return ew.err()
@@ -98,7 +98,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 	for _, row := range summary.rows {
 		prior, ok := baseline[row.path]
 		if !ok {
-			ew.write(fmt.Sprintf("| %s | - | %.2f%% | 🆕 |\n", row.path, row.percent))
+			ew.write(fmt.Sprintf("| `%s` | - | %.2f%% | 🆕 |\n", row.path, row.percent))
 			continue
 		}
 		priorPct := prior.percent() * 100
@@ -111,7 +111,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 		if delta < 0 {
 			indicator = "📉"
 		}
-		ew.write(fmt.Sprintf("| %s | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
 	}
 
 	var totalPrior coverage
@@ -137,7 +137,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 		ew.write("| File | Coverage |\n| :--- | :------- |\n")
 		for _, row := range summary.rows {
 			if math.Abs(row.percent - baseline[row.path].percent() * 100) < 0.005 {
-				ew.write(fmt.Sprintf("| %s | %.2f%% |\n", row.path, row.percent))
+				ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
 			}
 		}
 		ew.write("\n</details>\n")
