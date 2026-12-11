@@ -71,6 +71,12 @@ func (cs *coverageState) printCoverage(w io.Writer) error {
 	return ew.err()
 }
 
+// printMarkdownSummary prints a Markdown-formatted coverage table to w,
+// intended for use in CI workflows (e.g., appended to GITHUB_STEP_SUMMARY).
+//
+// If baseline is non-empty, a delta table is emitted showing
+// files with a coverage delta exceeding 0.005%; the remainder
+// are collapsed into a <details> block.
 func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]coverage) error {
 	summary := cs.summary()
 	ew      := newErrorWriter(w)
