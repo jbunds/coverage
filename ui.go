@@ -83,7 +83,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 
 	if len(baseline) == 0 {
 		ew.write("| File | Coverage |\n")
-		ew.write("| ---- | -------- |\n")
+		ew.write("| :--- | :------- |\n")
 		for _, row := range summary.rows {
 			ew.write(fmt.Sprintf("| %s | %.2f%% |\n", row.path, row.percent))
 		}
@@ -92,7 +92,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 	}
 
 	ew.write("| File | Prior | Now | Δ |\n")
-	ew.write("| ---- | ----- | --- | --- |\n")
+	ew.write("| :--- | :---- | :-- | :-- |\n")
 
 	unchanged := 0
 	for _, row := range summary.rows {
@@ -134,7 +134,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 
 	if unchanged > 0 {
 		ew.write(fmt.Sprintf("\n<details><summary>%d file(s) unchanged</summary>\n\n", unchanged))
-		ew.write("| File | Coverage |\n| ---- | -------- |\n")
+		ew.write("| File | Coverage |\n| :--- | :------- |\n")
 		for _, row := range summary.rows {
 			if math.Abs(row.percent - baseline[row.path].percent() * 100) < 0.005 {
 				ew.write(fmt.Sprintf("| %s | %.2f%% |\n", row.path, row.percent))
