@@ -1,4 +1,4 @@
-[![Go Version](https://img.shields.io/badge/go-%20v1.27.4-lightseagreen?logo=go)](https://github.com/jbunds/coverage/blob/main/go.mod)
+[![Go Version](https://img.shields.io/badge/go-%20v1.27.5-lightseagreen?logo=go)](https://github.com/jbunds/coverage/blob/main/go.mod)
 [![SCC LoC](https://sloc.xyz/github/jbunds/coverage/?category=code&lower=true&badge-bg-color=darkslategrey)](https://github.com/jbunds/coverage/blob/main/doc/code_stats.md)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
 [![tests](https://github.com/jbunds/coverage/actions/workflows/test-go.yml/badge.svg)](https://github.com/jbunds/coverage/actions/workflows/test-go.yml)
