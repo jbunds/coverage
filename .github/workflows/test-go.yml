@@ -75,7 +75,7 @@ jobs:
       - name: coverage summary
         if:   always()
         run: |
-          go run github.com/jbunds/coverage@v1 -coverprofile=cover.out >> "$GITHUB_STEP_SUMMARY"
+          go run github.com/jbunds/coverage@v1 -coverprofile=cover.out -outdir /dev/null >> "$GITHUB_STEP_SUMMARY"
       - name: update coverage badge # https://github.com/schneegans/dynamic-badges-action#%EF%B8%8F-configuration
         if:   always()
         uses: schneegans/dynamic-badges-action@v1.9.0
