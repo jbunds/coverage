@@ -23,16 +23,19 @@ import (
 	"golang.org/x/term"
 )
 
+// coverageRow holds the coverage percentage for a single file.
 type coverageRow struct {
 	path    string
 	percent float64
 }
 
+// coverageSummary holds per-file coverage rows and the aggregate total.
 type coverageSummary struct {
 	rows  []coverageRow
 	total float64
 }
 
+// summary returns the sorted per-file coverage rows and the aggregate total percentage.
 func (cs *coverageState) summary() coverageSummary {
 	paths := cs.sort()
 	rows  := make([]coverageRow, 0, len(paths))
