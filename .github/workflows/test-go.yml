@@ -16,6 +16,7 @@ on:
     paths:    *go_paths
 
 permissions:           # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
+  actions:       read  # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-actions
   contents:      write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-contents
   pull-requests: write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-pull-requests
 
@@ -48,15 +49,33 @@ jobs:
           test-pkgs:          .
           test-args:          -race
           coverage-threshold: 50
+      - name:              download baseline coverage
+        if:                github.event_name == 'pull_request'
+        continue-on-error: true # continue if a prior coverage artifact failed to be downloaded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WORKFLOW_PATH="${GITHUB_WORKFLOW_REF%*@}"
+          WORKFLOW_REL_PATH="${WORKFLOW_PATH#"$GITHUB_REPOSITORY"/}"
+          read -r RUN_ID BASELINE_SHA <<< $(gh run list \
+            --workflow="$WORKFLOW_REL_PATH" \
+            --branch="${{ github.base_ref }}" \
+            --status=success \
+            --limit=1 \
+            --json databaseId,headSha \
+            --jq '.[0] | "\(.databaseId) \(.headSha)" // empty')
+          if [ -n "$RUN_ID" ]; then
+            mkdir -p baseline
+            gh run download "$RUN_ID" --name code-coverage --dir baseline
+            {
+              echo "COVERAGE_BASELINE=baseline/cover.out"
+              echo "COVERAGE_BASELINE_SHA=$BASELINE_SHA"
+            } >> "$GITHUB_ENV"
+          fi
       - name: coverage summary
         if:   always()
-        run: | # use a block scalar to avoid the YAML parser treating "coverage: " as a map key
-          {
-            echo "### coverage: ${{ steps.coverage_report.outputs.coverage-pct }}%"
-            echo '```'
-            go tool cover -func=cover.out
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          go run github.com/jbunds/coverage@v1 -coverprofile=cover.out >> "$GITHUB_STEP_SUMMARY"
       - name: update coverage badge # https://github.com/schneegans/dynamic-badges-action#%EF%B8%8F-configuration
         if:   always()
         uses: schneegans/dynamic-badges-action@v1.9.0

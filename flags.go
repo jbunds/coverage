@@ -9,12 +9,12 @@ import (
 )
 
 type flagVals struct {
-	goModFiles       string
-	coverProfileFile string
-	outDir           string
-	noBrowser        bool
-	httpServer       bool
-	sortOrder        sortOrder
+	goModFiles   string
+	coverProfile string
+	outDir       string
+	noBrowser    bool
+	httpServer   bool
+	sortOrder    sortOrder
 }
 
 // flags parses command line flags.
@@ -25,22 +25,22 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		fmt.Fprintln(fs.Output())
 	}
 
-	var goModFiles, coverProfileFile, outDir string
-	var noBrowser,  httpServer               bool
-	var sortOrder                            sortOrder
+	var goModFiles, coverProfile, outDir string
+	var noBrowser,  httpServer           bool
+	var sortOrder                        sortOrder
 
-	fs.StringVar(&goModFiles,       "gomod",        "go.mod", "path to a go.work file or a comma-delimited list of go.mod paths")
-	fs.StringVar(&coverProfileFile, "coverprofile", "",       "path to the coverage profile file")
-	fs.StringVar(&outDir,           "outdir",       "",       "path where HTML files will be written")
-	fs.BoolVar(  &noBrowser,        "n",            false,    "suppress opening the browser (overrides -s)")
-	fs.BoolVar(  &httpServer,       "s",            false,    "serve the generated HTML via an HTTP server")
-	fs.Var(      &sortOrder,        "order",                  fmt.Sprintf("per-file coverage stdout rows sort order (default %q)", sortOrder))
+	fs.StringVar(&goModFiles,      "gomod",        "go.mod", "path to a go.work file or a comma-delimited list of go.mod paths")
+	fs.StringVar(&coverProfile,    "coverprofile", "",       "path to the coverage profile file")
+	fs.StringVar(&outDir,          "outdir",       "",       "path where HTML files will be written")
+	fs.BoolVar(  &noBrowser,       "n",            false,    "suppress opening the browser (overrides -s)")
+	fs.BoolVar(  &httpServer,      "s",            false,    "serve the generated HTML via an HTTP server")
+	fs.Var(      &sortOrder,       "order",                  fmt.Sprintf("per-file coverage stdout rows sort order (default %q)", sortOrder))
 
 	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}
 
-	if coverProfileFile == "" && !isChild {
+	if coverProfile == "" && !isChild {
 		fs.Usage()
 		return nil, errors.New("no value specified for -coverprofile")
 	}
@@ -60,12 +60,12 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 	}
 
 	fv := &flagVals{
-		goModFiles:       goModFiles,
-		coverProfileFile: coverProfileFile,
-		outDir:           outDir,
-		noBrowser:        noBrowser,
-		httpServer:       httpServer,
-		sortOrder:        sortOrder,
+		goModFiles:   goModFiles,
+		coverProfile: coverProfile,
+		outDir:       outDir,
+		noBrowser:    noBrowser,
+		httpServer:   httpServer,
+		sortOrder:    sortOrder,
 	}
 
 	return fv, nil
