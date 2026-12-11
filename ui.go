@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -22,12 +23,33 @@ import (
 	"golang.org/x/term"
 )
 
+type coverageRow struct {
+	path    string
+	percent float64
+}
+
+type coverageSummary struct {
+	rows  []coverageRow
+	total float64
+}
+
+func (cs *coverageState) summary() coverageSummary {
+	paths := cs.sort()
+	rows  := make([]coverageRow, 0, len(paths))
+	for _, path := range paths {
+		rows = append(rows, coverageRow{path, cs.cov[path].percent() * 100})
+	}
+	total := coverage{cs.totalCovered.Load(), cs.totalStatements.Load()}
+	return coverageSummary{rows, total.percent() * 100}
+}
+
 // printCoverage prints per-file coverage percentages to stdout.
 func (cs *coverageState) printCoverage(w io.Writer) error {
-	paths      := cs.sort()
-	maxPathLen := len(slices.MaxFunc(paths, func(a, b string) int {
-		return cmp.Compare(len(a), len(b))
-	}))
+	summary    := cs.summary()
+
+	maxPathLen := len(slices.MaxFunc(summary.rows, func(a, b coverageRow) int {
+		return cmp.Compare(len(a.path), len(b.path))
+	}).path)
 
 	maxPathLen = max(maxPathLen, 5) // 5 == len("Total")
 
@@ -39,17 +61,87 @@ func (cs *coverageState) printCoverage(w io.Writer) error {
 	ew.write("Coverage\n")
 	ew.write(divider)
 
-	for _, path := range paths {
-		writeRow(ew, path, cs.cov[path].percent() * 100, maxPathLen)
-	}
-
-	totalCov := coverage{
-		covered: cs.totalCovered.Load(),
-		total:   cs.totalStatements.Load(),
+	for _, row := range summary.rows {
+		writeRow(ew, row.path, row.percent, maxPathLen)
 	}
 
 	ew.write(divider)
-	writeRow(ew, "Total", totalCov.percent() * 100, maxPathLen)
+	writeRow(ew, "Total", summary.total, maxPathLen)
+
+	return ew.err()
+}
+
+func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]coverage) error {
+	summary := cs.summary()
+	ew      := newErrorWriter(w)
+
+	ref := os.Getenv("GITHUB_BASE_REF")
+	sha := os.Getenv("COVERAGE_BASELINE_SHA")
+	if ref != "" && sha != "" {
+		ew.write(fmt.Sprintf("Coverage delta vs. prior successful run on `%s` (`%s`)\n\n", ref, sha[:7]))
+	}
+
+	if len(baseline) == 0 {
+		ew.write("| File | Coverage |\n")
+		ew.write("| :--- | :------- |\n")
+		for _, row := range summary.rows {
+			ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
+		}
+		ew.write(fmt.Sprintf("| **Total** | **%.2f%%** |\n", summary.total))
+		return ew.err()
+	}
+
+	ew.write("| File | Prior | Now | Δ |\n")
+	ew.write("| :--- | :---- | :-- | :-- |\n")
+
+	unchanged := 0
+	for _, row := range summary.rows {
+		prior, ok := baseline[row.path]
+		if !ok {
+			ew.write(fmt.Sprintf("| `%s` | - | %.2f%% | 🆕 |\n", row.path, row.percent))
+			continue
+		}
+		priorPct := prior.percent() * 100
+		delta    := row.percent - priorPct
+		if math.Abs(delta) < 0.005 {
+			unchanged++
+			continue
+		}
+		indicator := "📈"
+		if delta < 0 {
+			indicator = "📉"
+		}
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
+	}
+
+	var totalPrior coverage
+	for _, cov := range baseline {
+		totalPrior.covered += cov.covered
+		totalPrior.total   += cov.total
+	}
+	priorTotal := totalPrior.percent() * 100
+	totalDelta := summary.total - priorTotal
+	if math.Abs(totalDelta) < 0.005 {
+		totalDelta = 0
+	}
+	indicator := "➡️"
+	if totalDelta > 0.005 {
+		indicator = "📈"
+	} else if totalDelta < -0.005 {
+		indicator = "📉"
+	}
+	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** | **%.2f%%** | %s **%.2f%%** |\n", priorTotal, summary.total, indicator, totalDelta))
+
+	if unchanged > 0 {
+		ew.write(fmt.Sprintf("\n<details><summary>%d file(s) unchanged</summary>\n\n", unchanged))
+		ew.write("| File | Coverage |\n| :--- | :------- |\n")
+		for _, row := range summary.rows {
+			if math.Abs(row.percent - baseline[row.path].percent() * 100) < 0.005 {
+				ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
+			}
+		}
+		ew.write("\n</details>\n")
+	}
 
 	return ew.err()
 }
@@ -126,7 +218,7 @@ func launchHTTPServer(runner runner, outDir string) error {
 func serveFiles(ctx context.Context, ln net.Listener, dir string) {
 	if _, err := os.Stat(dir); err != nil {
 		_ = ln.Close()
-		fatal(12, "cannot serve %q: %v", dir, err)
+		fatal(13, "cannot serve %q: %v", dir, err)
 	}
 
 	srv := &http.Server{

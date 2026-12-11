@@ -26,9 +26,9 @@ func TestIntegrationTest(t *testing.T) {
 	}
 
 	fv := &flagVals{
-		goModFiles:       "go.mod",
-		coverProfileFile: "testdata/cov.out",
-		outDir:           t.TempDir(),
+		goModFiles:   "go.mod",
+		coverProfile: "testdata/cov.out",
+		outDir:       t.TempDir(),
 	}
 
 	rg, err := newReportGenerator(fv);                              if err != nil { t.Fatal(err) }

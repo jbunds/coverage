@@ -164,13 +164,32 @@ func run() int {
 		if            err := rg.writeStaticFiles();             err != nil { return fatal(9, "cannot write static files: %v", err) }
 	}
 
-	if err := rg.covState.printCoverage(os.Stdout); err != nil {
-		if !errors.Is(err, syscall.EPIPE) { // syscall.EPIPE indicates the downstream pipe closed; not an error
-			return fatal(10, "cannot print coverage: %v", err)
+	var baseline map[string]coverage
+	ciCtx := os.Getenv("GITHUB_ACTIONS") != ""
+	if ciCtx {
+		if path := os.Getenv("COVERAGE_BASELINE"); path != "" {
+			if _, err := os.Stat(path); err == nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
+				baseline, err = parseBaseline(path)
+				if err != nil {
+					return fatal(10, "parsing baseline: %v", err)
+				}
+			}
 		}
 	}
 
-	if err := rg.maybeOpenBrowser(&realRunner{}, fv); err != nil { return fatal(11, "cannot open browser: %v", err) }
+	var emitCov func(io.Writer) error
+	if ciCtx {
+		emitCov = func(w io.Writer) error { return rg.covState.printMarkdownSummary(w, baseline) }
+	} else {
+		emitCov = rg.covState.printCoverage
+	}
+	if err := emitCov(os.Stdout); err != nil {
+		if !errors.Is(err, syscall.EPIPE) { // syscall.EPIPE indicates the downstream pipe closed; not an error
+			return fatal(11, "cannot print coverage: %v", err)
+		}
+	}
+
+	if err := rg.maybeOpenBrowser(&realRunner{}, fv); err != nil { return fatal(12, "cannot open browser: %v", err) }
 
 	return 0
 }
@@ -182,7 +201,7 @@ func fatal(code int, format string, args ...any) int {
 }
 
 func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
-	profiles, err := cover.ParseProfiles(fv.coverProfileFile) // TODO(jbunds): (maybe?) add an adapter to handle both legacy textfmt and binary coverage profiles
+	profiles, err := cover.ParseProfiles(fv.coverProfile) // TODO(jbunds): (maybe?) add an adapter to handle both legacy textfmt and binary coverage profiles
 	if err != nil {
 		return nil, fmt.Errorf("cannot parse coverage profile file: %w", err)
 	}
@@ -191,7 +210,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 		fsys:          &localFS{},
 		covState:      &coverageState{},
 		outRoot:       nullRoot{},
-		profilePath:   filepath.Clean(fv.coverProfileFile),
+		profilePath:   filepath.Clean(fv.coverProfile),
 		profiles:      profiles,
 		pkgDirCache:   make(map[string]string),
 		globalTypes:   make(map[string]*types.Info),
@@ -482,6 +501,25 @@ func loadPackages(ctx context.Context, p loadParams, totalPkgs int) (allPkgs []*
 			p.prog.Report(0, string(p.spinner[n]) + " type-checking " + strconv.Itoa(totalPkgs) + " package(s)")
 		}
 	}
+}
+
+// parseBaseline reads a coverage profile file and returns per-file coverage percentages.
+func parseBaseline(path string) (map[string]coverage, error) {
+	profiles, err := cover.ParseProfiles(path)
+	if err != nil { return nil, err }
+
+	files := make(map[string]coverage, len(profiles))
+	for _, profile := range profiles {
+		var cov coverage
+		for _, block := range profile.Blocks {
+			cov.total += toUint64(block.NumStmt)
+			if block.Count > 0 {
+				cov.covered += toUint64(block.NumStmt)
+			}
+		}
+		files[profile.FileName] = cov
+	}
+	return files, nil
 }
 
 // splitGoModFiles splits the comma-delimited list of
