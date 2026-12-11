@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          WORKFLOW_PATH="${GITHUB_WORKFLOW_REF%*@}"
+          WORKFLOW_PATH="${GITHUB_WORKFLOW_REF%@*}"
           WORKFLOW_REL_PATH="${WORKFLOW_PATH#"$GITHUB_REPOSITORY"/}"
           read -r RUN_ID BASELINE_SHA <<< $(gh run list \
             --workflow="$WORKFLOW_REL_PATH" \
