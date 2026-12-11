@@ -35,17 +35,6 @@ type coverageSummary struct {
 	total float64
 }
 
-// summary returns the sorted per-file coverage rows and the aggregate total percentage.
-func (cs *coverageState) summary() coverageSummary {
-	paths := cs.sort()
-	rows  := make([]coverageRow, 0, len(paths))
-	for _, path := range paths {
-		rows = append(rows, coverageRow{path, cs.cov[path].percent() * 100})
-	}
-	total := coverage{cs.totalCovered.Load(), cs.totalStatements.Load()}
-	return coverageSummary{rows, total.percent() * 100}
-}
-
 // printCoverage prints per-file coverage percentages to stdout.
 func (cs *coverageState) printCoverage(w io.Writer) error {
 	summary    := cs.summary()
@@ -91,15 +80,30 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 	}
 
 	if len(baseline) == 0 {
-		ew.write("| File | Coverage |\n")
-		ew.write("| :--- | :------- |\n")
-		for _, row := range summary.rows {
-			ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
-		}
-		ew.write(fmt.Sprintf("| **Total** | **%.2f%%** |\n", summary.total))
-		return ew.err()
+		return cs.writeSimpleTable(ew, summary)
 	}
 
+	unchanged := cs.writeDeltaTable(ew, summary, baseline)
+	cs.writeTotalRow(ew, summary, baseline)
+	if unchanged > 0 {
+		cs.writeUnchangedDetails(ew, summary, baseline, unchanged)
+	}
+	return ew.err()
+}
+
+// writeSimpleTable renders the no-baseline case: a single column of per-file coverage.
+func (cs *coverageState) writeSimpleTable(ew *errorWriter, summary coverageSummary) error {
+	ew.write("| File | Coverage |\n")
+	ew.write("| :--- | :------- |\n")
+	for _, row := range summary.rows {
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
+	}
+	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** |\n", summary.total))
+	return ew.err()
+}
+
+// writeDeltaTable renders per-file prior/now/delta rows and returns the count of unchanged files.
+func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummary, baseline map[string]coverage) int {
 	ew.write("| File | Prior | Now | Δ |\n")
 	ew.write("| :--- | :---- | :-- | :-- |\n")
 
@@ -122,7 +126,11 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 		}
 		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
 	}
+	return unchanged
+}
 
+// writeTotalRow renders the aggregate total row with a directional indicator.
+func (cs *coverageState) writeTotalRow(ew *errorWriter, summary coverageSummary, baseline map[string]coverage) {
 	var totalPrior coverage
 	for _, cov := range baseline {
 		totalPrior.covered += cov.covered
@@ -140,19 +148,29 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 		indicator = "📉"
 	}
 	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** | **%.2f%%** | %s **%.2f%%** |\n", priorTotal, summary.total, indicator, totalDelta))
+}
 
-	if unchanged > 0 {
-		ew.write(fmt.Sprintf("\n<details><summary>%d file(s) unchanged</summary>\n\n", unchanged))
-		ew.write("| File | Coverage |\n| :--- | :------- |\n")
-		for _, row := range summary.rows {
-			if math.Abs(row.percent - baseline[row.path].percent() * 100) < 0.005 {
-				ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
-			}
+// writeUnchangedDetails renders a collapsible <details> block listing files whose coverage didn't change.
+func (cs *coverageState) writeUnchangedDetails(ew *errorWriter, summary coverageSummary, baseline map[string]coverage, count int) {
+	ew.write(fmt.Sprintf("\n<details><summary>%d file(s) unchanged</summary>\n\n", count))
+	ew.write("| File | Coverage |\n| :--- | :------- |\n")
+	for _, row := range summary.rows {
+		if math.Abs(row.percent - baseline[row.path].percent() * 100) < 0.005 {
+			ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
 		}
-		ew.write("\n</details>\n")
 	}
+	ew.write("\n</details>\n")
+}
 
-	return ew.err()
+// summary returns the sorted per-file coverage rows and the aggregate total percentage.
+func (cs *coverageState) summary() coverageSummary {
+	paths := cs.sort()
+	rows  := make([]coverageRow, 0, len(paths))
+	for _, path := range paths {
+		rows = append(rows, coverageRow{path, cs.cov[path].percent() * 100})
+	}
+	total := coverage{cs.totalCovered.Load(), cs.totalStatements.Load()}
+	return coverageSummary{rows, total.percent() * 100}
 }
 
 // writeRow writes a single padded, color-coded (green ≥ 50%, red < 50%) coverage row.

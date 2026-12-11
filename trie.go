@@ -123,7 +123,7 @@ func (tn *trieNode) insert(modPath string, dirHTML string, covered, total uint64
 	node.modPath   = modPath
 }
 
-// normalizeModID converts a module path (https://go.dev/ref/mod#module-path)
+// normalizeModID converts a module path (go.dev/ref/mod#module-path)
 // to a valid URI anchor string by replacing "/" and "." with "-".
 func normalizeModID(modPath string) string {
 	return strings.Map(func(r rune) rune {

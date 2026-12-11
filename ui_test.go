@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"math"
 	"strings"
 	"testing"
 
@@ -94,6 +95,359 @@ func TestPrintCoverage(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, got.String()); diff != "" {
 				t.Errorf("printCoverage(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+		})
+	}
+}
+
+func TestPrintMarkdownSummary_NoBaseline(t *testing.T) {
+	t.Parallel()
+	cov := map[string]coverage{
+		"foo":     {covered:  10, total: 100},
+		"bar/baz": {covered: 180, total: 200},
+	}
+	var totalCovered, totalStatements uint64
+	for _, c := range cov {
+		totalCovered    += c.covered
+		totalStatements += c.total
+	}
+	cs     := &coverageState{cov: cov}
+	cs.sort = lex.bind(cs)
+	cs.totalCovered.Store(totalCovered)
+	cs.totalStatements.Store(totalStatements)
+
+	got := new(bytes.Buffer)
+	if err := cs.printMarkdownSummary(got, nil); err != nil {
+		t.Fatalf("printMarkdownSummary() unexpected error: %v", err)
+	}
+	want := strings.Join([]string{
+		"| File | Coverage |",
+		"| :--- | :------- |",
+		"| `bar/baz` | 90.00% |",
+		"| `foo` | 10.00% |",
+		"| **Total** | **63.33%** |\n"}, "\n")
+	if diff := cmp.Diff(want, got.String()); diff != "" {
+		t.Errorf("printMarkdownSummary() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestPrintMarkdownSummary_WithBaseline(t *testing.T) {
+	t.Parallel()
+	cov := map[string]coverage{
+		"foo":     {covered:  10, total: 100},
+		"bar/baz": {covered: 180, total: 200},
+		"new":     {covered:  50, total:  50},
+	}
+	baseline := map[string]coverage{
+		"foo":     {covered:   5, total: 100},
+		"bar/baz": {covered: 180, total: 200}, // unchanged
+	}
+	var totalCovered, totalStatements uint64
+	for _, c := range cov {
+		totalCovered    += c.covered
+		totalStatements += c.total
+	}
+	cs     := &coverageState{cov: cov}
+	cs.sort = lex.bind(cs)
+	cs.totalCovered.Store(totalCovered)
+	cs.totalStatements.Store(totalStatements)
+
+	got := new(bytes.Buffer)
+	if err := cs.printMarkdownSummary(got, baseline); err != nil {
+		t.Fatalf("printMarkdownSummary() unexpected error: %v", err)
+	}
+	want := strings.Join([]string{
+		"| File | Prior | Now | Δ |",
+		"| :--- | :---- | :-- | :-- |",
+		"| `foo` | 5.00% | 10.00% | 📈 5.00% |",
+		"| `new` | - | 100.00% | 🆕 |",
+		"| **Total** | **61.67%** | **68.57%** | 📈 **6.90%** |",
+		"",
+		"<details><summary>1 file(s) unchanged</summary>",
+		"",
+		"| File | Coverage |",
+		"| :--- | :------- |",
+		"| `bar/baz` | 90.00% |",
+		"",
+		"</details>\n"}, "\n")
+	if diff := cmp.Diff(want, got.String()); diff != "" {
+		t.Errorf("printMarkdownSummary() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestPrintMarkdownSummary_Header(t *testing.T) {
+	// t.Setenv mutates process-global state and will panic if combined with t.Parallel
+	t.Setenv("GITHUB_BASE_REF",       "main")
+	t.Setenv("COVERAGE_BASELINE_SHA", "abcdef1234567")
+
+	cov    := map[string]coverage{"foo": {covered: 10, total: 100}}
+	cs     := &coverageState{cov: cov}
+	cs.sort = lex.bind(cs)
+	cs.totalCovered.Store(10)
+	cs.totalStatements.Store(100)
+
+	got := new(bytes.Buffer)
+	if err := cs.printMarkdownSummary(got, nil); err != nil {
+		t.Fatalf("printMarkdownSummary() unexpected error: %v", err)
+	}
+	want := strings.Join([]string{
+		"Coverage delta vs. prior successful run on `main` (`abcdef1`)",
+		"",
+		"| File | Coverage |",
+		"| :--- | :------- |",
+		"| `foo` | 10.00% |",
+		"| **Total** | **10.00%** |\n"}, "\n")
+	if diff := cmp.Diff(want, got.String()); diff != "" {
+		t.Errorf("printMarkdownSummary() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWriteSimpleTable(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		summary coverageSummary
+		want    string
+	}{{
+		name: "single row",
+		summary: coverageSummary{
+			rows:  []coverageRow{{path: "foo", percent: 50.0}},
+			total: 50.0,
+		},
+		want: strings.Join([]string{
+			"| File | Coverage |",
+			"| :--- | :------- |",
+			"| `foo` | 50.00% |",
+			"| **Total** | **50.00%** |\n"}, "\n"),
+	}, {
+		name: "empty",
+		summary: coverageSummary{
+			rows:  []coverageRow{},
+			total: 0,
+		},
+		want: strings.Join([]string{
+			"| File | Coverage |",
+			"| :--- | :------- |",
+			"| **Total** | **0.00%** |\n"}, "\n"),
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			buf := new(bytes.Buffer)
+			ew  := newErrorWriter(buf)
+			cs  := &coverageState{}
+			if err := cs.writeSimpleTable(ew, tt.summary); err != nil {
+				t.Fatalf("writeSimpleTable(%q) unexpected error: %v", tt.name, err)
+			}
+			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
+				t.Errorf("writeSimpleTable(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+		})
+	}
+}
+
+func TestWriteDeltaTable(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name          string
+		summary       coverageSummary
+		baseline      map[string]coverage
+		want          string
+		wantUnchanged int
+	}{{
+		name: "all changed",
+		summary: coverageSummary{
+			rows: []coverageRow{
+				{path: "a", percent: 80.0},
+				{path: "b", percent: 20.0},
+			},
+		},
+		baseline: map[string]coverage{
+			"a": {covered: 40, total: 100},
+			"b": {covered: 30, total: 100},
+		},
+		want: strings.Join([]string{
+			"| File | Prior | Now | Δ |",
+			"| :--- | :---- | :-- | :-- |",
+			"| `a` | 40.00% | 80.00% | 📈 40.00% |",
+			"| `b` | 30.00% | 20.00% | 📉 -10.00% |\n"}, "\n"),
+		wantUnchanged: 0,
+	}, {
+		name: "new file",
+		summary: coverageSummary{
+			rows: []coverageRow{
+				{path: "a", percent: 50.0},
+				{path: "new", percent: 100.0},
+			},
+		},
+		baseline: map[string]coverage{
+			"a": {covered: 25, total: 100},
+		},
+		want: strings.Join([]string{
+			"| File | Prior | Now | Δ |",
+			"| :--- | :---- | :-- | :-- |",
+			"| `a` | 25.00% | 50.00% | 📈 25.00% |",
+			"| `new` | - | 100.00% | 🆕 |\n"}, "\n"),
+		wantUnchanged: 0,
+	}, {
+		name: "unchanged file skipped",
+		summary: coverageSummary{
+			rows: []coverageRow{
+				{path: "a", percent: 50.0},
+				{path: "b", percent: 75.0},
+			},
+		},
+		baseline: map[string]coverage{
+			"a": {covered: 50, total: 100},
+			"b": {covered: 75, total: 100},
+		},
+		want: strings.Join([]string{
+			"| File | Prior | Now | Δ |",
+			"| :--- | :---- | :-- | :-- |\n"}, "\n"),
+		wantUnchanged: 2,
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			buf := new(bytes.Buffer)
+			ew  := newErrorWriter(buf)
+			cs  := &coverageState{}
+			got := cs.writeDeltaTable(ew, tt.summary, tt.baseline)
+			if got != tt.wantUnchanged {
+				t.Errorf("unchanged = %d, want %d", got, tt.wantUnchanged)
+			}
+			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
+				t.Errorf("writeDeltaTable(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+		})
+	}
+}
+
+func TestWriteTotalRow(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name     string
+		summary  coverageSummary
+		baseline map[string]coverage
+		want     string
+	}{{
+		name:    "increased",
+		summary: coverageSummary{
+			rows:  []coverageRow{{path: "a", percent: 80.0}},
+			total: 80.0,
+		},
+		baseline: map[string]coverage{"a": {covered: 40, total: 100}},
+		want:     "| **Total** | **40.00%** | **80.00%** | 📈 **40.00%** |\n",
+	}, {
+		name:    "decreased",
+		summary: coverageSummary{
+			rows:  []coverageRow{{path: "a", percent: 30.0}},
+			total: 30.0,
+		},
+		baseline: map[string]coverage{"a": {covered: 60, total: 100}},
+		want:     "| **Total** | **60.00%** | **30.00%** | 📉 **-30.00%** |\n",
+	}, {
+		name:    "unchanged",
+		summary: coverageSummary{
+			rows:  []coverageRow{{path: "a", percent: 50.0}},
+			total: 50.0,
+		},
+		baseline: map[string]coverage{"a": {covered: 50, total: 100}},
+		want:     "| **Total** | **50.00%** | **50.00%** | ➡️ **0.00%** |\n",
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			buf := new(bytes.Buffer)
+			ew  := newErrorWriter(buf)
+			cs  := &coverageState{}
+			cs.writeTotalRow(ew, tt.summary, tt.baseline)
+			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
+				t.Errorf("writeTotalRow(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+		})
+	}
+}
+
+func TestWriteUnchangedDetails(t *testing.T) {
+	t.Parallel()
+	summary := coverageSummary{
+		rows: []coverageRow{
+			{path: "a", percent: 50.0},
+			{path: "b", percent: 75.0},
+			{path: "c", percent: 10.0}, // changed
+		},
+	}
+	baseline := map[string]coverage{
+		"a": {covered: 50, total: 100},
+		"b": {covered: 75, total: 100},
+		"c": {covered: 90, total: 100},
+	}
+	buf  := new(bytes.Buffer)
+	ew   := newErrorWriter(buf)
+	cs   := &coverageState{}
+	want := strings.Join([]string{
+		"\n<details><summary>2 file(s) unchanged</summary>",
+		"",
+		"| File | Coverage |",
+		"| :--- | :------- |",
+		"| `a` | 50.00% |",
+		"| `b` | 75.00% |",
+		"",
+		"</details>\n"}, "\n")
+	cs.writeUnchangedDetails(ew, summary, baseline, 2)
+	if diff := cmp.Diff(want, buf.String()); diff != "" {
+		t.Errorf("writeUnchangedDetails() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestSummary(t *testing.T) {
+	t.Parallel()
+	cov := map[string]coverage{
+		"foo":     {covered:  10, total: 100},
+		"bar/baz": {covered: 180, total: 200},
+		"boo":     {covered:  40, total:  40},
+	}
+	tests := []struct {
+		name  string
+		order sortOrder
+		want  coverageSummary
+	}{{
+		name:  "lex",
+		order: lex,
+		want: coverageSummary{
+			rows: []coverageRow{
+				{path: "bar/baz", percent:  90.0},
+				{path: "boo",     percent: 100.0},
+				{path: "foo",     percent:  10.0},
+			},
+			total: 230.0 / 340.0 * 100,
+		},
+	}, {
+		name:  "lowest",
+		order: lowest,
+		want: coverageSummary{
+			rows: []coverageRow{
+				{path: "foo",     percent:  10.0},
+				{path: "bar/baz", percent:  90.0},
+				{path: "boo",     percent: 100.0},
+			},
+			total: 230.0 / 340.0 * 100,
+		},
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			cs     := &coverageState{cov: cov}
+			cs.sort = tt.order.bind(cs)
+			cs.totalCovered.Store(230)
+			cs.totalStatements.Store(340)
+			got := cs.summary()
+			if diff := cmp.Diff(tt.want, got,
+				cmp.AllowUnexported(coverageRow{}, coverageSummary{}),
+				cmp.Comparer(func(a, b float64) bool { return math.Abs(a - b) < 1e-9 }),
+			); diff != "" {
+				t.Errorf("summary(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
 	}

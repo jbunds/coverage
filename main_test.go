@@ -108,9 +108,9 @@ func TestRegisterModPaths(t *testing.T) {
 func TestResolveRepoURLs(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name    string
-		runner  runner
-		want    []string
+		name   string
+		runner runner
+		want   []string
 	}{{
 		name:   "local SSH standard (SCP style)",
 		runner: &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:foo/bar.git"}}},
