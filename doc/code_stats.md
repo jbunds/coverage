@@ -9,7 +9,7 @@ see also [COCOMO][cocomo] on Wikipedia
 
 ```
 $ date
-Fri Dec 11 14:17:45 CET 2026
+Fri Dec 11 22:45:27 CET 2026
 ```
 
 ```
@@ -17,10 +17,11 @@ $ scc --exclude-dir .git,testdata --include-ext css,go,html,js,sh,toml,ts,yaml,y
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Language                    Files        Lines     Blanks   Comments         Code Complexity Complexity/Lines
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Go                             22        5,097        511        274        4,312        724            16.79
-(ULOC)                                   2,950
+Go                             22        5,465        525        279        4,661        754            16.18
+(ULOC)                                   3,113
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-main.go                                    533         84         52          397        111            27.96
+ui_test.go                                 538         18          1          519         47             9.06
+main.go                                    529         85         52          392        109            27.81
 pages_test.go                              455         14          0          441         30             6.80
 syntax.go                                  392         33         19          340         92            27.06
 tree_test.go                               371          7          2          362         23             6.35
@@ -28,11 +29,10 @@ pages.go                                   366         50         35          28
 scan.go                                    333         41         40          252         59            23.41
 flags_test.go                              332          5          0          327         26             7.95
 main_test.go                               316          6          0          310         24             7.74
+ui.go                                      311         50         26          235         58            24.68
 tree.go                                    308         52         22          234         38            16.24
-ui.go                                      293         49         22          222         58            26.13
 mocks_test.go                              222         38          6          178         20            11.24
 tree_sitter_oracle_test.go                 185         25         28          132         56            42.42
-ui_test.go                                 184          6          0          178         15             8.43
 trie.go                                    135         22         13          100         18            18.00
 tools/loctrace/loctrace.go                 115         10          3          102         24            23.53
 sort_test.go                               111          5          0          106         11            10.38
@@ -56,8 +56,8 @@ action.yml                                 102          9          9           8
 .github/dependabot.yml                      28          1          1           26          0             0.00
 ~ub/workflows/deploy-to-pages.yml           27          0          0           27          0             0.00
 ~lidate-actions-and-workflows.yml           26          2          0           24          0             0.00
-.github/workflows/test-js.yml               25          1          0           24          0             0.00
 ~/actions/upload-pages/action.yml           25          5          2           18          0             0.00
+.github/workflows/test-js.yml               25          1          0           24          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Shell                           6          222         56         48          118         18            15.25
 (ULOC)                                     143
@@ -103,14 +103,14 @@ TOML                            1            2          0          0            
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 bunfig.toml                                  2          0          0            2          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Total                          54        6,989        741        369        5,879        786            13.37
+Total                          54        7,357        755        374        6,228        816            13.10
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Unique Lines of Code (ULOC)              4,247
-DRYness %                                 0.61
+Unique Lines of Code (ULOC)              4,410
+DRYness %                                 0.60
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Estimated Cost to Develop (organic) $173,544
-Estimated Schedule Effort (organic) 7.07 months
-Estimated People Required (organic) 2.18
-Processed 227,676 bytes, 0.228 megabytes (SI)
+Estimated Cost to Develop (organic) $184,377
+Estimated Schedule Effort (organic) 7.23 months
+Estimated People Required (organic) 2.26
+Processed 238,308 bytes, 0.238 megabytes (SI)
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ```
