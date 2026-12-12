@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"golang.org/x/term"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -54,7 +55,7 @@ func TestIntegrationTest(t *testing.T) {
 			var rep reporter
 			if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
 				t.Errorf("mismatch (-want +got):\n%s", strings.Join(rep.diffs, "\n"))
-				if isTerm(os.Stdout) {
+				if term.IsTerminal(getFD(os.Stdout)) {
 					_ = exec.Command("meld", wantPath, gotPath).Run() // #nosec G204
 				}
 			}
