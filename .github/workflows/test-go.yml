@@ -94,13 +94,15 @@ jobs:
           else
             gh pr comment "$PR" --body "$BODY"
           fi
-      - name: update coverage badge # https://github.com/schneegans/dynamic-badges-action#%EF%B8%8F-configuration
+      - name: update coverage badge
         if:   always() && github.event_name == 'push' && (github.base_ref || github.ref_name) == 'main'
-        uses: schneegans/dynamic-badges-action@v1.9.0
-        with:
-          auth:     ${{ secrets.GIST_SECRET }}
-          gistID:   5a36403860174baeee62844ab96a77d9
-          filename: coverage.json
-          label:    coverage
-          message:  ${{ steps.coverage_report.outputs.coverage-pct }}%
-          color:    ${{ steps.coverage_report.outcome == 'success' && 'green' || 'red' }}
+        env:
+          GH_TOKEN: ${{ secrets.GIST_SECRET }}
+        run: | # skip when GIST_SECRET is unavailable (e.g., forks)
+          [ -n "$GH_TOKEN" ] || exit 0
+          jq -n \
+            --arg message "${{ steps.coverage_report.outputs.coverage-pct }}%" \
+            --arg color   "${{ steps.coverage_report.outcome == 'success' && 'green' || 'red' }}" \
+            '{schemaVersion: 1, label: "coverage", message: $message, color: $color}' \
+            > coverage.json
+          gh gist edit 5a36403860174baeee62844ab96a77d9 --filename coverage.json coverage.json
