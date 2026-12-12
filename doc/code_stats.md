@@ -9,7 +9,7 @@ see also [COCOMO][cocomo] on Wikipedia
 
 ```
 $ date
-Fri Dec 11 22:45:27 CET 2026
+Sat Dec 12 13:42:26 CET 2026
 ```
 
 ```
@@ -17,8 +17,8 @@ $ scc --exclude-dir .git,testdata --include-ext css,go,html,js,sh,toml,ts,yaml,y
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Language                    Files        Lines     Blanks   Comments         Code Complexity Complexity/Lines
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Go                             22        5,465        525        279        4,661        754            16.18
-(ULOC)                                   3,113
+Go                             22        5,489        526        279        4,684        758            16.18
+(ULOC)                                   3,121
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ui_test.go                                 538         18          1          519         47             9.06
 main.go                                    529         85         52          392        109            27.81
@@ -29,13 +29,13 @@ pages.go                                   366         50         35          28
 scan.go                                    333         41         40          252         59            23.41
 flags_test.go                              332          5          0          327         26             7.95
 main_test.go                               316          6          0          310         24             7.74
-ui.go                                      311         50         26          235         58            24.68
+ui.go                                      313         50         26          237         59            24.89
 tree.go                                    308         52         22          234         38            16.24
 mocks_test.go                              222         38          6          178         20            11.24
 tree_sitter_oracle_test.go                 185         25         28          132         56            42.42
 trie.go                                    135         22         13          100         18            18.00
+sort_test.go                               133          6          0          127         14            11.02
 tools/loctrace/loctrace.go                 115         10          3          102         24            23.53
-sort_test.go                               111          5          0          106         11            10.38
 interfaces.go                               96         21          9           66          2             3.03
 sort.go                                     95         10         19           66          8            12.12
 assets_test.go                              87          3          0           84          8             9.52
@@ -43,13 +43,13 @@ flags.go                                    83         13          2           6
 integration_test.go                         63         14          1           48         18            37.50
 assets.go                                   22          3          1           18          9            50.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-YAML                           12          685         43         33          609          0             0.00
-(ULOC)                                     459
+YAML                           12          684         43         33          608          0             0.00
+(ULOC)                                     460
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 .golangci.yml                              149          1          2          146          0             0.00
 action.yml                                 102          9          9           84          0             0.00
 .github/workflows/pages.yml                 97          8         14           75          0             0.00
-.github/workflows/test-go.yml               88          5          1           82          0             0.00
+.github/workflows/test-go.yml               87          5          1           81          0             0.00
 .pre-commit-config.yaml                     49          1          2           46          0             0.00
 .github/workflows/lint-go.yml               37          7          2           28          0             0.00
 .github/workflows/lint-biome.yml            32          3          0           29          0             0.00
@@ -103,14 +103,14 @@ TOML                            1            2          0          0            
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 bunfig.toml                                  2          0          0            2          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Total                          54        7,357        755        374        6,228        816            13.10
+Total                          54        7,380        756        374        6,250        820            13.12
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Unique Lines of Code (ULOC)              4,410
+Unique Lines of Code (ULOC)              4,419
 DRYness %                                 0.60
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Estimated Cost to Develop (organic) $184,377
-Estimated Schedule Effort (organic) 7.23 months
-Estimated People Required (organic) 2.26
-Processed 238,308 bytes, 0.238 megabytes (SI)
+Estimated Cost to Develop (organic) $185,061
+Estimated Schedule Effort (organic) 7.24 months
+Estimated People Required (organic) 2.27
+Processed 239,050 bytes, 0.239 megabytes (SI)
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ```
