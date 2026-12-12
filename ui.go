@@ -73,10 +73,10 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 	summary := cs.summary()
 	ew      := newErrorWriter(w)
 
-	ref := os.Getenv("GITHUB_BASE_REF")
-	sha := os.Getenv("COVERAGE_BASELINE_SHA")
-	if ref != "" && sha != "" {
-		ew.write(fmt.Sprintf("Coverage delta vs. prior successful run on `%s` (`%s`)\n\n", ref, sha[:7]))
+	branch := os.Getenv("COVERAGE_BASELINE_BRANCH")
+	shasum := os.Getenv("COVERAGE_BASELINE_SHASUM")
+	if branch != "" && shasum != "" {
+		ew.write(fmt.Sprintf("Coverage delta vs. prior successful run on `%s` (`%s`)\n\n", branch, shasum[:7]))
 	}
 
 	if len(baseline) == 0 {
@@ -155,9 +155,11 @@ func (cs *coverageState) writeUnchangedDetails(ew *errorWriter, summary coverage
 	ew.write(fmt.Sprintf("\n<details><summary>%d file(s) unchanged</summary>\n\n", count))
 	ew.write("| File | Coverage |\n| :--- | :------- |\n")
 	for _, row := range summary.rows {
-		if math.Abs(row.percent - baseline[row.path].percent() * 100) < 0.005 {
-			ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
+		prior, ok := baseline[row.path]
+		if !ok || math.Abs(row.percent - prior.percent() * 100) >= 0.005 {
+			continue
 		}
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
 	}
 	ew.write("\n</details>\n")
 }

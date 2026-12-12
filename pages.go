@@ -328,7 +328,7 @@ func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 	}{
 		Title:      title,
 		HeaderHTML: template.HTML(sb.String()), // #nosec G203 - all interpolated values are escaped above
-		TreeHTML:   template.HTML(treeHTML),    // #nosec G203 - tree HTML fragments are escaped during tree/trie rendering
+		TreeHTML:   template.HTML(treeHTML),    // #nosec G203 - tree HTML fragments are escaped during rendering
 	}
 
 	return rg.writeTemplateFile(indexHTML, data)

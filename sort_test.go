@@ -109,3 +109,25 @@ func TestSortByPathDepth(t *testing.T) {
 		})
 	}
 }
+
+func TestPercent(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		cov  coverage
+		want float64
+	}{
+		{"zero total",   coverage{                        }, 0.0},
+		{"zero covered", coverage{              total: 100}, 0.0},
+		{"partial",      coverage{covered:  40, total: 100}, 0.4},
+		{"full",         coverage{covered: 100, total: 100}, 1.0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if diff := cmp.Diff(tt.want, tt.cov.percent()); diff != "" {
+				t.Errorf("percent(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+		})
+	}
+}
