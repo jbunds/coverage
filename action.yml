@@ -43,6 +43,9 @@ outputs:
   coverage-pct:
     description: aggregate coverage percentage
     value:       ${{ steps.coverage_threshold.outputs.coverage-pct }}
+  coverage-profile-file:
+    description: coverage profile file
+    value:       cover.out
 
 runs:
   using: composite
