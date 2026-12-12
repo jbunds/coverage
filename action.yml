@@ -54,11 +54,13 @@ runs:
       id:    init_workspace
       shell: bash
       if:    inputs.workspace-repos != ''
+      env:
+        REPOS: ${{ inputs.workspace-repos }}
       run: |
         dirs=()
         while IFS= read -r repo; do
           dirs+=("./$(basename "$repo")")
-        done <<< "${{ inputs.workspace-repos }}"
+        done <<< "$REPOS"
         go work init . "${dirs[@]}"
 
     - name:  test

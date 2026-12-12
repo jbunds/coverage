@@ -136,12 +136,12 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
 
 #### But _Why?_
 
-The motivation behind the `coverage` module is to provide a richer UI than that produced by `go tool cover -html`, with minimal JavaScript ([77 lines](https://github.com/jbunds/coverage/tree/main/js) in total as of this writing, most of which is either trivial button event-listener boilerplate used to toggle CSS selectors, or theme and line numbers user preference persistence).
+The motivation behind the `coverage` module is to provide a richer UI than that produced by `go tool cover -html`, with minimal JavaScript ([77 lines](https://github.com/jbunds/coverage/tree/main/js) in total, most of which is either trivial button event-listener boilerplate used to toggle CSS selectors, or theme and line numbers user preference persistence).
 
 [`r`'s opinion](https://go.dev/issue/25368#issuecomment-393720254)
 
 ##### Prior Art
 
-The CSS code ([349 lines](https://github.com/jbunds/coverage/tree/main/css) in total as of this writing) was inspired by and adapted from [github.com/psnet/simple-tree][simple-tree], and it could probably benefit from further refinement. But I am not a CSS expert, and it fulfills the required behavior as-is.
+The CSS code ([349 lines](https://github.com/jbunds/coverage/tree/main/css) in total) was inspired by and adapted from [psnet/simple-tree][simple-tree], and it could probably benefit from further refinement. But I am not a CSS expert, and it fulfills the required behavior as-is.
 
-[go-better-html-coverage](https://github.com/chmouel/go-better-html-coverage) is similar but provides a much richer UI afforded by its extensive use of JavaScript. I couldn't get it to work with the [Kubernetes][k8s] codebase.
+[chmouel/go-better-html-coverage](https://github.com/chmouel/go-better-html-coverage) is similar but provides a much richer UI afforded by its extensive use of JavaScript. I couldn't get it to work with the [Kubernetes][k8s] codebase.

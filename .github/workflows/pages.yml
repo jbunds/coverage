@@ -59,12 +59,14 @@ jobs:
 
       - name: checkout workspace repos
         if:   inputs.workspace-repos != ''
+        env:
+          REPOS: ${{ inputs.workspace-repos }}
         run: |
           while IFS= read -r repo; do
             name=$(basename "$repo")
             echo "checking out $repo -> ./$name"
             git clone --depth 1 "https://github.com/$repo.git" "$name"
-          done <<< "${{ inputs.workspace-repos }}"
+          done <<< "$REPOS"
 
       - name: Go test coverage report
         uses: jbunds/coverage@v1

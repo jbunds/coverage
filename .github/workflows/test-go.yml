@@ -81,7 +81,7 @@ jobs:
         if:   always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository # handle forks
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
+        run: | # handle forks
           [ -s "$COVERAGE_SUMMARY_FILE" ] || exit 0
           MARKER='<!-- coverage-delta -->'
           PR="${{ github.event.pull_request.number }}"
