@@ -15,10 +15,9 @@ on:
     branches: [main]
     paths:    *go_paths
 
-permissions:           # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
-  actions:       read  # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-actions
-  contents:      read  # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-contents
-  pull-requests: write # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-pull-requests
+permissions:     # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
+  actions:  read # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-actions
+  contents: read # https://docs.github.com/rest/authentication/permissions-required-for-github-apps#repository-permissions-for-contents
 
 concurrency: # avoid races
   group:              coverage-notes
@@ -26,38 +25,43 @@ concurrency: # avoid races
 
 jobs:
   vulncheck:
-    runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v7 # https://github.com/actions/checkout
-      - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
+      - uses: actions/checkout@v7  # https://github.com/actions/checkout
+      - uses: actions/setup-go@v7  # https://github.com/actions/setup-go
         with:
-          go-version-file: go.mod # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
+          go-version-file: go.mod  # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
       - name: govulncheck
         run:  go run golang.org/x/vuln/cmd/govulncheck@latest ./...
   test:
-    runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
     env:
       COVERAGE_SUMMARY_FILE: coverage-summary.md
     steps:
-      - uses: actions/checkout@v7 # https://github.com/actions/checkout
-      - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
+      - uses: actions/checkout@v7  # https://github.com/actions/checkout
+      - uses: actions/setup-go@v7  # https://github.com/actions/setup-go
         with:
-          go-version-file: go.mod # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
+          go-version-file: go.mod  # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
       - name: coverage report
         id:   coverage_report
-        uses: ./ # self-hosting
+        uses: ./                   # self-hosting
         with:
           test-args:          -race
           coverage-threshold: 50
       - name:              download baseline coverage
-        continue-on-error: true # continue if a prior coverage artifact failed to be downloaded
+        continue-on-error: true    # continue if a prior coverage artifact failed to be downloaded
         env:
           GH_TOKEN: ${{ github.token }}
-        run: | # https://docs.github.com/actions/reference/workflows-and-actions/variables
-          BRANCH="${{ github.base_ref }}"
+        run: |
+          BRANCH="$GITHUB_BASE_REF"
           [ -z "$BRANCH" ] && BRANCH="${GITHUB_REF_NAME}"
           WORKFLOW_PATH="${GITHUB_WORKFLOW_REF%@*}"
           WORKFLOW_REL_PATH="${WORKFLOW_PATH#"$GITHUB_REPOSITORY"/}"
+          # shellcheck disable=SC2046
           read -r RUN_ID BASELINE_SHA <<< $(gh run list \
             --workflow="$WORKFLOW_REL_PATH" \
             --branch="$BRANCH" \
@@ -76,15 +80,18 @@ jobs:
           fi
       - name: coverage summary
         if:   always()
-        run:  go run . -coverprofile ${{ steps.coverage_report.outputs.coverage-profile-file }} -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          go run . -coverprofile ${{ steps.coverage_report.outputs.coverage-profile-file }} -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
       - name: comment on PR
         if:   always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository # handle forks
         env:
           GH_TOKEN: ${{ github.token }}
-        run: | # handle forks
+        run: |                     # handle forks
           [ -s "$COVERAGE_SUMMARY_FILE" ] || exit 0
           MARKER='<!-- coverage-delta -->'
           PR="${{ github.event.pull_request.number }}"
+          # shellcheck disable=SC2016
           EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --arg marker "$MARKER" \
             --jq '.[] | select(.body | contains($marker)) | .id' | head -1)
@@ -98,7 +105,7 @@ jobs:
         if:   always() && github.event_name == 'push' && (github.base_ref || github.ref_name) == 'main'
         env:
           GH_TOKEN: ${{ secrets.GIST_SECRET }}
-        run: | # skip when GIST_SECRET is unavailable (e.g., forks)
+        run: |                     # skip when GIST_SECRET is unavailable (e.g., forks)
           [ -n "$GH_TOKEN" ] || exit 0
           jq -n \
             --arg message "${{ steps.coverage_report.outputs.coverage-pct }}%" \

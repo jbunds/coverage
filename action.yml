@@ -66,23 +66,30 @@ runs:
     - name:  test
       id:    test
       shell: bash
+      env:
+        COVER_PKG: ${{ inputs.cover-pkg }}
+        TEST_ARGS: ${{ inputs.test-args }}
+        TEST_PKGS: ${{ inputs.test-pkgs }}
       run: |
+        # shellcheck disable=SC2046,SC2086 # intentional word splitting for go test args and pkgs
         go test \
           -covermode=atomic \
           -coverprofile=cover.out \
-          -coverpkg="${{ inputs.cover-pkg }}" \
-          ${{ inputs.test-args }} \
-          $(echo "${{ inputs.test-pkgs }}" | tr , ' ')
+          -coverpkg="$COVER_PKG" \
+          $TEST_ARGS \
+          $(echo "$TEST_PKGS" | tr , ' ')
 
     - name:  coverage threshold
       id:    coverage_threshold
       shell: bash
+      env:
+        THRESHOLD: ${{ inputs.coverage-threshold }}
       run: |
         COVERAGE=$(go tool cover -func=cover.out | grep total | awk '{print $3}' | tr -d '%')
-        echo coverage-pct=$COVERAGE >> "$GITHUB_OUTPUT"
-        if [ "${{ inputs.coverage-threshold }}" != '0' ]; then
-          if [ $(echo "$COVERAGE < ${{ inputs.coverage-threshold }}" | bc -l) -eq 1 ]; then
-            echo "error: coverage ${COVERAGE}% is below threshold ${{ inputs.coverage-threshold }}%"
+        echo coverage-pct="$COVERAGE" >> "$GITHUB_OUTPUT"
+        if [ "$THRESHOLD" != '0' ]; then
+          if awk -v c="$COVERAGE" -v t="$THRESHOLD" 'BEGIN{exit !(c < t)}'; then
+            echo "error: coverage ${COVERAGE}% is below threshold ${THRESHOLD}%"
             exit 1
           fi
         fi
@@ -97,11 +104,14 @@ runs:
     - name:  HTML coverage report
       id:    html_coverage_report
       shell: bash
+      env:
+        GO_MOD:                 ${{ inputs.go-mod                 }}
+        COVERAGE_REPORT_OUTDIR: ${{ inputs.coverage-report-outdir }}
       run: |
-        gomod="${{ inputs.go-mod }}"
+        gomod="$GO_MOD"
         [ -f go.work ] && gomod=go.work
         go run github.com/jbunds/coverage@v1 \
           -n \
           -gomod="$gomod" \
           -coverprofile=cover.out \
-          -outdir="${{ inputs.coverage-report-outdir }}"
+          -outdir="$COVERAGE_REPORT_OUTDIR"

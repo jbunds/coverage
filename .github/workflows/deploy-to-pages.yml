@@ -12,8 +12,13 @@ on:
 concurrency:
   group:              coverage-notes
   cancel-in-progress: false
+permissions: {}
 jobs:
   pages:
+    permissions:
+      contents: read
+      pages:    write
+      id-token: write
     uses: ./.github/workflows/pages.yml
     with:
       go-mod:    go.mod

@@ -1,4 +1,4 @@
-name: validate actions and workflows
+name: jactionlint
 
 on:
   workflow_dispatch: # allows this workflow to be manually triggered from the UI
@@ -12,15 +12,17 @@ on:
     branches: [main]
     paths: *actions_and_workflows_files
 
+concurrency:
+  group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  validate:
-    runs-on: ubuntu-latest
+  jactionlint:
+    runs-on:         ubuntu-latest
+    timeout-minutes: 2
     steps:
-    - uses: actions/checkout@v7
-    - name: action-validator
-      uses: mpalmer/action-validator@v0.9.0
-      with:
-        patterns: |
-          action.yml
-          .github/actions/**/action.yml
-          .github/workflows/*.yml
+      - uses: actions/checkout@v7
+      - uses: jdx/jactionlint@v2

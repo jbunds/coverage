@@ -14,12 +14,17 @@ on:
     branches: [main]
     paths: *go_files
 
+concurrency:
+  group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
   contents: read
 
 jobs:
   golangci:
-    runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    timeout-minutes: 3
     steps:
 
       - uses: actions/checkout@v7 # https://github.com/actions/checkout

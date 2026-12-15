@@ -15,9 +15,17 @@ on:
     branches: [main]
     paths: *js_paths
 
+concurrency:
+  group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on:         ubuntu-latest
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

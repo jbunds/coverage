@@ -13,18 +13,24 @@ on:
     branches: [main]
     paths: *css_js_and_ts_files
 
+concurrency:
+  group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
   contents: read
 
 jobs:
   biome:
-    runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
       - run:  biome ci
   typecheck:
-    runs-on: ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
