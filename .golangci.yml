@@ -104,6 +104,8 @@ linters:
             - io
             - io/fs
             - math
+            - net
+            - net/http
             - os
             - os/exec
             - path/filepath

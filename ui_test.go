@@ -2,10 +2,17 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"math"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -480,6 +487,58 @@ func TestLaunchHTTPServer(t *testing.T) {
 				t.Errorf("launchHTTPServer(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
 		})
+	}
+}
+
+func TestServeFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "hello.txt"), []byte("howdy, partner"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil { t.Fatal(err) }
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan struct{})
+	go func() {
+		if err := serveFiles(ctx, ln, dir); err != nil {
+			t.Errorf("serveFiles returned an unexpected error: %v", err)
+		}
+		close(done)
+	}()
+
+	resp, err := http.Get("http://" + ln.Addr().String() + "/hello.txt")
+	if err != nil { t.Fatal(err) }
+	defer resp.Body.Close() // nolint: errcheck
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("reading body: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "howdy, partner" {
+		t.Fatalf("got %d %q, want 200 \"howdy, partner\"", resp.StatusCode, body)
+	}
+
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("serveFiles did not return after ctx cancel")
+	}
+}
+
+func TestServeFiles_BadDir(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil { t.Fatal(err) }
+	err = serveFiles(t.Context(), ln, "/baddir")
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
 

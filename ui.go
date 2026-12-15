@@ -193,7 +193,7 @@ func writeRow(ew *errorWriter, path string, percent float64, maxPathLen int) {
 
 // maybeOpenBrowser opens the generated index.html file in the
 // default browser when stdout is a TTY and -n is not set.
-func (rg *reportGenerator) maybeOpenBrowser(runner runner, fv *flagVals) error {
+func (rg *reportGenerator) maybeOpenBrowser(fv *flagVals, runner runner) error {
 	if fv.noBrowser      ||
 	   !rg.write         ||
 	   !isTerm(os.Stdin) {
@@ -244,10 +244,10 @@ func launchHTTPServer(runner runner, outDir string) error {
 }
 
 // serveFiles serves the generated HTML files until the context is canceled.
-func serveFiles(ctx context.Context, ln net.Listener, dir string) {
+func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 	if _, err := os.Stat(dir); err != nil {
 		_ = ln.Close()
-		fatal(13, "cannot serve %q: %v", dir, err)
+		return fmt.Errorf("cannot serve %q: %w", dir, err)
 	}
 
 	srv := &http.Server{
@@ -266,6 +266,8 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) {
 	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintf(os.Stderr, "shutdown error: %v\n", err)
 	}
+
+	return nil
 }
 
 // inheritedListener checks if file descriptor 3 is an open socket passed by a parent process.

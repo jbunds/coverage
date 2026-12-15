@@ -128,7 +128,7 @@ func (rg *reportGenerator) createDirs(ctx context.Context, dirs map[string]struc
 			break
 		}
 		group.Go(func() error {
-			if err := rg.fsys.MkdirAll(dir, 0700); err != nil {
+			if err := rg.fsys.MkdirAll(dir, 0o700); err != nil {
 				return fmt.Errorf("cannot create directory %q: %w", dir, err)
 			}
 			prog.Report(1, "created " + dir)
@@ -189,7 +189,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	writePostamble(ew, relPath + childJS)
 
 	if rg.write {
-		if err := rg.fsys.WriteFile(unit.outPath, buf.Bytes(), 0600); err != nil {
+		if err := rg.fsys.WriteFile(unit.outPath, buf.Bytes(), 0o600); err != nil {
 			return fmt.Errorf("cannot write HTML file for %q: %w", unit.outPath, err)
 		}
 	}

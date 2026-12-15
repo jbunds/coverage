@@ -131,12 +131,14 @@ func run() int {
 	}
 
 	if ln != nil {
-		serveFiles(ctx, ln, fv.outDir)
+		if err := serveFiles(ctx, ln, fv.outDir); err != nil {
+			return fatal(2, "HTTP server failed: %v", err)
+		}
 		return 0
 	}
 
 	rg, err := newReportGenerator(fv)
-	if err != nil { return fatal(2, "cannot instantiate report generator: %v", err) }
+	if err != nil { return fatal(3, "cannot instantiate report generator: %v", err) }
 	defer rg.outRoot.Close()
 
 	var progressWriter io.Writer = os.Stderr
@@ -145,10 +147,10 @@ func run() int {
 	fmt.Fprintf(os.Stderr, "processing %d source files...", len(rg.profiles))
 	if !isTerm(os.Stdin) { fmt.Fprintln(os.Stderr) }
 
-	if err := rg.registerModPaths(fv);                            err != nil { return fatal(3, "cannot determine module path: %v",     err) }
-	if err := rg.resolveRepoURLs(&realRunner{});                  err != nil { return fatal(4, "cannot resolve repository URL: %v",    err) }
-	if err := rg.primeCaches(ctx, packages.Load, progressWriter); err != nil { return fatal(5, "cannot index assets: %v",              err) }
-	if err := rg.writeCovHTMLFiles(ctx, progressWriter);          err != nil { return fatal(6, "cannot write HTML coverage files: %v", err) }
+	if err := rg.registerModPaths(fv);                            err != nil { return fatal(4, "cannot determine module path: %v",     err) }
+	if err := rg.resolveRepoURLs(&realRunner{});                  err != nil { return fatal(5, "cannot resolve repository URL: %v",    err) }
+	if err := rg.primeCaches(ctx, packages.Load, progressWriter); err != nil { return fatal(6, "cannot index assets: %v",              err) }
+	if err := rg.writeCovHTMLFiles(ctx, progressWriter);          err != nil { return fatal(7, "cannot write HTML coverage files: %v", err) }
 
 	tb := &treeBuilder{
 		fsys:     rg.fsys,
@@ -159,9 +161,9 @@ func run() int {
 
 	if rg.write {
 		var treeHTML string
-		if  treeHTML, err  = tb.buildTree(ctx, progressWriter); err != nil { return fatal(7, "cannot build tree HTML: %v",    err) }
-		if            err := rg.writeIndexHTMLFile(treeHTML);   err != nil { return fatal(8, "cannot write index.html: %v",   err) }
-		if            err := rg.writeStaticFiles();             err != nil { return fatal(9, "cannot write static files: %v", err) }
+		if  treeHTML, err  = tb.buildTree(ctx, progressWriter); err != nil { return fatal( 8, "cannot build tree HTML: %v",    err) }
+		if            err := rg.writeIndexHTMLFile(treeHTML);   err != nil { return fatal( 9, "cannot write index.html: %v",   err) }
+		if            err := rg.writeStaticFiles();             err != nil { return fatal(10, "cannot write static files: %v", err) }
 	}
 
 	emitCov := rg.covState.printCoverage
@@ -172,7 +174,7 @@ func run() int {
 			if _, err := os.Stat(path); err == nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
 				baseline, err = parseBaseline(path)
 				if err != nil {
-					return fatal(10, "parsing baseline: %v", err)
+					return fatal(11, "parsing baseline: %v", err)
 				}
 			}
 		}
@@ -181,11 +183,11 @@ func run() int {
 
 	if err := emitCov(os.Stdout); err != nil {
 		if !errors.Is(err, syscall.EPIPE) { // syscall.EPIPE indicates the downstream pipe closed; not an error
-			return fatal(11, "cannot print coverage: %v", err)
+			return fatal(12, "cannot print coverage: %v", err)
 		}
 	}
 
-	if err := rg.maybeOpenBrowser(&realRunner{}, fv); err != nil { return fatal(12, "cannot open browser: %v", err) }
+	if err := rg.maybeOpenBrowser(fv, &realRunner{}); err != nil { return fatal(13, "cannot open browser: %v", err) }
 
 	return 0
 }
@@ -232,7 +234,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	if rg.write {
 		info, err := rg.fsys.Stat(fv.outDir)
 		if err != nil || !info.IsDir() {
-			if err := rg.fsys.MkdirAll(fv.outDir, 0700); err != nil {
+			if err := rg.fsys.MkdirAll(fv.outDir, 0o700); err != nil {
 				return nil, fmt.Errorf("cannot create directory %q: %w", fv.outDir, err)
 			}
 		}
