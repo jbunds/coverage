@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
-      - run:  biome ci
+      - run:  biome ci --error-on-warnings
   typecheck:
     runs-on:         ubuntu-latest
     timeout-minutes: 2

@@ -13,7 +13,7 @@ repos:
         entry:    jactionlint
         language: system
         types:    [yaml]
-        exclude:  ^\.(?:pre-commit-config|golangci-lint|github/jactionlint)\.ya?ml$
+        exclude:  ^\.(?:pre-commit-config|golangci|github/jactionlint)\.ya?ml$
   - repo: local
     hooks:
       - id:             biome-ci
