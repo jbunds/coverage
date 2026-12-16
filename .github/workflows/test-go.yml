@@ -28,12 +28,10 @@ jobs:
     runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v7  # https://github.com/actions/checkout
-      - uses: actions/setup-go@v7  # https://github.com/actions/setup-go
+      - uses: golang/govulncheck-action@v1
         with:
-          go-version-file: go.mod  # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
-      - name: govulncheck
-        run:  go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+          go-version-file:  go.mod
+          go-version-input: # go.dev/issue/70036
   test:
     runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
     timeout-minutes: 5
