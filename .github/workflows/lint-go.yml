@@ -1,42 +1,36 @@
-# https://github.com/golangci/golangci-lint-action#how-to-use
-# https://github.com/golangci/golangci-lint/blob/HEAD/.golangci.reference.yml
-
-name: Go lint
+name: Lint Go
 
 on:
-  workflow_dispatch: # allows this workflow to be manually triggered from the UI
+  workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: &go_files # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
+    paths:    &go_files
       - '**/*.go'
       - '.github/workflows/lint-go.yml'
   push:
     branches: [main]
-    paths: *go_files
+    paths:    *go_files
 
 concurrency:
   group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions: # https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax#permissions
+permissions:
   contents: read
 
 jobs:
-  golangci:
-    runs-on:         ubuntu-latest # https://docs.github.com/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for--private-repositories
+  golangci: # golangci-lint.run/docs/
+    runs-on:         ubuntu-latest
     timeout-minutes: 3
     steps:
-
-      - uses: actions/checkout@v7 # https://github.com/actions/checkout
-
-      - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
-
-      - name: golangci-lint                    # https://golangci-lint.run/docs/
+          go-version-file: go.mod
+      - name: golangci-lint # github.com/golangci/golangci-lint/blob/HEAD/.golangci.reference.yml
         env:
           GOWORK: off
-        uses: golangci/golangci-lint-action@v9 # https://github.com/golangci/golangci-lint-action
+        uses: golangci/golangci-lint-action@v9
         with:
-          version: latest                      # https://github.com/golangci/golangci-lint-action#version
-          args:    --verbose                   # --verbose is a global golangci-lint flag, not a "run" subcommand flag, so it must be specified here
+          version: latest
+          args:    --verbose

@@ -1,6 +1,7 @@
 name: deploy jbunds/coverage coverage report to Pages
+
 on:
-  workflow_dispatch: # allows this workflow to be manually triggered from the UI
+  workflow_dispatch:
   release:
     types: [published]
   push:
@@ -9,10 +10,13 @@ on:
       - '**/*.go'
       - '**/go.mod'
       - '**/go.sum'
+
 concurrency:
-  group:              coverage-notes
-  cancel-in-progress: false
+  group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions: {}
+
 jobs:
   pages:
     permissions:

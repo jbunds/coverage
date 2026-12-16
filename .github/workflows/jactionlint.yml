@@ -1,20 +1,20 @@
 name: jactionlint
 
 on:
-  workflow_dispatch: # allows this workflow to be manually triggered from the UI
+  workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: &actions_and_workflows_files # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
+    paths:    &actions_and_workflows_files
       - 'action.yml'
       - '.github/actions/**/action.yml'
       - '.github/workflows/*.yml'
   push:
     branches: [main]
-    paths: *actions_and_workflows_files
+    paths:    *actions_and_workflows_files
 
 concurrency:
   group:              ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

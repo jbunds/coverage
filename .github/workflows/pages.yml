@@ -55,11 +55,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7 # https://github.com/actions/setup-go
+      - uses: actions/setup-go@v7
         with:
-          go-version-file: ${{ inputs.go-mod || 'go.mod' }} # https://github.com/marketplace/actions/setup-go-environment#supported-version-syntax
-
+          go-version-file: ${{ inputs.go-mod || 'go.mod' }}
       - name: checkout workspace repos
         if:   inputs.workspace-repos != ''
         env:
@@ -70,7 +68,6 @@ jobs:
             echo "checking out $repo -> ./$name"
             git clone --depth 1 "https://github.com/$repo.git" "$name"
           done <<< "$REPOS"
-
       - name: Go test coverage report
         uses: jbunds/coverage@v1
         with:
