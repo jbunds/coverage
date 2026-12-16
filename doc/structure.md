@@ -76,6 +76,7 @@
 │   │   ├── helpers.ts
 │   │   └── render.ts
 │   ├── loctrace
+│   │   ├── go.mod
 │   │   └── loctrace.go
 │   ├── newrel.sh
 │   ├── tests.sh
@@ -88,5 +89,5 @@
 ├── ui.go
 └── ui_test.go
 
-12 directories, 76 files
+12 directories, 77 files
 ```
