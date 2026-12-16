@@ -135,7 +135,7 @@ func (tb *treeBuilder) processEntry(ctx context.Context, st *scanState) (*entryR
 
 	if !isDir && !isTargetFile {
 		st.prog.Report(st.budget, st.entry.Name())
-		return nil, nil
+		return &entryResult{}, nil
 	}
 
 	srcBasename := strings.TrimSuffix(st.entry.Name(), ".html")

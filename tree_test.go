@@ -220,6 +220,7 @@ func TestProcessEntry(t *testing.T) {
 		initialDir:      "some/path/file",
 		initialDirEntry: &mockFileInfo{},
 		fsys:            fstest.MapFS{"some/path/file": &fstest.MapFile{}},
+		want:            &entryResult{},
 	}, {
 		name:            "entry is DirEntry but ReadDir fails",
 		initialDir:      "some/path/dir",
