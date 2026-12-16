@@ -1,11 +1,6 @@
 {
   "name": "coverage",
   "type": "module",
-  "scripts": {
-    "validate-action": "action-validator --verbose action.yml .github/actions/*/action.yml .github/workflows/*.yml",
-    "lint": "biome ci",
-    "typecheck": "bun check"
-  },
   "dependencies": {
     "@puppeteer/replay": "^4.0.2",
     "ghost-cursor": "^1.4.2",
