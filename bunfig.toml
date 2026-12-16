@@ -1,2 +1,5 @@
+[install.security]
+scanner = "@socketsecurity/bun-security-scanner"
+
 [test]
 preload = ["./happydom.ts"]
