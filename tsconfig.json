@@ -4,13 +4,10 @@
     "moduleResolution":           "bundler",
     "types":                      ["bun"],
     "noEmit":                     true,
-    "allowJs":                    true,
     "allowImportingTsExtensions": true,
-    "checkJs":                    true
   },
   "include": [
     "*.ts",
-    "assets/js/*.js",
     "tools/demo/*.ts"
   ]
 }

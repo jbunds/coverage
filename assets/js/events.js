@@ -12,12 +12,7 @@ const applyTheme = (theme) => {
   codeFrame.contentWindow.postMessage({ theme, type: 'TOGGLE_THEME' }, targetOrigin)
 }
 
-const savedTheme = store.get('user-theme')
-if (savedTheme) {
-  applyTheme(savedTheme)
-} else {
-  applyTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-}
+applyTheme(store.get('user-theme', 'dark'))
 
 document.getElementById('theme').addEventListener('click', () => {
   applyTheme(document.documentElement.getAttribute('theme') === 'dark' ? 'light' : 'dark')
@@ -31,7 +26,7 @@ const syncExpandButtonText = () => {
   document.getElementById('expand').textContent = document.querySelector('.tree input[type="checkbox"]:checked') ? 'collapse' : 'expand'
 }
 
-document.querySelector('.tree')?.addEventListener('change', syncExpandButtonText)
+document.querySelector('.tree').addEventListener('change', syncExpandButtonText)
 
 document.getElementById('expand').addEventListener('click', () => {
   const shouldExpand = !document.querySelector('.tree input[type="checkbox"]:checked')
@@ -39,8 +34,8 @@ document.getElementById('expand').addEventListener('click', () => {
   syncExpandButtonText()
 })
 
-document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
-  const targetID = e.target.closest('.dropdown-link')?.dataset.for
+document.querySelector('.dropdown-menu').addEventListener('click', (e) => {
+  const targetID = e.target.closest('.dropdown-link')?.getAttribute('data-for')
   if (!targetID) return
   const targetLi = document.getElementById(targetID).closest('li')
   targetLi.parentElement.querySelectorAll(':scope > li > input').forEach(cb => { cb.checked = false }) // uncheck only sibling module roots, not their subtrees
@@ -53,7 +48,7 @@ document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
   syncExpandButtonText()
 })
 
-document.querySelector('.dropdown-wrapper')?.addEventListener('mouseleave', () => {
+document.querySelector('.dropdown-wrapper').addEventListener('mouseleave', () => {
   document.getElementById('modules-menu').checked = false
 })
 

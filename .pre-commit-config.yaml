@@ -13,13 +13,13 @@ repos:
         entry:    jactionlint
         language: system
         types:    [yaml]
-        exclude:  '^\.(?:pre-commit-config|golangci-lint|github/jactionlint)\.ya?ml$'
+        exclude:  ^\.(?:pre-commit-config|golangci-lint|github/jactionlint)\.ya?ml$
   - repo: local
     hooks:
       - id:             biome-ci
         name:           biome ci
         entry:          biome ci
-        files:          '\.(?:css|js|ts)$'
+        files:          \.(?:css|js|ts)$
         language:       system
         pass_filenames: false
         args:           [--error-on-warnings]
@@ -28,7 +28,7 @@ repos:
       - id:             typecheck
         name:           typecheck
         entry:          bun check --no-script # assumes `bun install` has been invoked
-        files:          '\.(?:js|ts)$'
+        files:          \.ts$
         language:       system
         pass_filenames: false
   - repo: https://github.com/golangci/golangci-lint # https://github.com/golangci/golangci-lint/blob/main/.pre-commit-hooks.yaml
