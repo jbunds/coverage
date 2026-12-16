@@ -1,36 +1,28 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test'
+import { describe, it, expect, vi, beforeEach } from 'bun:test'
 // TODO(jbunds): replace `?n=${n++}` cache-busting with vi.resetModules() once Bun 1.5 stable ships
 
 let n = 0
 
-describe('events.js', () => {
-  let postMessageSpy, originalMatchMedia
+describe('events.js (single-module: no dropdown menu)', () => {
+  let postMessageSpy
 
   beforeEach(() => {
     document.body.innerHTML = `
       <iframe id="code"></iframe>
-      <button id="theme">theme</button>
-      <button id="tree-btn">tree</button>
+      <button id="theme"></button>
+      <button id="tree-btn"></button>
       <button id="expand">expand</button>
-      <button id="lines">lines</button>
-      <button id="funcs">funcs</button>
-      <div class="tree"><input type="checkbox" id="modules-menu"><input type="checkbox"></div>
-      <div class="dropdown-wrapper">
-        <div class="dropdown-menu"><a class="dropdown-link" data-for="mod1"></a></div>
-      </div>
-      <ul><li id="mod1"><input type="checkbox"></li></ul>
+      <button id="lines"></button>
+      <button id="funcs"></button>
+      <ul class="tree">
+        <li><input type="checkbox"/></li>
+        <li><input type="checkbox"/></li>
+      </ul>
     `
 
     postMessageSpy = vi.spyOn(document.getElementById('code').contentWindow, 'postMessage')
 
-    originalMatchMedia    = globalThis.matchMedia
-    globalThis.matchMedia = vi.fn().mockReturnValue({ matches: true })
-
     localStorage.clear()
-  })
-
-  afterEach(() => {
-    globalThis.matchMedia = originalMatchMedia
   })
 
   it('applies saved theme from localStorage', async () => {
@@ -81,4 +73,57 @@ describe('events.js', () => {
       { type: 'TOGGLE_FUNCS' }, '*'
     )
   })
+})
+
+describe('events.js (multi-module: dropdown menu rendered)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <iframe id="code"></iframe>
+      <button id="theme"></button>
+      <button id="tree-btn"></button>
+      <button id="expand">expand</button>
+      <button id="lines"></button>
+      <button id="funcs"></button>
+      <div class="dropdown-wrapper">
+        <input type="checkbox" id="modules-menu"/>
+        <div class="dropdown-menu">
+          <span data-for="mod-foo" class="dropdown-link">foo</span>
+          <span data-for="mod-bar" class="dropdown-link">bar</span>
+        </div>
+      </div>
+      <ul class="tree">
+        <li><input type="checkbox"/>
+          <ul>
+            <li id="mod-foo"><input type="checkbox"/></li>
+            <li id="mod-bar"><input type="checkbox"/></li>
+          </ul>
+        </li>
+      </ul>
+    `
+
+    localStorage.clear()
+  })
+
+  it('loads without error when dropdown is present', async () => {
+    await expect(import(`./events.js?n=${n++}`)).resolves.toBeDefined()
+  })
+
+  it('dropdown click checks target and ancestors, unchecks siblings', async () => {
+    await import(`./events.js?n=${n++}`)
+    document.querySelector('[data-for="mod-foo"]').click()
+    expect(document.querySelector('#mod-foo > input').checked).toBe(true)   // target checked
+    expect(document.querySelector('.tree > li > input').checked).toBe(true) // parent (ancestor) checked
+    expect(document.querySelector('#mod-bar > input').checked).toBe(false)  // sibling unchecked
+    expect(document.getElementById('modules-menu').checked).toBe(false)     // dropdown closed
+  })
+
+  it('mouseleave on dropdown-wrapper closes the menu', async () => {
+    await import(`./events.js?n=${n++}`)
+    document.getElementById('modules-menu').checked = true
+    document.querySelector('.dropdown-wrapper').dispatchEvent(
+      new MouseEvent('mouseleave')
+    )
+    expect(document.getElementById('modules-menu').checked).toBe(false)
+  })
+
 })

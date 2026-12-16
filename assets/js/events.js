@@ -34,7 +34,7 @@ document.getElementById('expand').addEventListener('click', () => {
   syncExpandButtonText()
 })
 
-document.querySelector('.dropdown-menu').addEventListener('click', (e) => {
+document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
   const targetID = e.target.closest('.dropdown-link')?.getAttribute('data-for')
   if (!targetID) return
   const targetLi = document.getElementById(targetID).closest('li')
@@ -48,7 +48,7 @@ document.querySelector('.dropdown-menu').addEventListener('click', (e) => {
   syncExpandButtonText()
 })
 
-document.querySelector('.dropdown-wrapper').addEventListener('mouseleave', () => {
+document.querySelector('.dropdown-wrapper')?.addEventListener('mouseleave', () => {
   document.getElementById('modules-menu').checked = false
 })
 
