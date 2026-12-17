@@ -6,40 +6,54 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 
 	"golang.org/x/tools/go/packages"
 )
 
 // wrappers to facilitate test injection
 
+// rootedFS wraps *os.Root to satisfy rootHandle: it adds ReadDir (absent from
+// *os.Root) and shadows Open and Create to return interface types (fs.File,
+// io.WriteCloser, respectively) rather than the concrete *os.File type.
+type rootedFS struct {
+	*os.Root
+}
+
+func (r *rootedFS) Open   (name string) (fs.File,        error) { return r.Root.Open  (name) }
+func (r *rootedFS) Create (name string) (io.WriteCloser, error) { return r.Root.Create(name) }
+func (r *rootedFS) ReadDir(name string) ([]fs.DirEntry,  error) {
+	f, err := r.Root.Open(name)
+	if err != nil { return nil, err }
+	defer f.Close()
+	return f.ReadDir(-1)
+}
+
 // rootHandle is the subset of *os.Root methods the SUT calls.
 type rootHandle interface {
 	io.Closer
-	Name() string
-}
 
-type nullRoot struct{}
-
-func (nullRoot) Close() error { return nil }
-
-func (nullRoot) Name() string {
-	if runtime.GOOS == "windows" { return "nul" }
-	return "/dev/null"
+	Name()                                                string
+	Open     (name string)                                (fs.File,        error)
+	Create   (name string)                                (io.WriteCloser, error)
+	MkdirAll (name string, perm fs.FileMode)                               error
+	ReadDir  (name string)                                ([]fs.DirEntry,  error)
+	ReadFile (name string)                                ([]byte,         error)
+	WriteFile(name string, data []byte, perm fs.FileMode)                  error
+	Stat     (name string)                                (fs.FileInfo,    error)
 }
 
 type pkgLoader func(cfg *packages.Config, patterns ...string) ([]*packages.Package, error)
 
 type runner interface {
-	Run(   *exec.Cmd)          error
-	Start( *exec.Cmd)          error
+	Run   (*exec.Cmd)          error
+	Start (*exec.Cmd)          error
 	Output(*exec.Cmd) ([]byte, error)
 }
 
 type realRunner struct{}
 
-func (*realRunner) Run(   cmd *exec.Cmd)          error  { return cmd.Run()    }
-func (*realRunner) Start( cmd *exec.Cmd)          error  { return cmd.Start()  }
+func (*realRunner) Run   (cmd *exec.Cmd)          error  { return cmd.Run()    }
+func (*realRunner) Start (cmd *exec.Cmd)          error  { return cmd.Start()  }
 func (*realRunner) Output(cmd *exec.Cmd) ([]byte, error) { return cmd.Output() }
 
 // writeFS defines an interface that extends fs.FS with writing capabilities.
@@ -63,8 +77,10 @@ type writeFS interface {
 // easily testable via alternative implementations.
 type localFS struct{}
 
-func (lfs *localFS) OpenRoot(name string) (rootHandle, error ) {
-	return os.OpenRoot(name)
+func (lfs *localFS) OpenRoot(name string) (rootHandle, error) {
+	root, err := os.OpenRoot(name)
+	if err != nil { return nil, err }
+	return &rootedFS{root}, nil
 }
 
 func (lfs *localFS) Open(name string) (fs.File, error) {
@@ -84,7 +100,7 @@ func (lfs *localFS) ReadDir(name string) ([]fs.DirEntry, error) {
 }
 
 func (lfs *localFS) ReadFile(name string) ([]byte, error) {
-	return os.ReadFile(name) // #nosec G304 - all input is either user-specified or generated herein
+	return os.ReadFile(filepath.Clean(name))
 }
 
 func (lfs *localFS) WriteFile(name string, data []byte, perm fs.FileMode) error {
@@ -92,5 +108,5 @@ func (lfs *localFS) WriteFile(name string, data []byte, perm fs.FileMode) error 
 }
 
 func (lfs *localFS) Stat(name string) (fs.FileInfo, error) {
-	return os.Stat(name)
+	return os.Stat(filepath.Clean(name))
 }

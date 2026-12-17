@@ -194,7 +194,11 @@ func (c *syntaxClassifier) visitSelectorExpr(x *ast.SelectorExpr) {
 			c.typeExprPos[x.Sel.NamePos] = true
 		case *types.Var:
 			if v.IsField() {
-				c.fieldPos[x.Sel.NamePos] = true
+				if v.Embedded() {
+					c.typeExprPos[x.Sel.NamePos] = true
+				} else {
+					c.fieldPos[x.Sel.NamePos] = true
+				}
 			} else if c.activeParams[obj] {
 				c.argPos[x.Sel.NamePos] = true
 			}

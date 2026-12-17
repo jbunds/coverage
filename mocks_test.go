@@ -28,6 +28,7 @@ func (w *sliceWriter) Write(p []byte) (int, error) {
 }
 
 type mockRoot struct {
+	rootHandle
 	name      string
 	closeFunc func() error // nil -> success; non-nil -> delegate
 }
@@ -209,7 +210,7 @@ func (r *reporter) PopStep() {
 
 func (r *reporter) Report(rs cmp.Result) {
 	if !rs.Equal() {
-		want,    got    := r.path.Last().Values() 
+		want,    got    := r.path.Last().Values()
 		wantStr, gotStr := "<missing>", "<missing>"
 		if want.IsValid() {
 			wantStr = fmt.Sprintf("%v", want.Interface())

@@ -139,7 +139,9 @@ func run() int {
 
 	rg, err := newReportGenerator(fv)
 	if err != nil { return fatal(3, "cannot instantiate report generator: %v", err) }
-	defer rg.outRoot.Close()
+	if rg.outRoot != nil {
+		defer rg.outRoot.Close()
+	}
 
 	var progressWriter io.Writer = os.Stderr
 	if !isTerm(os.Stderr) { progressWriter = io.Discard }
@@ -207,7 +209,6 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	rg := &reportGenerator{
 		fsys:          &localFS{},
 		covState:      &coverageState{},
-		outRoot:       nullRoot{},
 		profilePath:   filepath.Clean(fv.coverProfile),
 		profiles:      profiles,
 		pkgDirCache:   make(map[string]string),
