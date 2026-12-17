@@ -78,7 +78,7 @@ coverage usage:
     	path to a go.work file or a comma-delimited list of go.mod paths (default "go.mod")
   -n	suppress opening the browser (overrides -s)
   -order value
-    	per-file coverage stdout rows sort order
+    	per-file coverage stdout rows sort order (default "lex")
   -outdir string
     	path where HTML files will be written
   -s	serve the generated HTML via an HTTP server
@@ -101,14 +101,16 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
        cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
+       workspace-repos:        ''                 # optional; default is ''      (newline-delimited)
    ```
 
    All parameters are optional.
 
-   The action publishes a single output, `coverage-pct` (aggregate coverage percentage as a string), accessible downstream via:
+   The action publishes two outputs, `coverage-pct` (aggregate coverage percentage as a string) and `coverage-profile-file` (coverage profile file) accessible downstream via:
 
    ```
-   ${{ steps.coverage_report.outputs.coverage-pct }}
+   ${{ steps.coverage_report.outputs.coverage-pct          }}
+   ${{ steps.coverage_report.outputs.coverage-profile-file }}
    ```
 
    See [`jbunds/progress/.github/workflows/test-go.yml`](https://github.com/jbunds/progress/blob/main/.github/workflows/test-go.yml#:~:text=jbunds/coverage) for a working example.

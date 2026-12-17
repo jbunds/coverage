@@ -85,7 +85,7 @@ runs:
       env:
         THRESHOLD: ${{ inputs.coverage-threshold }}
       run: |
-        COVERAGE=$(go tool cover -func=cover.out | grep total | awk '{print $3}' | tr -d '%')
+        COVERAGE=$(go tool cover -func=cover.out | grep ^total: | awk '{print $3}' | tr -d '%')
         echo coverage-pct="$COVERAGE" >> "$GITHUB_OUTPUT"
         if [ "$THRESHOLD" != '0' ]; then
           if awk -v c="$COVERAGE" -v t="$THRESHOLD" 'BEGIN{exit !(c < t)}'; then
