@@ -104,7 +104,7 @@ jobs:
         run: | # skip when GIST_SECRET is unavailable (e.g., forks)
           [ -n "$GH_TOKEN" ] || exit 0
           jq -n \
-            --arg message "${{ steps.coverage_report.outputs.coverage-pct }}%" \
+            --arg message "${{ steps.coverage_report.outputs.coverage-percent }}%" \
             --arg color   "${{ steps.coverage_report.outcome == 'success' && 'green' || 'red' }}" \
             '{schemaVersion: 1, label: "coverage", message: $message, color: $color}' \
             > coverage.json

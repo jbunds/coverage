@@ -40,9 +40,9 @@ inputs:
     default:     ''
 
 outputs:
-  coverage-pct:
+  coverage-percent:
     description: aggregate coverage percentage
-    value:       ${{ steps.coverage_threshold.outputs.coverage-pct }}
+    value:       ${{ steps.coverage_threshold.outputs.coverage-percent }}
   coverage-profile-file:
     description: coverage profile file
     value:       cover.out
@@ -86,7 +86,7 @@ runs:
         THRESHOLD: ${{ inputs.coverage-threshold }}
       run: |
         COVERAGE=$(go tool cover -func=cover.out | grep ^total: | awk '{print $3}' | tr -d '%')
-        echo coverage-pct="$COVERAGE" >> "$GITHUB_OUTPUT"
+        echo coverage-percent="$COVERAGE" >> "$GITHUB_OUTPUT"
         if [ "$THRESHOLD" != '0' ]; then
           if awk -v c="$COVERAGE" -v t="$THRESHOLD" 'BEGIN{exit !(c < t)}'; then
             echo "error: coverage ${COVERAGE}% is below threshold ${THRESHOLD}%"

@@ -106,10 +106,10 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
 
    All parameters are optional.
 
-   The action publishes two outputs, `coverage-pct` (aggregate coverage percentage as a string) and `coverage-profile-file` (coverage profile file) accessible downstream via:
+   The action publishes two outputs, `coverage-percent` (aggregate coverage percentage) and `coverage-profile-file` (coverage profile file) accessible downstream via:
 
    ```
-   ${{ steps.coverage_report.outputs.coverage-pct          }}
+   ${{ steps.coverage_report.outputs.coverage-percent      }}
    ${{ steps.coverage_report.outputs.coverage-profile-file }}
    ```
 
