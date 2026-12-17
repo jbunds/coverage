@@ -9,7 +9,7 @@ see also [COCOMO][cocomo] on Wikipedia
 
 ```
 $ date
-Wed Dec 16 12:45:04 CET 2026
+Thu Dec 17 01:39:33 CET 2026
 ```
 
 ```
@@ -17,20 +17,20 @@ $ scc --exclude-dir .git,testdata --include-ext css,go,html,js,sh,toml,ts,yaml,y
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Language                    Files        Lines     Blanks   Comments         Code Complexity Complexity/Lines
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Go                             22        5,553        535        279        4,739        781            16.48
-(ULOC)                                   3,147
+Go                             22        5,417        527        276        4,614        750            16.25
+(ULOC)                                   3,066
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ui_test.go                                 597         26          1          570         68            11.93
 main.go                                    531         85         52          394        111            28.17
 pages_test.go                              455         14          0          441         30             6.80
-syntax.go                                  392         33         19          340         92            27.06
-tree_test.go                               371          7          2          362         23             6.35
+tree_test.go                               372          7          2          363         23             6.34
 pages.go                                   366         50         35          281         59            21.00
 scan.go                                    333         41         40          252         59            23.41
 flags_test.go                              332          5          0          327         26             7.95
 main_test.go                               316          6          0          310         24             7.74
 ui.go                                      315         51         26          238         59            24.79
 tree.go                                    308         52         22          234         38            16.24
+syntax.go                                  255         25         16          214         61            28.50
 mocks_test.go                              222         38          6          178         20            11.24
 tree_sitter_oracle_test.go                 185         25         28          132         56            42.42
 trie.go                                    135         22         13          100         18            18.00
@@ -43,8 +43,8 @@ flags.go                                    83         13          2           6
 integration_test.go                         64         14          1           49         18            36.73
 assets.go                                   22          3          1           18          9            50.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-YAML                           13          758         46         33          679          0             0.00
-(ULOC)                                     493
+YAML                           13          759         46         33          680          0             0.00
+(ULOC)                                     494
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 .golangci.yml                              152          1          2          149          0             0.00
 action.yml                                 117          9         10           98          0             0.00
@@ -52,9 +52,9 @@ action.yml                                 117          9         10           9
 .github/workflows/pages.yml                100          6         14           80          0             0.00
 .pre-commit-config.yaml                     51          1          2           48          0             0.00
 .github/workflows/lint-biome.yml            38          4          0           34          0             0.00
-~ub/workflows/deploy-to-pages.yml           36          4          0           32          0             0.00
 .github/workflows/lint-go.yml               36          4          0           32          0             0.00
-.github/workflows/test-js.yml               33          3          0           30          0             0.00
+~ub/workflows/deploy-to-pages.yml           36          4          0           32          0             0.00
+.github/workflows/test-js.yml               34          3          0           31          0             0.00
 .github/dependabot.yml                      28          1          1           26          0             0.00
 ~github/workflows/jactionlint.yml           28          4          0           24          0             0.00
 ~/actions/upload-pages/action.yml           25          5          2           18          0             0.00
@@ -78,11 +78,11 @@ assets/css/tree.css                        117         22          3           9
 assets/css/modules.css                      61          8          0           53          0             0.00
 assets/css/syntax.css                       34          2          0           32          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-JavaScript                      4          229         35          2          192         25            13.02
-(ULOC)                                     141
+JavaScript                      4          274         39          2          233         27            11.59
+(ULOC)                                     162
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-assets/js/_events.test.js                   84         13          1           70          0             0.00
-assets/js/events.js                         69         14          0           55          8            14.55
+assets/js/_events.test.js                  129         17          1          111          0             0.00
+assets/js/events.js                         69         14          0           55         10            18.18
 assets/js/_child.test.js                    58          7          1           50          3             6.00
 assets/js/child.js                          18          1          0           17         14            82.35
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -99,19 +99,19 @@ HTML                            2           48          0          0           4
 assets/html/index.html                      38          0          0           38          0             0.00
 assets/html/code.html                       10          0          0           10          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-TOML                            1            2          0          0            2          0             0.00
-(ULOC)                                       2
+TOML                            1            5          1          0            4          0             0.00
+(ULOC)                                       5
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-bunfig.toml                                  2          0          0            2          0             0.00
+bunfig.toml                                  5          1          0            4          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Total                          55        7,517        769        374        6,374        838            13.15
+Total                          55        7,430        766        371        6,293        809            12.86
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Unique Lines of Code (ULOC)              4,475
-DRYness %                                 0.60
+Unique Lines of Code (ULOC)              4,418
+DRYness %                                 0.59
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Estimated Cost to Develop (organic) $188,918
-Estimated Schedule Effort (organic) 7.30 months
-Estimated People Required (organic) 2.30
-Processed 240,311 bytes, 0.240 megabytes (SI)
+Estimated Cost to Develop (organic) $186,398
+Estimated Schedule Effort (organic) 7.26 months
+Estimated People Required (organic) 2.28
+Processed 238,397 bytes, 0.238 megabytes (SI)
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ```
