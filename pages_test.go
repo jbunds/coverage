@@ -245,7 +245,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 			Data: []byte(strings.Join([]string{
 				`<title>{{ .Title }}</title>`,
 				"<div class=\"centered\">\n{{ .HeaderHTML }}\n</div>",
-				"<div id=\"tree-body\">\n{{ .TreeHTML }}\n</div>",
+				"<div id=\"tree\">\n{{ .TreeHTML }}\n</div>",
 			}, "\n")),
 		}},
 		modPaths:  []string{"github.com/foo/bar", "github.com/baz/boo"},
@@ -263,7 +263,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				`    </div>`,
 				`  </div>`,
 				`</div>`,
-				`<div id="tree-body">`,
+				`<div id="tree">`,
 				`tree HTML`,
 				`</div>`}, "\n",
 			),

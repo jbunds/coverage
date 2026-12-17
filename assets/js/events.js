@@ -52,9 +52,8 @@ document.getElementById('expand').addEventListener('click', () => {
 document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
   const targetID = e.target.closest('.dropdown-link')?.getAttribute('data-for')
   if (!targetID) return
-  const targetLi = document.getElementById(targetID).closest('li')
-  targetLi.parentElement.querySelectorAll(':scope > li > input').forEach(cb => { cb.checked = false }) // uncheck only sibling module roots, not their subtrees
-  let el = targetLi
+  document.querySelectorAll('.tree input[type="checkbox"]').forEach(cb => { cb.checked = false }) // uncheck all checkboxes, then re-check target + ancestors
+  let el = document.getElementById(targetID).closest('li')
   while (el) {
     el.querySelector(':scope > input').checked = true
     el = el.parentElement?.closest('li')

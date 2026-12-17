@@ -99,7 +99,7 @@ button:active {
   border-right:     1px solid #444;
 }
 
-#tree-body {
+#tree {
   position:    relative;
   box-sizing:  border-box;
   width:       100%;
