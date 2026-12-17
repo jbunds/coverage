@@ -36,7 +36,7 @@ The program then renders an `index.html` file to the specified path which provid
 
 The rendered HTML files can be viewed in a browser, either directly via the `file://` scheme, or via an HTTP server using the `http://` scheme.
 
-When served via HTTP to a browser with JavaScript enabled, buttons are available to:
+With JavaScript enabled in the browser, buttons are available to:
 
 - ![tree](doc/tree.svg)     &nbsp;toggle between showing or hiding the source tree pane
 - ![expand](doc/expand.svg) &nbsp;toggle between a fully-collapsed and fully-expanded source tree
