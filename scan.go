@@ -90,7 +90,7 @@ func annotateSource(fileAST *ast.File, file *token.File, src []byte, typeInfo *t
 		}
 
 		covClass := coverClass(blocks, startOffset, endOffset)
-		synClass := classifier.classify(tok, pos, lit)
+		synClass := classifier.classify(tok, pos)
 		spans    := []srcSpan{{src[startOffset : endOffset], startOffset, synClass}}
 
 		if tok == token.STRING && classifier.importPos[pos] {

@@ -11,66 +11,43 @@ import (
 // It holds role-specific maps populated during a single walk of the AST, allowing the
 // classify method to perform a single O(1) lookup during the sequential token scan.
 type syntaxClassifier struct {
-	typeInfo     *types.Info           // maps expressions to their types
-	builtinTypes map[string      ]bool // primitives (int, string, bool, etc) + any, error
-	builtinFuncs map[string      ]bool // builtin funcs: len, make, append
-	importPos    map[token.Pos   ]bool // import path string literal positions
-	typePos      map[token.Pos   ]bool // type definition name positions
-	funcPos      map[token.Pos   ]bool // func decl, method signature, and call positions
-	fieldPos     map[token.Pos   ]bool // struct field decl and key positions
-	argPos       map[token.Pos   ]bool // param and recv decl positions
-	typeExprPos  map[token.Pos   ]bool // type expr positions: params, field types, type assertions
-	activeParams map[types.Object]bool // maps parameter / receiver variable objects
+	typeInfo       *types.Info           // maps expressions to their types
+	importPos      map[token.Pos   ]bool // import path string literal positions
+	funcPos        map[token.Pos   ]bool // func decl, method signature, and call positions
+	fieldPos       map[token.Pos   ]bool // struct field decl and key positions
+	argPos         map[token.Pos   ]bool // param and recv decl positions
+	typeExprPos    map[token.Pos   ]bool // type expr positions: params, field types, type assertions
+	builtinFuncPos map[token.Pos   ]bool // predeclared function positions (len, make, ...)
+	builtinTypePos map[token.Pos   ]bool // predeclared type positions (string, int, error, any, comparable, ...)
+	activeParams   map[types.Object]bool // maps parameter / receiver variable objects
 }
 
 // buildSyntaxClassifier walks fileAST once, populating the role-specific position
 // maps used by the classify method to resolve each identifier's syntactic role.
 func buildSyntaxClassifier(fileAST *ast.File, typeInfo *types.Info) (c *syntaxClassifier) {
 	c = &syntaxClassifier{
-		typeInfo:     typeInfo,
-		importPos:    make(map[token.Pos   ]bool),
-		typePos:      make(map[token.Pos   ]bool),
-		funcPos:      make(map[token.Pos   ]bool),
-		fieldPos:     make(map[token.Pos   ]bool),
-		argPos:       make(map[token.Pos   ]bool),
-		typeExprPos:  make(map[token.Pos   ]bool),
-		activeParams: make(map[types.Object]bool),
-		builtinTypes: map[string]bool{ // primitives + any, error
-			"int":     true, "int8":      true, "int16":      true,
-			"int32":   true, "int64":     true, "uint":       true,
-			"uint8":   true, "uint16":    true, "uint32":     true,
-			"uint64":  true, "uintptr":   true, "float32":    true,
-			"float64": true, "complex64": true, "complex128": true,
-			"rune":    true, "string":    true, "byte":       true,
-			"bool":    true, "any":       true, "error":      true,
-		},
-		builtinFuncs: map[string]bool{
-			"len":     true, "cap":   true, "make":    true,
-			"new":     true, "panic": true, "recover": true,
-			"append":  true, "copy":  true, "delete":  true,
-			"close":   true, "print": true, "println": true,
-			"complex": true, "real":  true, "imag":    true,
-			"min":     true, "max":   true, "clear":   true,
-		},
+		typeInfo:       typeInfo,
+		importPos:      make(map[token.Pos   ]bool),
+		funcPos:        make(map[token.Pos   ]bool),
+		fieldPos:       make(map[token.Pos   ]bool),
+		argPos:         make(map[token.Pos   ]bool),
+		typeExprPos:    make(map[token.Pos   ]bool),
+		builtinFuncPos: make(map[token.Pos   ]bool),
+		builtinTypePos: make(map[token.Pos   ]bool),
+		activeParams:   make(map[types.Object]bool),
 	}
 
 	ast.Inspect(fileAST, func(n ast.Node) bool {
 		switch x := n.(type) {
-		case *ast.ImportSpec:     c.visitImportSpec(x)
-		case *ast.TypeSpec:       c.visitTypeSpec(x)
-		case *ast.InterfaceType:  c.visitInterfaceType(x)
-		case *ast.StructType:     c.visitStructType(x)
-		case *ast.ValueSpec:      c.registerTypeExpr(x.Type)
-		case *ast.FuncDecl:       c.visitFuncDecl(x)
-		case *ast.Ident:          c.visitIdent(x)
-		case *ast.SelectorExpr:   c.visitSelectorExpr(x)
-		case *ast.CallExpr:       c.visitCallExpr(x)
-		case *ast.CompositeLit:   c.visitCompositeLit(x)
-		case *ast.FuncLit:        c.visitFuncLit(x)
-		case *ast.IndexExpr:      c.visitIndexExpr(x)
-		case *ast.IndexListExpr:  c.visitIndexListExpr(x)
-		case *ast.TypeAssertExpr: c.registerTypeExpr(x.Type)
-		case *ast.ChanType:       c.registerTypeExpr(x.Value)
+		case *ast.ImportSpec:    c.visitImportSpec(x)
+		case *ast.InterfaceType: c.visitInterfaceType(x)
+		case *ast.StructType:    c.visitStructType(x)
+		case *ast.FuncDecl:      c.visitFuncDecl(x)
+		case *ast.Ident:         c.visitIdent(x)
+		case *ast.SelectorExpr:  c.visitSelectorExpr(x)
+		case *ast.CallExpr:      c.visitCallExpr(x)
+		case *ast.CompositeLit:  c.visitCompositeLit(x)
+		case *ast.FuncLit:       c.visitFuncLit(x)
 		}
 		return true
 	})
@@ -81,7 +58,7 @@ func buildSyntaxClassifier(fileAST *ast.File, typeInfo *types.Info) (c *syntaxCl
 // classify returns the syntax CSS class for the token at the given position.
 //
 // It performs a pure lookup: no AST navigation or state mutation occurs.
-func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos, lit string) string {
+func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos) string {
 	if tok.IsOperator() {
 		switch tok {
 		case token.LPAREN, token.RPAREN,
@@ -118,13 +95,12 @@ func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos, lit string) 
 
 	case token.IDENT:
 		switch {
-		case c.typePos[pos]:      return "type"  // type declaration names
-		case c.typeExprPos[pos]:  return "type"  // type references
-		case c.fieldPos[pos]:     return "field" // struct field names
-		case c.funcPos[pos]:      return "call"  // function & method names & calls
-		case c.argPos[pos]:       return "arg"   // function & method arguments
-		case c.builtinTypes[lit]: return "type"  // primitives + error, any
-		case c.builtinFuncs[lit]: return "call"  // builtin function calls
+		case c.typeExprPos[pos]:    return "type"  // type references
+		case c.fieldPos[pos]:       return "field" // struct field names
+		case c.funcPos[pos]:        return "call"  // function & method names & calls
+		case c.argPos[pos]:         return "arg"   // function & method arguments
+		case c.builtinTypePos[pos]: return "type"  // string, int, error, any, comparable, ...
+		case c.builtinFuncPos[pos]: return "call"  // len, cap, append, make, ...
 		}
 
 	}
@@ -155,8 +131,6 @@ func (c *syntaxClassifier) visitFuncLit(x *ast.FuncLit) {
 }
 
 func (c *syntaxClassifier) visitCompositeLit(x *ast.CompositeLit) {
-	c.registerTypeExpr(x.Type)
-
 	isStruct := false
 	if tv, ok := c.typeInfo.Types[x]; ok {
 		if u := tv.Type.Underlying(); u != nil {
@@ -175,22 +149,6 @@ func (c *syntaxClassifier) visitCompositeLit(x *ast.CompositeLit) {
 	}
 }
 
-func (c *syntaxClassifier) visitIndexExpr(x *ast.IndexExpr) {
-	if c.isTypeExpr(x.X) {
-		c.registerTypeExpr(x.X)
-		c.registerTypeExpr(x.Index)
-	}
-}
-
-func (c *syntaxClassifier) visitIndexListExpr(x *ast.IndexListExpr) {
-	if c.isTypeExpr(x.X) {
-		c.registerTypeExpr(x.X)
-		for _, idx := range x.Indices {
-			c.registerTypeExpr(idx)
-		}
-	}
-}
-
 func (c *syntaxClassifier) visitCallExpr(x *ast.CallExpr) {
 	if fun, ok := x.Fun.(*ast.Ident); ok {
 		if obj := c.typeInfo.ObjectOf(fun); obj != nil {
@@ -198,23 +156,14 @@ func (c *syntaxClassifier) visitCallExpr(x *ast.CallExpr) {
 			case *types.TypeName:
 				c.typeExprPos[fun.NamePos] = true // type casts
 				return
-			case *types.Var:
+			case *types.Var, *types.Builtin:
 				return
 			case *types.Func:
 				c.funcPos[fun.NamePos] = true
 				return
 			}
 		}
-		if !c.builtinFuncs[fun.Name] {
-			c.funcPos[fun.NamePos] = true
-		}
-	}
-	for _, arg := range x.Args {
-		if tv, ok := c.typeInfo.Types[arg]; ok {
-			if tv.IsType() {
-				c.registerTypeExpr(arg)
-			}
-		}
+		c.funcPos[fun.NamePos] = true
 	}
 }
 
@@ -222,6 +171,16 @@ func (c *syntaxClassifier) visitIdent(x *ast.Ident) {
 	if obj := c.typeInfo.ObjectOf(x); obj != nil {
 		if c.activeParams[obj] {
 			c.argPos[x.NamePos] = true
+		}
+		switch o := obj.(type) {
+		case *types.Builtin:
+			c.builtinFuncPos[x.NamePos] = true
+		case *types.TypeName:
+			if o.Pkg() == nil {
+				c.builtinTypePos[x.NamePos] = true
+			} else {
+				c.typeExprPos[x.NamePos] = true // user-defined type reference (composite lit, return, etc)
+			}
 		}
 	}
 }
@@ -243,13 +202,6 @@ func (c *syntaxClassifier) visitSelectorExpr(x *ast.SelectorExpr) {
 	}
 }
 
-func (c *syntaxClassifier) visitTypeSpec(x *ast.TypeSpec) {
-	if x.Name != nil {
-		c.typePos[x.Name.NamePos] = true
-	}
-	c.registerTypeExpr(x.Type)
-}
-
 func (c *syntaxClassifier) visitStructType(x *ast.StructType) {
 	if x.Fields != nil {
 		for _, field := range x.Fields.List {
@@ -258,7 +210,6 @@ func (c *syntaxClassifier) visitStructType(x *ast.StructType) {
 					c.fieldPos[name.NamePos] = true
 				}
 			}
-			c.registerTypeExpr(field.Type)
 		}
 	}
 }
@@ -278,70 +229,7 @@ func (c *syntaxClassifier) visitInterfaceType(x *ast.InterfaceType) {
 							c.argPos[name.NamePos] = true
 						}
 					}
-					c.registerTypeExpr(field.Type)
 				}
-				if funcType.Results != nil {
-					for _, field := range funcType.Results.List {
-						c.registerTypeExpr(field.Type)
-					}
-				}
-			}
-		}
-	}
-}
-
-// registerTypeExpr recursively indexes all type-reference
-// positions within a type expression into typeExprPos.
-func (c *syntaxClassifier) registerTypeExpr(expr ast.Expr) {
-	switch t := expr.(type) {
-	case *ast.Ellipsis:
-		c.registerTypeExpr(t.Elt)
-	case *ast.Ident:
-		c.typeExprPos[t.NamePos] = true
-	case *ast.SelectorExpr:
-		if t.Sel != nil {
-			c.typeExprPos[t.Sel.NamePos] = true
-		}
-	case *ast.StarExpr:
-		c.registerTypeExpr(t.X)
-	case *ast.ParenExpr:
-		c.registerTypeExpr(t.X)
-	case *ast.ArrayType:
-		c.registerTypeExpr(t.Elt)
-	case *ast.MapType:
-		c.registerTypeExpr(t.Key)
-		c.registerTypeExpr(t.Value)
-	case *ast.ChanType:
-		c.registerTypeExpr(t.Value)
-	case *ast.IndexExpr:
-		c.registerTypeExpr(t.X)
-		c.registerTypeExpr(t.Index)
-	case *ast.IndexListExpr:
-		c.registerTypeExpr(t.X)
-		for _, idx := range t.Indices {
-			c.registerTypeExpr(idx)
-		}
-	case *ast.InterfaceType:
-		if t.Methods != nil {
-			for _, field := range t.Methods.List {
-				c.registerTypeExpr(field.Type)
-			}
-		}
-	case *ast.StructType:
-		if t.Fields != nil {
-			for _, field := range t.Fields.List {
-				c.registerTypeExpr(field.Type)
-			}
-		}
-	case *ast.FuncType:
-		if t.Params != nil {
-			for _, field := range t.Params.List {
-				c.registerTypeExpr(field.Type)
-			}
-		}
-		if t.Results != nil {
-			for _, field := range t.Results.List {
-				c.registerTypeExpr(field.Type)
 			}
 		}
 	}
@@ -363,30 +251,5 @@ func (c *syntaxClassifier) registerFieldList(fieldList *ast.FieldList, trackActi
 				}
 			}
 		}
-		c.registerTypeExpr(field.Type)
 	}
-}
-
-// isTypeExpr determines if an expression resolves to a TypeName.
-func (c *syntaxClassifier) isTypeExpr(expr ast.Expr) bool {
-	for { // unwrap any parentheses
-		p, ok := expr.(*ast.ParenExpr)
-		if !ok { break }
-		expr = p.X
-	}
-
-	switch t := expr.(type) {
-	case *ast.Ident:
-		if obj := c.typeInfo.Uses[t]; obj != nil {
-			_, isType := obj.(*types.TypeName)
-			return isType
-		}
-	case *ast.SelectorExpr:
-		if obj := c.typeInfo.Uses[t.Sel]; obj != nil {
-			_, isType := obj.(*types.TypeName)
-			return isType
-		}
-	}
-
-	return false
 }

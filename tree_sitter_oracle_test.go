@@ -98,7 +98,7 @@ func TestClassifierMatchesTreeSitter(t *testing.T) {
 			for {
 				pos, tok, lit := sc.Scan()
 				if tok == token.EOF { break }
-				cls := classifier.classify(tok, pos, lit)
+				cls := classifier.classify(tok, pos)
 				if cls == "base" && tok != token.IDENT { continue }
 				if tok == token.IDENT && cls == "base" && lit == file.Name.Name { continue }
 				text   := lit
