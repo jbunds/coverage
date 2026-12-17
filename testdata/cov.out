@@ -641,10 +641,7 @@ github.com/jbunds/coverage/trie.go:108.3,109.10 2 1
 github.com/jbunds/coverage/trie.go:110.4,112.1 2 1
 github.com/jbunds/coverage/trie.go:114.3,116.24 3 1
 github.com/jbunds/coverage/trie.go:119.2,123.26 5 1
-github.com/jbunds/coverage/trie.go:129.2,129.39 1 1
-github.com/jbunds/coverage/trie.go:130.3,130.27 1 1
-github.com/jbunds/coverage/trie.go:131.4,132.1 1 1
-github.com/jbunds/coverage/trie.go:133.3,133.11 1 1
+github.com/jbunds/coverage/trie.go:129.2,133.1 1 1
 github.com/jbunds/coverage/ui.go:40.2,41.1 1 1
 github.com/jbunds/coverage/ui.go:42.2,42.76 1 1
 github.com/jbunds/coverage/ui.go:43.3,44.1 1 1
