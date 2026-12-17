@@ -8,11 +8,26 @@ const targetOrigin = location.protocol === 'file:' ? '*' : location.origin
 
 const applyTheme = (theme) => {
   document.documentElement.setAttribute('theme', theme)
-  store.set('user-theme', theme)
+  store.set('theme', theme)
   codeFrame.contentWindow.postMessage({ theme, type: 'TOGGLE_THEME' }, targetOrigin)
 }
 
-applyTheme(store.get('user-theme', 'dark'))
+const applyLineNumbers = (on) => {
+  document.documentElement.setAttribute('line-numbers', on ? '1' : '0')
+  store.set('line-numbers', on ? '1' : '0')
+  codeFrame.contentWindow.postMessage({ lineNumbers: on, type: 'TOGGLE_LINE_NUMBERS' }, targetOrigin)
+}
+
+// initial page load
+applyTheme(store.get('theme', 'dark'))
+applyLineNumbers(store.get('line-numbers', '1') === '1')
+
+// subsequent iframe navigations (child posts READY)
+window.addEventListener('message', (event) => {
+  if (event.data?.type !== 'READY') return
+  applyTheme(document.documentElement.getAttribute('theme') || 'dark')
+  applyLineNumbers(document.documentElement.getAttribute('line-numbers') !== '0')
+})
 
 document.getElementById('theme').addEventListener('click', () => {
   applyTheme(document.documentElement.getAttribute('theme') === 'dark' ? 'light' : 'dark')
@@ -51,14 +66,6 @@ document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
 document.querySelector('.dropdown-wrapper')?.addEventListener('mouseleave', () => {
   document.getElementById('modules-menu').checked = false
 })
-
-const applyLineNumbers = (on) => {
-  document.documentElement.setAttribute('line-numbers', on ? '1' : '0')
-  store.set('line-numbers', on ? '1' : '0')
-  codeFrame.contentWindow.postMessage({ lineNumbers: on, type: 'TOGGLE_LINE_NUMBERS' }, targetOrigin)
-}
-
-applyLineNumbers(store.get('line-numbers', '1') === '1')
 
 document.getElementById('lines').addEventListener('click', () => {
   applyLineNumbers(document.documentElement.getAttribute('line-numbers') !== '1')

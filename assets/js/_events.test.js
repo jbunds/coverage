@@ -25,8 +25,16 @@ describe('events.js (single-module: no dropdown menu)', () => {
     localStorage.clear()
   })
 
+  it('READY handler re-applies state on iframe navigation', async () => {
+    await import(`./events.js?n=${n++}`)
+    expect(document.documentElement.getAttribute('theme')).toBe('dark')
+    document.getElementById('theme').click()
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'READY' } }))
+    expect(document.documentElement.getAttribute('theme')).toBe('light')
+  })
+
   it('applies saved theme from localStorage', async () => {
-    localStorage.setItem('user-theme', 'light')
+    localStorage.setItem('theme', 'light')
     await import(`./events.js?n=${n++}`)
     expect(document.documentElement.getAttribute('theme')).toBe('light')
     expect(postMessageSpy).toHaveBeenCalledWith(
@@ -39,7 +47,7 @@ describe('events.js (single-module: no dropdown menu)', () => {
     expect(document.documentElement.getAttribute('theme')).toBe('dark')
     document.getElementById('theme').click()
     expect(document.documentElement.getAttribute('theme')).toBe('light')
-    expect(localStorage.getItem('user-theme')).toBe('light')
+    expect(localStorage.getItem('theme')).toBe('light')
   })
 
   it('tree-btn toggles hidden class on body', async () => {

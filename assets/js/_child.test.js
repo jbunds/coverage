@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach } from 'bun:test'
+import { describe, it, expect, vi, beforeEach } from 'bun:test'
 // TODO(jbunds): replace `?n=${n++}` cache-busting with vi.resetModules() once Bun 1.5 stable ships
 
 let n               = 0
 let messageHandlers = []
 
+const parentPostMessage    = vi.fn()
 const origAddEventListener = window.addEventListener.bind(window)
+
 window.addEventListener = (type, handler, ...rest) => {
   if (type === 'message') messageHandlers.push(handler)
   origAddEventListener(type, handler, ...rest)
@@ -21,11 +23,17 @@ describe('child.js', () => {
     const parentDoc = document.implementation.createHTMLDocument()
     parentDoc.documentElement.setAttribute('theme', 'dark')
     parentDoc.documentElement.setAttribute('line-numbers', '0')
-    Object.defineProperty(window, 'parent', { value: { document: parentDoc } })
+    Object.defineProperty(window, 'parent', {
+      value: {
+        document:    parentDoc,
+        postMessage: parentPostMessage,
+      }
+    })
   })
 
   it('syncs theme from parent on load', async () => {
     await import(`./child.js?n=${n++}`)
+    expect(parentPostMessage).toHaveBeenCalledWith({ type: 'READY' }, '*')
     expect(document.documentElement.getAttribute('theme')).toBe('dark')
   })
 
