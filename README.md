@@ -140,7 +140,7 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
 
 #### But _Why?_
 
-The motivation behind the `coverage` module is to provide a richer UI than that produced by `go tool cover -html`, with minimal JavaScript ([72 lines](https://github.com/jbunds/coverage/tree/main/assets/js) in total, most of which is either trivial button event-listener boilerplate used to toggle CSS selectors, or theme and line numbers user preference persistence).
+The motivation behind the `coverage` module is to provide a richer UI than that produced by `go tool cover -html`, with minimal JavaScript ([70 lines](https://github.com/jbunds/coverage/tree/main/assets/js) in total, most of which is either trivial button event-listener boilerplate used to toggle CSS selectors, or theme and line numbers user preference persistence).
 
 [`r`'s opinion](https://go.dev/issue/25368#issuecomment-393720254)
 
