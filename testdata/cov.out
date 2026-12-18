@@ -113,7 +113,7 @@ github.com/jbunds/coverage/main.go:242.3,243.17 2 1
 github.com/jbunds/coverage/main.go:244.4,245.1 1 0
 github.com/jbunds/coverage/main.go:246.3,246.20 1 1
 github.com/jbunds/coverage/main.go:249.2,249.16 1 1
-github.com/jbunds/coverage/main.go:256.2,257.54 2 1
+github.com/jbunds/coverage/main.go:256.2,257.51 2 1
 github.com/jbunds/coverage/main.go:258.3,259.17 2 1
 github.com/jbunds/coverage/main.go:259.19,259.31 1 1
 github.com/jbunds/coverage/main.go:260.3,261.27 2 1

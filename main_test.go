@@ -91,7 +91,7 @@ func TestRegisterModPaths(t *testing.T) {
 			rg := &reportGenerator{
 				fsys: &mockFS{FS: tt.fsys},
 			}
-			err := rg.registerModPaths(&flagVals{goModFiles: tt.goModFiles})
+			err := rg.registerModPaths(tt.goModFiles)
 			if got, want := errStr(err), errStr(tt.wantErr); got != want {
 				t.Errorf("registerModPaths(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}

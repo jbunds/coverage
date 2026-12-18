@@ -149,7 +149,7 @@ func run() int {
 	fmt.Fprintf(os.Stderr, "processing %d source files...", len(rg.profiles))
 	if !isTerm(os.Stdin) { fmt.Fprintln(os.Stderr) }
 
-	if err := rg.registerModPaths(fv);                                      err != nil { return fatal(4, "cannot determine module path: %v",     err) }
+	if err := rg.registerModPaths(fv.goModFiles);                           err != nil { return fatal(4, "cannot determine module path: %v",     err) }
 	if err := rg.resolveRepoURLs(&realRunner{});                            err != nil { return fatal(5, "cannot resolve repository URL: %v",    err) }
 	if err := rg.primeCaches(ctx, fv.tags, stdPkgLoader{}, progressWriter); err != nil { return fatal(6, "cannot index assets: %v",              err) }
 	if err := rg.writeCovHTMLFiles(ctx, progressWriter);                    err != nil { return fatal(7, "cannot write HTML coverage files: %v", err) }
@@ -252,12 +252,12 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 // registerModPaths resolves each specified go.work or go.mod file (expanding
 // go.work files into their constituent go.mod paths), sets goModFiles to the
 // resolved list, and appends each module path to modPaths.
-func (rg *reportGenerator) registerModPaths(fv *flagVals) error {
-	var goModFiles []string
-	for _, file := range splitGoModFiles(fv.goModFiles) {
+func (rg *reportGenerator) registerModPaths(goModFiles string) error {
+	var resolvedGoModFiles []string
+	for _, file := range splitGoModFiles(goModFiles) {
 		paths, err := rg.goModPaths(file)
 		if err != nil { return err }
-		goModFiles = append(goModFiles, paths...)
+		resolvedGoModFiles = append(resolvedGoModFiles, paths...)
 		for _, p := range paths {
 			if err := rg.registerModPath(p); err != nil {
 				return err
@@ -265,7 +265,7 @@ func (rg *reportGenerator) registerModPaths(fv *flagVals) error {
 		}
 	}
 
-	rg.goModFiles = goModFiles
+	rg.goModFiles = resolvedGoModFiles
 	return nil
 }
 
