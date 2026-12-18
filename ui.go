@@ -192,7 +192,7 @@ func writeRow(ew *errorWriter, path string, percent float64, maxPathLen int) {
 }
 
 // maybeOpenBrowser opens the generated index.html file in the
-// default browser when stdout is a TTY and -n is not set.
+// default browser when stdin is a TTY and -n is not set.
 func (rg *reportGenerator) maybeOpenBrowser(fv *flagVals, runner runner) error {
 	if fv.noBrowser      ||
 	   !rg.write         ||
