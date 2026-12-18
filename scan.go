@@ -295,14 +295,18 @@ func coverClass(blocks []*profileBlock, start, end int) string {
 // finalizeLines splits the rendered buffer into per-line entries
 // and attaches function-span metadata.
 func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) []annotatedLine {
-	annotated := strings.Split(strings.TrimRight(raw, "\n"), "\n")
+	annotated := strings.Split(strings.TrimSuffix(raw, "\n"), "\n")
 	lines     := make([]annotatedLine, len(annotated))
 
 	for i, text := range annotated {
-		lines[i].text      = text
-		lines[i].funcIdx   = funcIndexForOffset(funcSpans, lineOffsets[i])
-		lines[i].isFuncEnd = lines[i].funcIdx   >= 0 &&
-		                     lineOffsets[i + 1] >= funcSpans[lines[i].funcIdx].endOffset
+		lines[i].text    = text
+		lines[i].funcIdx = funcIndexForOffset(funcSpans, lineOffsets[i])
+		nextOffset      := len(raw)
+		if i + 1 < len(lineOffsets) {
+			nextOffset = lineOffsets[i + 1]
+		}
+		lines[i].isFuncEnd = lines[i].funcIdx >= 0 &&
+		                     nextOffset       >= funcSpans[lines[i].funcIdx].endOffset
 	}
 	return lines
 }
