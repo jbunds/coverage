@@ -43,11 +43,11 @@ func TestIntegrationTest(t *testing.T) {
 
 			goldenFile := tt.name + ".html"
 
-			wantPath   := filepath.Join("testdata",                        goldenFile)
-			gotPath    := filepath.Join(rg.outRoot.Name(), rg.modPaths[0], goldenFile)
+			wantPath   := filepath.Join("testdata",     goldenFile)
+			gotPath    := filepath.Join(rg.modPaths[0], goldenFile)
 
-			want, err  := os.ReadFile(wantPath); if err != nil { t.Fatal(err) } // #nosec G304
-			got,  err  := os.ReadFile( gotPath); if err != nil { t.Fatal(err) } // #nosec G304
+			want, err  :=         os.ReadFile(wantPath); if err != nil { t.Fatal(err) } // #nosec G304
+			got,  err  := rg.outRoot.ReadFile( gotPath); if err != nil { t.Fatal(err) }
 
 			wantLines  := strings.Split(strings.TrimSuffix(string(want), "\n"), "\n")
 			gotLines   := strings.Split(strings.TrimSuffix(string( got), "\n"), "\n")

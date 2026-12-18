@@ -73,7 +73,7 @@ func TestClassifierMatchesTreeSitter(t *testing.T) {
 	pkg := pkgs[0]
 	if len(pkg.Errors) > 0 { t.Fatalf("load errors: %v", pkg.Errors) }
 
-	entry  := grammars.DetectLanguageByName("go")
+	entry := grammars.DetectLanguageByName("go")
 
 	for _, file := range pkg.Syntax {
 		name := pkg.Fset.File(file.Pos()).Name()

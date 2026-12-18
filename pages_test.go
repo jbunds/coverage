@@ -83,7 +83,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 			}},
 		}},
 		wantFiles: map[string]string{
-			"some/path/foo/bar/baz.go.html": strings.Join([]string{
+			"foo/bar/baz.go.html": strings.Join([]string{
 				`<!DOCTYPE html>`,
 				`<html lang="en">`,
 				`<head>`,
@@ -145,13 +145,13 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 		fsys:          fstest.MapFS{"foo.go": &fstest.MapFile{Data: []byte("package foo")}},
 		profiles:      []*cover.Profile{{FileName: "foo.go"}},
 		mkdirAllFails: true,
-		wantErr:       errors.New(`cannot create directory "some/path": MkdirAll failed`),
+		wantErr:       errors.New(`cannot create directory ".": MkdirAll failed`),
 	}, {
 		name:           "WriteFile fails",
 		fsys:           fstest.MapFS{"foo.go": &fstest.MapFile{Data: []byte("package foo")}},
 		profiles:       []*cover.Profile{{FileName: "foo.go"}},
 		writeFileFails: true,
-		wantErr:        errors.New(`cannot write HTML file for "some/path/foo.go.html": WriteFile failed`),
+		wantErr:        errors.New(`cannot write HTML file for "foo.go.html": WriteFile failed`),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -179,7 +179,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 			rg := &reportGenerator{
 				write:       true,
 				fsys:        mfs,
-				outRoot:     &mockRoot{name: "some/path"},
+				outRoot:     mfs,
 				covState:    &coverageState{},
 				profiles:    tt.profiles,
 				globalFset:  fset,
@@ -233,7 +233,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		repoURLs:  []string{"https://github.com/foo/bar"},
 		treeHTML:  "foo",
 		wantFiles: map[string]string{
-			"some/path/index.html": strings.Join([]string{
+			"index.html": strings.Join([]string{
 				"title:      Go test coverage // github.com/foo/bar",
 				`headerHTML: <code><a target="_blank" href="https://github.com/foo/bar">github.com/foo/bar</a></code>`,
 				`treeHTML:   foo`}, "\n",
@@ -251,7 +251,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		modPaths:  []string{"github.com/foo/bar", "github.com/baz/boo"},
 		treeHTML:  "tree HTML",
 		wantFiles: map[string]string{
-			"some/path/index.html": strings.Join([]string{
+			"index.html": strings.Join([]string{
 				`<title>Go test coverage</title>`,
 				`<div class="centered">`,
 				`  <div class="dropdown-wrapper">`,
@@ -281,7 +281,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		repoURLs:  []string{`https://github.com/foo/bar?a=1&b="2"`},
 		treeHTML:  "<ul></ul>",
 		wantFiles: map[string]string{
-			"some/path/index.html": strings.Join([]string{
+			"index.html": strings.Join([]string{
 				`<title>Go test coverage // github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</title>`,
 				`<code><a target="_blank" href="https://github.com/foo/bar?a=1&amp;b=&#34;2&#34;">github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</a></code>`,
 				`<ul></ul>`}, "\n",
@@ -299,7 +299,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		modPaths:  []string{`github.com/foo/<bar>`, `github.com/baz/"boo"&qux`},
 		treeHTML:  "<ul></ul>",
 		wantFiles: map[string]string{
-			"some/path/index.html": strings.Join([]string{
+			"index.html": strings.Join([]string{
 				`<title>Go test coverage</title>`,
 				`  <div class="dropdown-wrapper">`,
 				`    <input type="checkbox" id="modules-menu"/>`,
@@ -323,7 +323,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		repoURLs:      []string{"bar"},
 		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{}},
 		createFails:   true,
-		wantErr:       fmt.Errorf("cannot create %q: Create failed", "some/path/index.html"),
+		wantErr:       fmt.Errorf("cannot create %q: Create failed", "index.html"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -335,7 +335,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 			}
 			rg := &reportGenerator{
 				fsys:          mfs,
-				outRoot:       &mockRoot{name: "some/path"},
+				outRoot:       mfs,
 				modPaths:      tt.modPaths,
 				repoURLs:      tt.repoURLs,
 				embeddedFiles: tt.embeddedFiles,
@@ -370,12 +370,12 @@ func TestWriteTemplateFile(t *testing.T) {
 		fileName:      "foo",
 		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{Data: []byte("someVar: {{ .SomeVar }}") }},
 		tmplData:      struct{ SomeVar string }{SomeVar: "some var value"},
-		wantFiles:     map[string]string{"some/path/foo": "someVar: some var value"},
+		wantFiles:     map[string]string{"foo": "someVar: some var value"},
 	}, {
 		name:          "template.Execute fails",
 		fileName:      "bar",
 		embeddedFiles: fstest.MapFS{"bar": &fstest.MapFile{Data: []byte("NoSuchField: {{ .NoSuchField }}") }},
-		wantFiles:     map[string]string{"some/path/bar": "NoSuchField: "},
+		wantFiles:     map[string]string{"bar": "NoSuchField: "},
 		wantErr:       errors.New(
 			`cannot render template: `            +
 			`template: bar:1:16: `                +
@@ -388,7 +388,7 @@ func TestWriteTemplateFile(t *testing.T) {
 			mfs := &mockFS{files: make(map[string][]byte)}
 			rg  := &reportGenerator{
 				fsys:          mfs,
-				outRoot:       &mockRoot{name: "some/path"},
+				outRoot:       mfs,
 				embeddedFiles: tt.embeddedFiles,
 			}
 			err := rg.writeTemplateFile(tt.fileName, tt.tmplData)

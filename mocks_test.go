@@ -27,24 +27,13 @@ func (w *sliceWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-type mockRoot struct {
-	rootHandle
-	name      string
-	closeFunc func() error // nil -> success; non-nil -> delegate
-}
-
-func (m *mockRoot) Close() error {
-	if m.closeFunc != nil { return m.closeFunc() }
-	return nil
-}
-
-func (m *mockRoot) Name() string {
-	return m.name
-}
-
+// mockFS is a test double that satisfies both fsHandle and rootHandle,
+// delegating Open, ReadDir, ReadFile, and Stat to the embedded fs.FS
+// (typically a fstest.MapFS fixture), and recording Create / WriteFile output
+// in the files map for post-hoc assertion. Each failure-mode bool
+// simulates a specific error condition for the corresponding method.
 type mockFS struct {
 	fs.FS
-	root           *mockRoot
 	openRootFails  bool
 	createFails    bool
 	readDirFails   bool
@@ -54,6 +43,9 @@ type mockFS struct {
 	badWriter      bool
 	files          map[string][]byte
 }
+
+func (m *mockFS) Close() error { return nil }
+func (m *mockFS) Name() string { return ""  }
 
 func (m *mockFS) Create(name string) (io.WriteCloser, error) {
 	if m.createFails { return nil, errors.New("Create failed") }
@@ -72,28 +64,18 @@ func (m *mockFS) Create(name string) (io.WriteCloser, error) {
 	}, nil
 }
 
-func (m *mockFS) OpenRoot(name string) (rootHandle, error) {
-	if m.openRootFails { return nil, errors.New("OpenRoot failed") }
-	m.root = &mockRoot{name: name}
-	return m.root, nil
-}
-
 func (m *mockFS) Open(name string) (fs.File, error) {
 	return m.FS.Open(name)
 }
 
-func (m *mockFS) OpenWithContext(name string) (fs.File, error) {
-	return m.Open(name)
+func (m *mockFS) OpenRoot(_ string) (rootHandle, error) {
+	if m.openRootFails { return nil, errors.New("OpenRoot failed") }
+	return m, nil
 }
 
 func (m *mockFS) ReadDir(name string) ([]fs.DirEntry, error) {
 	if m.readDirFails { return nil, errors.New("ReadDir failed") }
 	return fs.ReadDir(m.FS, name)
-}
-
-func (m *mockFS) MkdirAll(_ string, _ fs.FileMode) error {
-	if m.mkdirAllFails { return errors.New("MkdirAll failed") }
-	return nil
 }
 
 func (m *mockFS) ReadFile(name string) ([]byte, error) {
@@ -103,6 +85,11 @@ func (m *mockFS) ReadFile(name string) ([]byte, error) {
 func (m *mockFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
 	if m.writeFileFails { return errors.New("WriteFile failed") }
 	m.files[name] = data
+	return nil
+}
+
+func (m *mockFS) MkdirAll(_ string, _ fs.FileMode) error {
+	if m.mkdirAllFails { return errors.New("MkdirAll failed") }
 	return nil
 }
 

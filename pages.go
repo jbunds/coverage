@@ -106,9 +106,9 @@ func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]s
 	units = make([]workUnit, 0, len(rg.profiles))
 	dirs  = make(map[string]struct{})
 	for _, profile := range rg.profiles {
-		outPath := filepath.Join(rg.outRoot.Name(), profile.FileName + ".html")
-		units    = append(units, workUnit{profile: profile, outPath: outPath})
-		dirs[filepath.Dir(outPath)] = struct{}{}
+		relPath := profile.FileName + ".html"
+		units    = append(units, workUnit{profile: profile, outPath: relPath})
+		dirs[filepath.Dir(relPath)] = struct{}{}
 	}
 	return
 }
@@ -128,7 +128,7 @@ func (rg *reportGenerator) createDirs(ctx context.Context, dirs map[string]struc
 			break
 		}
 		group.Go(func() error {
-			if err := rg.fsys.MkdirAll(dir, 0o700); err != nil {
+			if err := rg.outRoot.MkdirAll(dir, 0o700); err != nil {
 				return fmt.Errorf("cannot create directory %q: %w", dir, err)
 			}
 			prog.Report(1, "created " + dir)
@@ -189,7 +189,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	writePostamble(ew, relPath + childJS)
 
 	if rg.write {
-		if err := rg.fsys.WriteFile(unit.outPath, buf.Bytes(), 0o600); err != nil {
+		if err := rg.outRoot.WriteFile(unit.outPath, buf.Bytes(), 0o600); err != nil {
 			return fmt.Errorf("cannot write HTML file for %q: %w", unit.outPath, err)
 		}
 	}
@@ -336,10 +336,10 @@ func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 
 // writeTemplateFile writes the specified template file.
 func (rg *reportGenerator) writeTemplateFile(file string, data any) error {
-	outFile := filepath.Join(rg.outRoot.Name(), path.Base(file))
+	outFile := path.Base(file)
 	t, err  := template.ParseFS(rg.embeddedFiles, file)
 	if                            err != nil { return fmt.Errorf("cannot parse %q: %w",     file, err) }
-	f, err := rg.fsys.Create(outFile)
+	f, err := rg.outRoot.Create(outFile)
 	if                            err != nil { return fmt.Errorf("cannot create %q: %w", outFile, err) }
 	if err := t.Execute(f, data); err != nil { return fmt.Errorf("cannot render template: %w",    err) }
 

@@ -28,15 +28,15 @@ func TestWriteStaticFiles(t *testing.T) {
 		},
 		staticFiles:   []string{"foo", "baz"},
 		wantFiles:     map[string]string{
-			"some/path/foo": "bar",
-			"some/path/baz": "boo",
+			"foo": "bar",
+			"baz": "boo",
 		},
 	}, {
 		name:          "Create fails",
 		embeddedFiles: fstest.MapFS{},
 		staticFiles:   []string{"foo"},
 		createFails:   true,
-		wantErr:       errors.New(`cannot create "some/path/foo": Create failed`),
+		wantErr:       errors.New(`cannot create "foo": Create failed`),
 	}, {
 		name:          "ReadFile fails",
 		embeddedFiles: fstest.MapFS{},
@@ -47,13 +47,13 @@ func TestWriteStaticFiles(t *testing.T) {
 		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{}},
 		staticFiles:   []string{"foo"},
 		closeFails:    true,
-		wantErr:       errors.New(`cannot close file "some/path/foo": Close failed`),
+		wantErr:       errors.New(`cannot close file "foo": Close failed`),
 	}, {
 		name:          "fmt.Fprint fails",
 		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{Data: []byte("bar")}},
 		staticFiles:   []string{"foo"},
 		badWriter:     true,
-		wantErr:       errors.New(`cannot write file "some/path/foo": i refuse to write`),
+		wantErr:       errors.New(`cannot write file "foo": i refuse to write`),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -66,7 +66,7 @@ func TestWriteStaticFiles(t *testing.T) {
 			}
 			rg := &reportGenerator{
 				fsys:          mfs,
-				outRoot:       &mockRoot{name: "some/path"},
+				outRoot:       mfs,
 				embeddedFiles: tt.embeddedFiles,
 				staticFiles:   tt.staticFiles,
 			}

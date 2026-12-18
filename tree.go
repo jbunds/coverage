@@ -20,7 +20,6 @@ import (
 
 // treeBuilder renders the source tree HTML fragment.
 type treeBuilder struct {
-	fsys     writeFS        // directory listing (thin wrapper around os.ReadDir)
 	modPaths []string       // module paths; https://go.dev/ref/mod#glos-module-path
 	outRoot  rootHandle     // output root for the generated HTML files, per -outdir
 	covState *coverageState // accumulated coverage data
@@ -66,8 +65,7 @@ func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) 
 	rootNode := &trieNode{children: make(map[string]*trieNode)}
 
 	for _, modPath := range tb.modPaths {
-		scanRoot     := filepath.Join(tb.outRoot.Name(), modPath)
-		entries, err := tb.fsys.ReadDir(scanRoot)
+		entries, err := tb.outRoot.ReadDir(modPath)
 		if err != nil { return "", err }
 
 		results, err := tb.scanEntries(ctx, prog, modPath, entries)
@@ -152,10 +150,7 @@ func (tb *treeBuilder) processEntry(ctx context.Context, st *scanState) (*entryR
 func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, srcBasename string) (*entryResult, error) {
 	if err := ctx.Err(); err != nil { return nil, err }
 
-	itemID   := "tree-item-" + strconv.FormatUint(tb.counter.Add(1), 10)
-	fullPath := filepath.Join(tb.outRoot.Name(), st.parentPath, st.entry.Name())
-
-	subDirEntries, err := tb.fsys.ReadDir(fullPath)
+	subDirEntries, err := tb.outRoot.ReadDir(filepath.Join(st.parentPath, st.entry.Name()))
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +205,8 @@ func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, s
 		total:       dirStatements.Load(),
 	}
 
-	hb := &htmlBuilder{indent: st.indent, itemID: itemID, subDir: srcBasename}
+	itemID := "tree-item-" + strconv.FormatUint(tb.counter.Add(1), 10)
+	hb     := &htmlBuilder{indent: st.indent, itemID: itemID, subDir: srcBasename}
 	hb.renderSubDirHTML(res)
 
 	return res, nil

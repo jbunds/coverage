@@ -27,9 +27,9 @@ func TestBuildTree(t *testing.T) {
 	}{{
 		name: "succeeds",
 		fsys: fstest.MapFS{
-			"some/path/github.com/user/project/a.go.html":            &fstest.MapFile{},
-			"some/path/github.com/user/project/dir/b.go.html":        &fstest.MapFile{},
-			"some/path/github.com/user/project/dir/subdir/c.go.html": &fstest.MapFile{},
+			"github.com/user/project/a.go.html":            &fstest.MapFile{},
+			"github.com/user/project/dir/b.go.html":        &fstest.MapFile{},
+			"github.com/user/project/dir/subdir/c.go.html": &fstest.MapFile{},
 		},
 		cov: map[string]coverage{
 			"github.com/user/project/a.go":            {covered: 10, total: 10},
@@ -59,17 +59,17 @@ func TestBuildTree(t *testing.T) {
 			`            <ul>`,
 			`              <li><div class="tree-node"><span class="src"><a href="github.com/user/project/a.go.html">a.go</a></span> <span class="cov">100.0%</span></div></li>`, // covered: 10; total: 10; 10 / 10 == 100.0%
 			`              <li>`,
-			`                <input type="checkbox" id="tree-item-1"/>`,
+			`                <input type="checkbox" id="tree-item-2"/>`,
 			`                <div class="tree-node">`,
-			`                  <label for="tree-item-1"><span class="icon"></span>dir</label>`,
+			`                  <label for="tree-item-2"><span class="icon"></span>dir</label>`,
 			`                  <span class="cov">25.0%</span>`, // covered: 5 + 0 == 5; total: 10 + 10 == 20; 5 / 20 == 25.0%
 			`                </div>`,
 			`                <ul>`,
 			`                  <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir/b.go.html">b.go</a></span> <span class="cov">50.0%</span></div></li>`, // covered: 5; total: 10; 5 / 10 == 50.0%
 			`                  <li>`,
-			`                    <input type="checkbox" id="tree-item-2"/>`,
+			`                    <input type="checkbox" id="tree-item-1"/>`,
 			`                    <div class="tree-node">`,
-			`                      <label for="tree-item-2"><span class="icon"></span>subdir</label>`,
+			`                      <label for="tree-item-1"><span class="icon"></span>subdir</label>`,
 			`                      <span class="cov">0.0%</span>`, // covered: 0; total: 10; 0 / 10 == 0.0%
 			`                    </div>`,
 			`                    <ul>`,
@@ -88,7 +88,7 @@ func TestBuildTree(t *testing.T) {
 	}, {
 		name: "escapes HTML in module, directory, and file names",
 		fsys: fstest.MapFS{
-			`some/path/github.com/user/<proj>&"1"/<dir>/a&"b".go.html`: &fstest.MapFile{},
+			`github.com/user/<proj>&"1"/<dir>/a&"b".go.html`: &fstest.MapFile{},
 		},
 		modPaths: []string{`github.com/user/<proj>&"1"`},
 		cov: map[string]coverage{
@@ -150,9 +150,8 @@ func TestBuildTree(t *testing.T) {
 				modPaths = []string{"github.com/user/project"}
 			}
 			tb := &treeBuilder{
-				fsys:     mfs,
+				outRoot:  mfs,
 				modPaths: modPaths,
-				outRoot:  &mockRoot{name: "some/path"},
 				covState: &coverageState{cov: tt.cov},
 			}
 			got, err := tb.buildTree(t.Context(), io.Discard)
@@ -186,7 +185,7 @@ func TestProcessEntry(t *testing.T) {
 		src:             "github.com/user/project/foo/bar/baz.go",
 		initialDir:      "github.com/user/project",
 		initialDirEntry: &mockFileInfo{mode: fs.ModeDir, name: "foo"},
-		fsys:            fstest.MapFS{"some/path/github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{}},
+		fsys:            fstest.MapFS{"github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{}},
 		cov:             map[string]coverage{"github.com/user/project/foo/bar/baz.go": {covered: 17, total: 53}},
 		want:            &entryResult{
 			covered:     17,
@@ -195,16 +194,16 @@ func TestProcessEntry(t *testing.T) {
 			srcBasename: "foo",
 			html:         strings.Join([]string{
 				`<li>`,
-				`  <input type="checkbox" id="tree-item-1"/>`,
+				`  <input type="checkbox" id="tree-item-2"/>`,
 				`  <div class="tree-node">`,
-				`    <label for="tree-item-1"><span class="icon"></span>foo</label>`,
+				`    <label for="tree-item-2"><span class="icon"></span>foo</label>`,
 				`    <span class="cov">32.1%</span>`,
 				`  </div>`,
 				`  <ul>`,
 				`    <li>`,
-				`      <input type="checkbox" id="tree-item-2"/>`,
+				`      <input type="checkbox" id="tree-item-1"/>`,
 				`      <div class="tree-node">`,
-				`        <label for="tree-item-2"><span class="icon"></span>bar</label>`,
+				`        <label for="tree-item-1"><span class="icon"></span>bar</label>`,
 				`        <span class="cov">32.1%</span>`,
 				`      </div>`,
 				`      <ul>`,
@@ -217,15 +216,15 @@ func TestProcessEntry(t *testing.T) {
 		},
 	}, {
 		name:            "entry is neither DirEntry nor *.go.html file",
-		initialDir:      "some/path/file",
+		initialDir:      "file",
 		initialDirEntry: &mockFileInfo{},
-		fsys:            fstest.MapFS{"some/path/file": &fstest.MapFile{}},
+		fsys:            fstest.MapFS{"file": &fstest.MapFile{}},
 		want:            &entryResult{},
 	}, {
 		name:            "entry is DirEntry but ReadDir fails",
-		initialDir:      "some/path/dir",
+		initialDir:      "dir",
 		initialDirEntry: &mockFileInfo{mode: fs.ModeDir},
-		fsys:            fstest.MapFS{"some/path/dir": &fstest.MapFile{Mode: fs.ModeDir}},
+		fsys:            fstest.MapFS{"dir": &fstest.MapFile{Mode: fs.ModeDir}},
 		readDirFails:    true,
 		wantErr:         errors.New("ReadDir failed"),
 	}}
@@ -237,8 +236,7 @@ func TestProcessEntry(t *testing.T) {
 				readDirFails: tt.readDirFails,
 			}
 			tb := &treeBuilder{
-				fsys:     mfs,
-				outRoot:  &mockRoot{name: "some/path"},
+				outRoot:  mfs,
 				covState: &coverageState{cov: tt.cov},
 			}
 			prog := progress.New(t.Context(), 0, io.Discard); t.Cleanup(func() { prog.Close() })
