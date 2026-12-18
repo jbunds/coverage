@@ -8,12 +8,12 @@ repos:
       - id: check-yaml # https://github.com/pre-commit/pre-commit-hooks#check-yaml
   - repo: local
     hooks:
-      - id:       jactionlint
-        name:     jactionlint
-        entry:    jactionlint
+      - id:       arbitre
+        name:     arbitre
+        entry:    arbitre
         language: system
         types:    [yaml]
-        exclude:  ^\.(?:pre-commit-config|golangci|github/jactionlint)\.ya?ml$
+        exclude:  ^\.(?:pre-commit-config|golangci|github/arbitre)\.ya?ml$
   - repo: local
     hooks:
       - id:             biome-ci
