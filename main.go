@@ -386,7 +386,15 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader,
 	const tickInterval = 60 * time.Millisecond
 	elapsed := time.Now()
 
-	for _, goModFile := range rg.goModFiles {
+	for i, goModFile := range rg.goModFiles {
+		modPath := rg.modPaths[i]
+		var modPkgPaths []string
+		for _, p := range pkgPaths {
+			if p == modPath || strings.HasPrefix(p, modPath + "/") {
+				modPkgPaths = append(modPkgPaths, p)
+			}
+		}
+		if len(modPkgPaths) == 0 { continue }
 		cfg := &packages.Config{
 			Fset:  rg.globalFset,
 			Dir:   filepath.Dir(goModFile),
@@ -404,7 +412,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader,
 			// and type-checks each shared dependency once, reusing the
 			// resulting *types.Package instance across all importers;
 			// this step cannot be trivially optimized
-			pkgs, err := pkgLoader(cfg, pkgPaths...)
+			pkgs, err := pkgLoader(cfg, modPkgPaths...)
 			loadCh <- loadResult{pkgs, err}
 		}()
 

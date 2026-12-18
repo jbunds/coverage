@@ -215,6 +215,7 @@ func TestPrimeCaches(t *testing.T) {
 		name        string
 		profilePath string
 		goModFiles  []string
+		modPaths    []string
 		pkgLoader   pkgLoader
 		fsys        fs.FS
 		want        map[string]string
@@ -223,6 +224,7 @@ func TestPrimeCaches(t *testing.T) {
 		name:        "succeeds",
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod"},
+		modPaths:    []string{"github.com/foo/bar"},
 		pkgLoader:   mockPkgLoader(map[string]loadResult{
 			".": {pkgs: []*packages.Package{
 				{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
@@ -249,6 +251,7 @@ func TestPrimeCaches(t *testing.T) {
 		name:        "multi-module accumulation",
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod", "other/go.mod"},
+		modPaths:    []string{"github.com/foo/bar", "github.com/foo/baz"},
 		pkgLoader:   mockPkgLoader(map[string]loadResult{
 			".":     {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
 			"other": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}}}},
@@ -279,6 +282,7 @@ func TestPrimeCaches(t *testing.T) {
 		name:        "packages.Load fails",
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod"},
+		modPaths:    []string{"this/will/fail"},
 		pkgLoader:   mockPkgLoader(map[string]loadResult{
 			".": {err: errors.New("packages.Load failed")},
 		}),
@@ -286,7 +290,7 @@ func TestPrimeCaches(t *testing.T) {
 			"cov.out": &fstest.MapFile{
 				Data: []byte(strings.Join([]string{
 					"mode: set",
-					"this/will/fail:0",
+					"this/will/fail/foo.go:0",
 				}, "\n")),
 			},
 		},
@@ -299,6 +303,7 @@ func TestPrimeCaches(t *testing.T) {
 				fsys:        &mockFS{FS: tt.fsys},
 				profilePath: tt.profilePath,
 				goModFiles:  tt.goModFiles,
+				modPaths:    tt.modPaths,
 				pkgDirCache: make(map[string]string),
 				globalTypes: make(map[string]*types.Info),
 				globalASTs:  make(map[string]*ast.File),
