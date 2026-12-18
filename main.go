@@ -149,10 +149,10 @@ func run() int {
 	fmt.Fprintf(os.Stderr, "processing %d source files...", len(rg.profiles))
 	if !isTerm(os.Stdin) { fmt.Fprintln(os.Stderr) }
 
-	if err := rg.registerModPaths(fv);                            err != nil { return fatal(4, "cannot determine module path: %v",     err) }
-	if err := rg.resolveRepoURLs(&realRunner{});                  err != nil { return fatal(5, "cannot resolve repository URL: %v",    err) }
-	if err := rg.primeCaches(ctx, packages.Load, progressWriter); err != nil { return fatal(6, "cannot index assets: %v",              err) }
-	if err := rg.writeCovHTMLFiles(ctx, progressWriter);          err != nil { return fatal(7, "cannot write HTML coverage files: %v", err) }
+	if err := rg.registerModPaths(fv);                                      err != nil { return fatal(4, "cannot determine module path: %v",     err) }
+	if err := rg.resolveRepoURLs(&realRunner{});                            err != nil { return fatal(5, "cannot resolve repository URL: %v",    err) }
+	if err := rg.primeCaches(ctx, fv.tags, stdPkgLoader{}, progressWriter); err != nil { return fatal(6, "cannot index assets: %v",              err) }
+	if err := rg.writeCovHTMLFiles(ctx, progressWriter);                    err != nil { return fatal(7, "cannot write HTML coverage files: %v", err) }
 
 	tb := &treeBuilder{
 		modPaths: rg.modPaths,
@@ -365,7 +365,7 @@ func (rg *reportGenerator) resolveRepoURLs(runner runner) error {
 }
 
 // primeCaches populates package directory, AST, and type info maps for all source packages.
-func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader, progressWriter io.Writer) error {
+func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoader pkgLoader, progressWriter io.Writer) error {
 	if err := ctx.Err(); err != nil { return err }
 
 	pkgPaths, err := rg.pkgPaths()
@@ -395,14 +395,19 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader,
 			}
 		}
 		if len(modPkgPaths) == 0 { continue }
+		var buildFlags []string
+		if tags != "" {
+			buildFlags = []string{"-tags", tags}
+		}
 		cfg := &packages.Config{
-			Fset:  rg.globalFset,
-			Dir:   filepath.Dir(goModFile),
-			Mode:  packages.NeedName     | // Name, PkgPath
-			       packages.NeedFiles    | // GoFiles, OtherFiles
-			       packages.NeedSyntax   | // Fset, Syntax
-			       packages.NeedTypesInfo, // Fset, TypesInfo (requires NeedSyntax also be set)
-			Tests: false,
+			Fset:       rg.globalFset,
+			Dir:        filepath.Dir(goModFile),
+			BuildFlags: buildFlags,
+			Mode:       packages.NeedName     | // Name, PkgPath
+			            packages.NeedFiles    | // GoFiles, OtherFiles
+			            packages.NeedSyntax   | // Fset, Syntax
+			            packages.NeedTypesInfo, // Fset, TypesInfo (requires NeedSyntax also be set)
+			Tests:      false,
 		}
 
 		loadCh := make(chan loadResult, 1)
@@ -412,7 +417,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, pkgLoader pkgLoader,
 			// and type-checks each shared dependency once, reusing the
 			// resulting *types.Package instance across all importers;
 			// this step cannot be trivially optimized
-			pkgs, err := pkgLoader(cfg, modPkgPaths...)
+			pkgs, err := pkgLoader.Load(cfg, modPkgPaths...)
 			loadCh <- loadResult{pkgs, err}
 		}()
 

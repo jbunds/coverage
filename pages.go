@@ -179,10 +179,12 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	rg.writePreamble(ew, relPath, unit.profile.FileName)
 
 	fileAST := rg.globalASTs[srcFile]
-	file    := rg.globalFset.File(fileAST.Pos())
+	if fileAST == nil {
+		return fmt.Errorf("source file %q not in AST cache; ensure -tags matches the flags used to generate the coverage profile and that the profile was generated on %s (%s)", srcFile, runtime.GOOS, runtime.GOARCH)
+	}
 
 	if err := renderCovHTML(ctx, ew, annotateSource(
-		fileAST, file, src, rg.globalTypes[srcFile], unit.profile)); err != nil {
+		fileAST, rg.globalFset.File(fileAST.Pos()), src, rg.globalTypes[srcFile], unit.profile)); err != nil {
 		return fmt.Errorf("cannot annotate source file %q: %v", srcFile, err)
 	}
 

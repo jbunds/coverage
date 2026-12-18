@@ -213,6 +213,7 @@ func TestPrimeCaches(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name        string
+		tags        string
 		profilePath string
 		goModFiles  []string
 		modPaths    []string
@@ -225,12 +226,14 @@ func TestPrimeCaches(t *testing.T) {
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod"},
 		modPaths:    []string{"github.com/foo/bar"},
-		pkgLoader:   mockPkgLoader(map[string]loadResult{
-			".": {pkgs: []*packages.Package{
-				{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
-				{PkgPath: "github.com/foo/bar/boo", GoFiles: []string{"github.com/foo/bar/boo/bug.go"}},
-			}},
-		}),
+		pkgLoader:   &mockPkgLoader{
+			results: map[string]loadResult{
+				".": {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
+					{PkgPath: "github.com/foo/bar/boo", GoFiles: []string{"github.com/foo/bar/boo/bug.go"}},
+				}},
+			},
+		},
 		fsys:        fstest.MapFS{
 			"cov.out": &fstest.MapFile{
 				Data: []byte(strings.Join([]string{
@@ -252,10 +255,12 @@ func TestPrimeCaches(t *testing.T) {
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod", "other/go.mod"},
 		modPaths:    []string{"github.com/foo/bar", "github.com/foo/baz"},
-		pkgLoader:   mockPkgLoader(map[string]loadResult{
-			".":     {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
-			"other": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}}}},
-		}),
+		pkgLoader:   &mockPkgLoader{
+			results: map[string]loadResult{
+				".":     {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
+				"other": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}}}},
+			},
+		},
 		fsys:        fstest.MapFS{
 			"cov.out": &fstest.MapFile{
 				Data: []byte(strings.Join([]string{
@@ -272,10 +277,33 @@ func TestPrimeCaches(t *testing.T) {
 			"github.com/foo/baz": "github.com/foo/baz",
 		},
 	}, {
+		name:        "build flags propagated when tags set",
+		tags:        "integration",
+		profilePath: "cov.out",
+		goModFiles:  []string{"go.mod"},
+		modPaths:    []string{"github.com/foo/bar"},
+		pkgLoader:   &mockPkgLoader{
+			results: map[string]loadResult{
+				".": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
+			},
+		},
+		fsys: fstest.MapFS{
+			"cov.out": &fstest.MapFile{
+				Data: []byte(strings.Join([]string{
+					"mode: set",
+					"github.com/foo/bar/baz.go:0",
+				}, "\n")),
+			},
+			"github.com/foo/bar/baz.go": &fstest.MapFile{Data: []byte("package bar")},
+		},
+		want: map[string]string{
+			"github.com/foo/bar": "github.com/foo/bar",
+		},
+	}, {
 		name:        "cannot read coverage profile file",
 		profilePath: "nope",
 		goModFiles:  []string{"go.mod"},
-		pkgLoader:   mockPkgLoader(nil),
+		pkgLoader:   &mockPkgLoader{},
 		fsys:        fstest.MapFS{},
 		wantErr:     errors.New("open nope: file does not exist"),
 	}, {
@@ -283,9 +311,11 @@ func TestPrimeCaches(t *testing.T) {
 		profilePath: "cov.out",
 		goModFiles:  []string{"go.mod"},
 		modPaths:    []string{"this/will/fail"},
-		pkgLoader:   mockPkgLoader(map[string]loadResult{
-			".": {err: errors.New("packages.Load failed")},
-		}),
+		pkgLoader:   &mockPkgLoader{
+			results: map[string]loadResult{
+				".": {err: errors.New("packages.Load failed")},
+			},
+		},
 		fsys:        fstest.MapFS{
 			"cov.out": &fstest.MapFile{
 				Data: []byte(strings.Join([]string{
@@ -308,13 +338,18 @@ func TestPrimeCaches(t *testing.T) {
 				globalTypes: make(map[string]*types.Info),
 				globalASTs:  make(map[string]*ast.File),
 			}
-			err := rg.primeCaches(t.Context(), tt.pkgLoader, io.Discard)
+			err := rg.primeCaches(t.Context(), tt.tags, tt.pkgLoader, io.Discard)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("primeCaches(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
 			if tt.wantErr != nil { return }
 			if diff := cmp.Diff(tt.want, rg.pkgDirCache); diff != "" {
 				t.Errorf("primeCaches(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+			if ml, ok := tt.pkgLoader.(*mockPkgLoader); ok && tt.tags != "" {
+				if diff := cmp.Diff([]string{"-tags", tt.tags}, ml.cfg.BuildFlags); diff != "" {
+					t.Errorf("BuildFlags mismatch (-want +got):\n%s", diff)
+				}
 			}
 		})
 	}

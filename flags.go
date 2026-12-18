@@ -12,6 +12,7 @@ type flagVals struct {
 	goModFiles   string
 	coverProfile string
 	outDir       string
+	tags         string
 	noBrowser    bool
 	httpServer   bool
 	sortOrder    sortOrder
@@ -25,13 +26,14 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		fmt.Fprintln(fs.Output())
 	}
 
-	var goModFiles, coverProfile, outDir string
-	var noBrowser,  httpServer           bool
-	var sortOrder                        sortOrder
+	var goModFiles, coverProfile, outDir, tags string
+	var noBrowser,  httpServer                 bool
+	var sortOrder                              sortOrder
 
 	fs.StringVar(&goModFiles,   "gomod",        "go.mod", "path to a go.work file or a comma-delimited list of go.mod paths")
 	fs.StringVar(&coverProfile, "coverprofile", "",       "path to the coverage profile file")
 	fs.StringVar(&outDir,       "outdir",       "",       "path where HTML files will be written")
+	fs.StringVar(&tags,         "tags",         "",       "comma-delimited list of build tags active when the coverage profile was generated")
 	fs.BoolVar(  &noBrowser,    "n",            false,    "suppress opening the browser (overrides -s)")
 	fs.BoolVar(  &httpServer,   "s",            false,    "serve the generated HTML via an HTTP server")
 	fs.Var(      &sortOrder,    "order",                  fmt.Sprintf("per-file coverage stdout rows sort order (default %q)", sortOrder))
@@ -63,6 +65,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		goModFiles:   goModFiles,
 		coverProfile: coverProfile,
 		outDir:       outDir,
+		tags:         tags,
 		noBrowser:    noBrowser,
 		httpServer:   httpServer,
 		sortOrder:    sortOrder,

@@ -49,7 +49,15 @@ type rootHandle interface {
 	Stat     (name string)                                (fs.FileInfo,    error)
 }
 
-type pkgLoader func(cfg *packages.Config, patterns ...string) ([]*packages.Package, error)
+type pkgLoader interface {
+	Load(*packages.Config, ...string) ([]*packages.Package, error)
+}
+
+type stdPkgLoader struct{}
+
+func (stdPkgLoader) Load(cfg *packages.Config, patterns ...string) ([]*packages.Package, error) {
+	return packages.Load(cfg, patterns...)
+}
 
 type runner interface {
 	Run   (*exec.Cmd)          error

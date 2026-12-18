@@ -159,12 +159,16 @@ func (m *mockRunner) Output(cmd *exec.Cmd) ([]byte, error) {
 	return []byte(out.stdout), out.err
 }
 
-// mockPkgLoader returns a pkgLoader that dispatches on cfg.Dir.
-func mockPkgLoader(m map[string]loadResult) pkgLoader {
-	return func(cfg *packages.Config, _ ...string) ([]*packages.Package, error) {
-		r := m[cfg.Dir]
-		return r.pkgs, r.err
-	}
+// mockPkgLoader is a pkgLoader that dispatches on cfg.Dir and captures the last config.
+type mockPkgLoader struct {
+	cfg     *packages.Config
+	results map[string]loadResult
+}
+
+func (l *mockPkgLoader) Load(cfg *packages.Config, _ ...string) ([]*packages.Package, error) {
+	l.cfg = cfg
+	r    := l.results[cfg.Dir]
+	return r.pkgs, r.err
 }
 
 type mockFD struct{ fd uintptr }

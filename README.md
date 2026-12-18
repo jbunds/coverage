@@ -82,6 +82,8 @@ coverage usage:
   -outdir string
     	path where HTML files will be written
   -s	serve the generated HTML via an HTTP server
+  -tags string
+    	comma-delimited list of build tags active when the coverage profile was generated
 ```
 
 ---
