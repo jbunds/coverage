@@ -516,14 +516,8 @@ func parseBaseline(path string) (map[string]coverage, error) {
 
 	files := make(map[string]coverage, len(profiles))
 	for _, profile := range profiles {
-		var cov coverage
-		for _, block := range profile.Blocks {
-			cov.total += toUint64(block.NumStmt)
-			if block.Count > 0 {
-				cov.covered += toUint64(block.NumStmt)
-			}
-		}
-		files[profile.FileName] = cov
+		total, covered         := countStatements(profile.Blocks)
+		files[profile.FileName] = coverage{total: total, covered: covered}
 	}
 	return files, nil
 }
