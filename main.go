@@ -290,7 +290,7 @@ func (rg *reportGenerator) goModPaths(file string) ([]string, error) {
 
 	paths := make([]string, len(workFile.Use))
 	for i, use := range workFile.Use {
-		paths[i] = filepath.Join(use.Path, "go.mod")
+		paths[i] = filepath.Join(filepath.Dir(file), use.Path, "go.mod")
 	}
 
 	return paths, nil
