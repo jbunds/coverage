@@ -6,6 +6,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -251,6 +252,10 @@ func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) []*profi
 			count:       block.Count,
 		})
 	}
+
+	slices.SortFunc(out, func(a, b *profileBlock) int {
+		return a.endOffset - b.endOffset
+	})
 
 	return out
 }
