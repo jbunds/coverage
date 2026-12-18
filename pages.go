@@ -21,7 +21,6 @@ import (
 // stickyWriter is a wrapper interface used to enable sequential
 // string writing with deferred error handling.
 type stickyWriter interface {
-	io.Writer
 	write(string)
 	err() error
 }
@@ -56,12 +55,6 @@ func (w *errorWriter) writeColor(s, color string) {
 // err returns the first I/O failure encountered
 // during multiple sequential write operations.
 func (w *errorWriter) err() error { return w.e }
-
-// Write satisfies the io.Writer interface, but is otherwise unused.
-func (w *errorWriter) Write(p []byte) (int, error) {
-	if w.e != nil { return 0, w.e }
-	return w.w.Write(p)
-}
 
 func newErrorWriter(w io.Writer) *errorWriter {
 	return &errorWriter{
