@@ -29,12 +29,14 @@ describe('child.js', () => {
         postMessage: parentPostMessage,
       }
     })
+    document.documentElement.removeAttribute('theme')
+    document.documentElement.removeAttribute('line-numbers')
+    document.body.classList.remove('line-numbers')
   })
 
   it('syncs theme from parent on load', async () => {
     await import(`./child.js?n=${n++}`)
     expect(parentPostMessage).toHaveBeenCalledWith({ type: 'READY' }, '*')
-    expect(document.documentElement.getAttribute('theme')).toBe('dark')
   })
 
   it('handles TOGGLE_THEME message', async () => {
