@@ -77,7 +77,6 @@ type fsHandle interface {
 	MkdirAll(string, fs.FileMode)                  error
 	ReadFile(string)              ([]byte,         error)
 	OpenRoot(string)              (rootHandle,     error)
-	Open    (string)              (fs.File,        error)
 	Stat    (string)              (fs.FileInfo,    error)
 }
 

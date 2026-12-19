@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
+	"golang.org/x/tools/cover"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -163,45 +164,25 @@ func TestResolveRepoURLs(t *testing.T) {
 func TestPkgPaths(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name        string
-		profilePath string
-		fsys        fs.FS
-		want        []string
-		wantErr     error
+		name     string
+		profiles []*cover.Profile
+		want     []string
 	}{{
-		name:        "succeeds",
-		profilePath: "cov.out",
-		fsys:        fstest.MapFS{
-			"cov.out": &fstest.MapFile{
-				Data: []byte(strings.Join([]string{
-					"mode: set",
-					"github.com/foo/bar/baz.go:0",
-					"invalid line",
-					"github.com/foo/bar/boo/bug.go:0",
-				}, "\n")),
-			},
+		name:     "succeeds",
+		profiles: []*cover.Profile{
+			{FileName: "github.com/foo/bar/baz.go"},
+			{FileName: "github.com/foo/bar/boo/bug.go"},
 		},
 		want: []string{
 			"github.com/foo/bar",
 			"github.com/foo/bar/boo",
 		},
-	}, {
-		name:        "fails",
-		profilePath: "nope",
-		fsys:        fstest.MapFS{},
-		wantErr:     errors.New("open nope: file does not exist"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			rg := &reportGenerator{
-				profilePath: tt.profilePath,
-				fsys:        &mockFS{FS: tt.fsys},
-			}
-			got, err := rg.pkgPaths()
-			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
-				t.Errorf("getAllPkgPaths(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
-			}
+			rg  := &reportGenerator{profiles: tt.profiles}
+			got := rg.pkgPaths()
 			if diff := cmp.Diff(tt.want, got, cmpopts.SortSlices(strings.Compare)); diff != "" {
 				t.Errorf("getAllPkgPaths(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
@@ -212,21 +193,23 @@ func TestPkgPaths(t *testing.T) {
 func TestPrimeCaches(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name        string
-		tags        string
-		profilePath string
-		goModFiles  []string
-		modPaths    []string
-		pkgLoader   pkgLoader
-		fsys        fs.FS
-		want        map[string]string
-		wantErr     error
+		name       string
+		tags       string
+		goModFiles []string
+		modPaths   []string
+		profiles   []*cover.Profile
+		pkgLoader  pkgLoader
+		want       map[string]string
+		wantErr    error
 	}{{
-		name:        "succeeds",
-		profilePath: "cov.out",
-		goModFiles:  []string{"go.mod"},
-		modPaths:    []string{"github.com/foo/bar"},
-		pkgLoader:   &mockPkgLoader{
+		name:       "succeeds",
+		goModFiles: []string{"go.mod"},
+		modPaths:   []string{"github.com/foo/bar"},
+		profiles:   []*cover.Profile{
+			{FileName: "github.com/foo/bar/baz.go"},
+			{FileName: "github.com/foo/bar/boo/bug.go"},
+		},
+		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {pkgs: []*packages.Package{
 					{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
@@ -234,94 +217,48 @@ func TestPrimeCaches(t *testing.T) {
 				}},
 			},
 		},
-		fsys:        fstest.MapFS{
-			"cov.out": &fstest.MapFile{
-				Data: []byte(strings.Join([]string{
-					"mode: set",
-					"github.com/foo/bar/baz.go:0",
-					"invalid line",
-					"github.com/foo/bar/boo/bug.go:0",
-				}, "\n")),
-			},
-			"github.com/foo/bar/baz.go":     &fstest.MapFile{Data: []byte("package bar")},
-			"github.com/foo/bar/boo/bug.go": &fstest.MapFile{Data: []byte("package boo")},
-		},
 		want: map[string]string{
 			"github.com/foo/bar":     "github.com/foo/bar",
 			"github.com/foo/bar/boo": "github.com/foo/bar/boo",
 		},
 	}, {
-		name:        "multi-module accumulation",
-		profilePath: "cov.out",
-		goModFiles:  []string{"go.mod", "other/go.mod"},
-		modPaths:    []string{"github.com/foo/bar", "github.com/foo/baz"},
-		pkgLoader:   &mockPkgLoader{
+		name:       "multi-module accumulation",
+		goModFiles: []string{"go.mod", "other/go.mod"},
+		modPaths:   []string{"github.com/foo/bar", "github.com/foo/baz"},
+		profiles:   []*cover.Profile{
+			{FileName: "github.com/foo/bar/baz.go"},
+			{FileName: "github.com/foo/baz/boo.go"},
+		},
+		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
 				".":     {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
 				"other": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}}}},
 			},
-		},
-		fsys:        fstest.MapFS{
-			"cov.out": &fstest.MapFile{
-				Data: []byte(strings.Join([]string{
-					"mode: set",
-					"github.com/foo/bar/baz.go:0",
-					"github.com/foo/baz/boo.go:0",
-				}, "\n")),
-			},
-			"github.com/foo/bar/baz.go": &fstest.MapFile{Data: []byte("package bar")},
-			"github.com/foo/baz/boo.go": &fstest.MapFile{Data: []byte("package baz")},
 		},
 		want: map[string]string{
 			"github.com/foo/bar": "github.com/foo/bar",
 			"github.com/foo/baz": "github.com/foo/baz",
 		},
 	}, {
-		name:        "build flags propagated when tags set",
-		tags:        "integration",
-		profilePath: "cov.out",
-		goModFiles:  []string{"go.mod"},
-		modPaths:    []string{"github.com/foo/bar"},
-		pkgLoader:   &mockPkgLoader{
+		name:       "build flags propagated when tags set",
+		tags:       "integration",
+		goModFiles: []string{"go.mod"},
+		modPaths:   []string{"github.com/foo/bar"},
+		profiles:   []*cover.Profile{{FileName: "github.com/foo/bar/baz.go"}},
+		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
 			},
 		},
-		fsys: fstest.MapFS{
-			"cov.out": &fstest.MapFile{
-				Data: []byte(strings.Join([]string{
-					"mode: set",
-					"github.com/foo/bar/baz.go:0",
-				}, "\n")),
-			},
-			"github.com/foo/bar/baz.go": &fstest.MapFile{Data: []byte("package bar")},
-		},
-		want: map[string]string{
-			"github.com/foo/bar": "github.com/foo/bar",
-		},
+		want: map[string]string{"github.com/foo/bar": "github.com/foo/bar"},
 	}, {
-		name:        "cannot read coverage profile file",
-		profilePath: "nope",
-		goModFiles:  []string{"go.mod"},
-		pkgLoader:   &mockPkgLoader{},
-		fsys:        fstest.MapFS{},
-		wantErr:     errors.New("open nope: file does not exist"),
-	}, {
-		name:        "packages.Load fails",
-		profilePath: "cov.out",
-		goModFiles:  []string{"go.mod"},
-		modPaths:    []string{"this/will/fail"},
-		pkgLoader:   &mockPkgLoader{
+		name:       "packages.Load fails",
+		goModFiles: []string{"go.mod"},
+		modPaths:   []string{"this/will/fail"},
+		profiles:   []*cover.Profile{{FileName: "this/will/fail/foo.go"}},
+		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {err: errors.New("packages.Load failed")},
-			},
-		},
-		fsys:        fstest.MapFS{
-			"cov.out": &fstest.MapFile{
-				Data: []byte(strings.Join([]string{
-					"mode: set",
-					"this/will/fail/foo.go:0",
-				}, "\n")),
 			},
 		},
 		wantErr: errors.New("packages.Load failed"),
@@ -330,10 +267,9 @@ func TestPrimeCaches(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			rg := &reportGenerator{
-				fsys:        &mockFS{FS: tt.fsys},
-				profilePath: tt.profilePath,
 				goModFiles:  tt.goModFiles,
 				modPaths:    tt.modPaths,
+				profiles:    tt.profiles,
 				pkgDirCache: make(map[string]string),
 				globalTypes: make(map[string]*types.Info),
 				globalASTs:  make(map[string]*ast.File),

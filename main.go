@@ -12,8 +12,6 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"embed"
 	"errors"
@@ -368,9 +366,7 @@ func (rg *reportGenerator) resolveRepoURLs(runner runner) error {
 func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoader pkgLoader, progressWriter io.Writer) error {
 	if err := ctx.Err(); err != nil { return err }
 
-	pkgPaths, err := rg.pkgPaths()
-	if err != nil { return err }
-
+	pkgPaths  := rg.pkgPaths()
 	totalPkgs := len(pkgPaths)
 
 	pkgsProg := progress.New(ctx, uint64(totalPkgs), progressWriter)
@@ -429,10 +425,9 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			prog:         pkgsProg,
 		}
 
-		var modPkgs     []*packages.Package
-		var modASTFiles int
+		modPkgs, modASTFiles, err := loadPackages(ctx, lp, totalPkgs)
+		if err != nil { return err }
 
-		if modPkgs, modASTFiles, err = loadPackages(ctx, lp, totalPkgs); err != nil { return err }
 		allPkgs        = append(allPkgs, modPkgs...)
 		totalASTFiles += modASTFiles
 	}
@@ -460,31 +455,16 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 
 // pkgPaths extracts all unique package paths from the
 // coverage profile file for subsequent use in primeCaches.
-func (rg *reportGenerator) pkgPaths() (allPaths []string, err error) {
-	f, err := rg.fsys.Open(filepath.Clean(rg.profilePath))
-	if err != nil { return nil, err }
-
-	defer func() {
-		if closeErr := f.Close(); err == nil { err = closeErr }
-	}()
-
-	modePrefix := []byte("mode:")
-	pkgSet     := make(map[string]struct{})
-	scanner    := bufio.NewScanner(f)
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if bytes.HasPrefix(line, modePrefix) { continue }
-
-		idx := bytes.IndexByte(line, ':')
-		if idx < 1 { continue }
-
-		pkgSet[path.Dir(string(line[:idx]))] = struct{}{}
+func (rg *reportGenerator) pkgPaths() []string {
+	pkgSet := make(map[string]struct{})
+	for _, profile := range rg.profiles {
+		pkgSet[path.Dir(profile.FileName)] = struct{}{}
 	}
 
-	allPaths = make([]string, 0, len(pkgSet))
+	allPaths := make([]string, 0, len(pkgSet))
 	for p := range pkgSet { allPaths = append(allPaths, p) }
 
-	return allPaths, scanner.Err()
+	return allPaths
 }
 
 // loadPackages awaits the loading of all packages comprising a module, reporting progress on each tick.
