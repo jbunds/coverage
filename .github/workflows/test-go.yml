@@ -51,7 +51,8 @@ jobs:
       - name:              download baseline coverage
         continue-on-error: true # continue if a prior coverage artifact failed to be downloaded
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN:          ${{ github.token }}
+          COVERAGE_BASELINE: ${{ steps.coverage_report.outputs.coverage-profile-file }}
         run: |
           BRANCH="$GITHUB_BASE_REF"
           [ -z "$BRANCH" ] && BRANCH="${GITHUB_REF_NAME}"
@@ -69,24 +70,26 @@ jobs:
             mkdir -p baseline
             gh run download "$RUN_ID" --name code-coverage --dir baseline
             {
-              echo "COVERAGE_BASELINE=baseline/${{ steps.coverage_report.outputs.coverage-profile-file }}"
+              echo "COVERAGE_BASELINE=baseline/$COVERAGE_BASELINE"
               echo "COVERAGE_BASELINE_SHASUM=$BASELINE_SHA"
               echo "COVERAGE_BASELINE_BRANCH=$BRANCH"
             } >> "$GITHUB_ENV"
           fi
       - name: coverage summary
         if:   always()
+        env:
+          COVERAGE_PROFILE_FILE: ${{ steps.coverage_report.outputs.coverage-profile-file }}
         run: |
           set -o pipefail
-          go run . -coverprofile ${{ steps.coverage_report.outputs.coverage-profile-file }} -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
+          go run . -coverprofile "$COVERAGE_PROFILE_FILE" -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
       - name: comment on PR
         if:   always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository # handle forks
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token                     }}
+          PR:       ${{ github.event.pull_request.number }}
         run: | # handle forks
           [ -s "$COVERAGE_SUMMARY_FILE" ] || exit 0
           MARKER='<!-- coverage-delta -->'
-          PR="${{ github.event.pull_request.number }}"
           # shellcheck disable=SC2016
           EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --arg marker "$MARKER" \
@@ -100,12 +103,14 @@ jobs:
       - name: update coverage badge
         if:   always() && github.event_name == 'push' && (github.base_ref || github.ref_name) == 'main'
         env:
-          GH_TOKEN: ${{ secrets.GIST_SECRET }}
+          GH_TOKEN:         ${{ secrets.GIST_SECRET                            }}
+          COVERAGE_PERCENT: ${{ steps.coverage_report.outputs.coverage-percent }}
+          OUTCOME:          ${{ steps.coverage_report.outcome                  }}
         run: | # skip when GIST_SECRET is unavailable (e.g., forks)
           [ -n "$GH_TOKEN" ] || exit 0
           jq -n \
-            --arg message "${{ steps.coverage_report.outputs.coverage-percent }}%" \
-            --arg color   "${{ steps.coverage_report.outcome == 'success' && 'green' || 'red' }}" \
+            --arg message "${COVERAGE_PERCENT}%" \
+            --arg color   "$([ "$OUTCOME" = success ] && echo green || echo red)" \
             '{schemaVersion: 1, label: "coverage", message: $message, color: $color}' \
             > coverage.json
           gh gist edit 5a36403860174baeee62844ab96a77d9 --filename coverage.json coverage.json
