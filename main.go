@@ -429,6 +429,12 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 		modPkgs, modASTFiles, err := loadPackages(ctx, lp, totalPkgs)
 		if err != nil { return err }
 
+		for _, pkg := range modPkgs {
+			if len(pkg.Errors) > 0 {
+				fmt.Fprintf(os.Stderr, "warning: package %q has type errors; type annotations may be incomplete\n", pkg.PkgPath)
+			}
+		}
+
 		allPkgs        = append(allPkgs, modPkgs...)
 		totalASTFiles += modASTFiles
 	}
