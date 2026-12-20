@@ -170,24 +170,25 @@ func TestBuildTree(t *testing.T) {
 
 func TestProcessEntry(t *testing.T) {
 	t.Parallel()
+	prog  := progress.New(t.Context(), 0, io.Discard); t.Cleanup(func() { prog.Close() })
 	tests := []struct{
-		name            string
-		src             string
-		initialDir      string
-		initialDirEntry fs.FileInfo
-		fsys            fs.FS
-		cov             map[string]coverage
-		readDirFails    bool
-		want            *entryResult
-		wantErr         error
+		name         string
+		entryName    string
+		mode         fs.FileMode
+		modPaths     []string
+		fsys         fs.FS
+		cov          map[string]coverage
+		readDirFails bool
+		want         *entryResult
+		wantErr      error
 	}{{
-		name:            "succeeds",
-		src:             "github.com/user/project/foo/bar/baz.go",
-		initialDir:      "github.com/user/project",
-		initialDirEntry: &mockFileInfo{mode: fs.ModeDir, name: "foo"},
-		fsys:            fstest.MapFS{"github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{}},
-		cov:             map[string]coverage{"github.com/user/project/foo/bar/baz.go": {covered: 17, total: 53}},
-		want:            &entryResult{
+		name:       "succeeds",
+		entryName:  "foo",
+		mode:       fs.ModeDir,
+		modPaths:   []string{"github.com/user/project"},
+		fsys:       fstest.MapFS{"github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{}},
+		cov:        map[string]coverage{"github.com/user/project/foo/bar/baz.go": {covered: 17, total: 53}},
+		want:       &entryResult{
 			covered:     17,
 			total:       53,
 			pkgPath:     "github.com/user/project/foo",
@@ -215,18 +216,26 @@ func TestProcessEntry(t *testing.T) {
 				``}, "\n"),
 		},
 	}, {
-		name:            "entry is neither DirEntry nor *.go.html file",
-		initialDir:      "file",
-		initialDirEntry: &mockFileInfo{},
-		fsys:            fstest.MapFS{"file": &fstest.MapFile{}},
-		want:            &entryResult{},
+		name:       "directory is a module boundary: skip without recursing",
+		entryName:  "bar",
+		mode:       fs.ModeDir,
+		modPaths:   []string{"github.com/foo", "github.com/foo/bar"},
+		fsys:       fstest.MapFS{"github.com/foo/bar/pkg/foo.go.html": &fstest.MapFile{}},
+		want:       &entryResult{},
 	}, {
-		name:            "entry is DirEntry but ReadDir fails",
-		initialDir:      "dir",
-		initialDirEntry: &mockFileInfo{mode: fs.ModeDir},
-		fsys:            fstest.MapFS{"dir": &fstest.MapFile{Mode: fs.ModeDir}},
-		readDirFails:    true,
-		wantErr:         errors.New("ReadDir failed"),
+		name:      "entry is neither DirEntry nor *.go.html file",
+		entryName: "file",
+		modPaths:  []string{"file"},
+		fsys:      fstest.MapFS{"file": &fstest.MapFile{}},
+		want:      &entryResult{},
+	}, {
+		name:         "entry is DirEntry but ReadDir fails",
+		entryName:    "dir",
+		mode:         fs.ModeDir,
+		modPaths:     []string{"dir"},
+		fsys:         fstest.MapFS{"dir": &fstest.MapFile{Mode: fs.ModeDir}},
+		readDirFails: true,
+		wantErr:      errors.New("ReadDir failed"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -237,12 +246,13 @@ func TestProcessEntry(t *testing.T) {
 			}
 			tb := &treeBuilder{
 				outRoot:  mfs,
+				modPaths: tt.modPaths,
 				covState: &coverageState{cov: tt.cov},
 			}
-			prog := progress.New(t.Context(), 0, io.Discard); t.Cleanup(func() { prog.Close() })
-			st   := &scanState{
-				parentPath: tt.initialDir,
-				entry:      fs.FileInfoToDirEntry(tt.initialDirEntry),
+			st := &scanState{
+				parentPath: tt.modPaths[0], // walking the first module
+				modPath:    tt.modPaths[0], // walking the first module
+				entry:      fs.FileInfoToDirEntry(&mockFileInfo{name: tt.entryName, mode: tt.mode}),
 				prog:       prog,
 			}
 			got, err := tb.processEntry(t.Context(), st)

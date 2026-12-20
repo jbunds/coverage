@@ -30,6 +30,7 @@ type treeBuilder struct {
 // directory traversal and incremental progress tracking.
 type scanState struct {
 	parentPath string             // package prefix for the current branch
+	modPath    string             // module currently being walked
 	entry      fs.DirEntry        // directory entry currently being processed
 	indent     int                // <ul> nesting depth (2 spaces per level)
 	prog       *progress.Progress // incremental progress tracker
@@ -103,6 +104,7 @@ func (tb *treeBuilder) scanEntries(ctx context.Context, prog *progress.Progress,
 		group.Go(func() error {
 			st := &scanState{
 				parentPath: modPath,
+				modPath:    modPath,
 				entry:      entry,
 				indent:     baseIndent,
 				prog:       prog,
@@ -140,6 +142,12 @@ func (tb *treeBuilder) processEntry(ctx context.Context, st *scanState) (*entryR
 	pkgPath     := path.Join(st.parentPath, srcBasename)
 
 	if isDir {
+		for _, otherMod := range tb.modPaths {
+			if otherMod != st.modPath && pkgPath == otherMod {
+				st.prog.Report(st.budget, st.entry.Name())
+				return &entryResult{}, nil
+			}
+		}
 		return tb.processDir(ctx, st, pkgPath, srcBasename)
 	}
 	return tb.processFile(st, pkgPath, srcBasename)
@@ -169,6 +177,7 @@ func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, s
 			group.Go(func() error {
 				childState := &scanState{
 					parentPath: pkgPath,
+					modPath:    st.modPath,
 					entry:      subDirEntry,
 					indent:     st.indent + 2,
 					prog:       st.prog,
