@@ -396,6 +396,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			buildFlags = []string{"-tags", tags}
 		}
 		cfg := &packages.Config{
+			Context:    ctx,
 			Fset:       rg.globalFset,
 			Dir:        filepath.Dir(goModFile),
 			BuildFlags: buildFlags,
