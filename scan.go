@@ -262,18 +262,15 @@ func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) []*profi
 
 // computeFuncSpans returns one funcSpan per top-level function in the file.
 func computeFuncSpans(f *ast.File, file *token.File) (out []funcSpan) {
-	ast.Inspect(f, func(n ast.Node) bool {
-		fn, ok := n.(*ast.FuncDecl)
-		if !ok { return true }
-
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok { continue }
 		out = append(out, funcSpan{
 			name:        fn.Name.Name,
 			startOffset: file.Offset(fn.Pos()),
 			endOffset:   file.Offset(fn.End()),
 		})
-		return true
-	})
-
+	}
 	return
 }
 
