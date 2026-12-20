@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"go/ast"
 	"go/scanner"
 	"go/token"
@@ -254,7 +255,7 @@ func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) []*profi
 	}
 
 	slices.SortFunc(out, func(a, b *profileBlock) int {
-		return a.endOffset - b.endOffset
+		return cmp.Compare(a.endOffset, b.endOffset)
 	})
 
 	return out
@@ -278,7 +279,9 @@ func computeFuncSpans(f *ast.File, file *token.File) (out []funcSpan) {
 // slice to determine the coverage state ("hit", "miss", or "")
 // of a specified byte offset range [start, end].
 //
-// precondition: blocks must be sorted in ascending order by endOffset.
+// precondition: blocks must be sorted in ascending order by endOffset
+// and must be non-overlapping (guaranteed by `go tool cover`, which
+// emits basic blocks).
 func coverClass(blocks []*profileBlock, start, end int) string {
 	idx := sort.Search(len(blocks), func(i int) bool {
 		return blocks[i].endOffset >= end

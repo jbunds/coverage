@@ -22,10 +22,9 @@ Drop-in replacement for `go tool cover -html`.
 
 The `coverage` Go module renders an HTML file for each `*.go` source file listed in the specified Go test coverage profile file (typically created per an invocation of `go test -coverprofile`).
 
-The program expects the specification of three flags with corresponding arguments (see [usage](#cli-usage) below):
+The program expects the specification of two flags with corresponding arguments (see [usage](#cli-usage) below):
 
 ```
--gomod         # path to a go.work file or a comma-delimited list of go.mod paths (default "go.mod")
 -coverprofile  # path to the coverage profile file
 -outdir        # path where HTML files will be written
 ```
