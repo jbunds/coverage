@@ -300,16 +300,28 @@ func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) []annota
 	annotated := strings.Split(strings.TrimSuffix(raw, "\n"), "\n")
 	lines     := make([]annotatedLine, len(annotated))
 
+	funcIdx := -1
 	for i, text := range annotated {
-		lines[i].text    = text
-		lines[i].funcIdx = funcIndexForOffset(funcSpans, lineOffsets[i])
+		lines[i].text = text
+
+		for funcIdx + 1 < len(funcSpans) && lineOffsets[i] >= funcSpans[funcIdx + 1].startOffset {
+			funcIdx++
+		}
+
+		idx := -1
+		if funcIdx >= 0 && lineOffsets[i] < funcSpans[funcIdx].endOffset {
+			idx = funcIdx
+		}
+
+		lines[i].funcIdx = idx
 		nextOffset      := len(raw)
 		if i + 1 < len(lineOffsets) {
 			nextOffset = lineOffsets[i + 1]
 		}
-		lines[i].isFuncEnd = lines[i].funcIdx >= 0 &&
-		                     nextOffset       >= funcSpans[lines[i].funcIdx].endOffset
+		lines[i].isFuncEnd = idx        >= 0 &&
+		                     nextOffset >= funcSpans[idx].endOffset
 	}
+
 	return lines
 }
 
@@ -325,15 +337,4 @@ func splitImportSpans(src []byte, startOffset, endOffset int, lit string) []srcS
 		}
 	}
 	return nil
-}
-
-// funcIndexForOffset returns the index of the funcSpan containing offset, or -1 if none.
-func funcIndexForOffset(funcSpans []funcSpan, offset int) int {
-	for i, f := range funcSpans {
-		if offset >= f.startOffset &&
-		   offset <  f.endOffset   {
-			return i
-		}
-	}
-	return -1
 }
