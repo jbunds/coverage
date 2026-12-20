@@ -515,7 +515,7 @@ func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []
 	}
 }
 
-// parseBaseline reads a coverage profile file and returns per-file coverage percentages.
+// parseBaseline reads a coverage profile file and returns per-file coverage statement counts.
 func parseBaseline(path string) (map[string]coverage, error) {
 	profiles, err := cover.ParseProfiles(path)
 	if err != nil { return nil, err }
