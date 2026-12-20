@@ -22,14 +22,14 @@ on:
         type:        string
         description: comma-delimited list of path(s) to the module's go.mod or go.work file(s)
         default:     go.mod
-      test-pkgs:
-        type:        string
-        description: package patterns to test (comma-delimited, passed to `go test`)
-        default:     ./...
       test-args:
         type:        string
         description: additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
         default:     ''
+      test-pkgs:
+        type:        string
+        description: package patterns to test (comma-delimited, passed to `go test`)
+        default:     ./...
       cover-pkg:
         type:        string
         description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
