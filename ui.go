@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -282,7 +281,7 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 
 	<-ctx.Done()
 
-	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, context.Canceled) {
+	if err := srv.Shutdown(context.WithoutCancel(ctx)); err != nil {
 		fmt.Fprintf(os.Stderr, "shutdown error: %v\n", err)
 	}
 
