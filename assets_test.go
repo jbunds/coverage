@@ -12,14 +12,12 @@ import (
 func TestWriteStaticFiles(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
-		name          string
-		embeddedFiles fs.FS
-		staticFiles   []string
-		createFails   bool
-		closeFails    bool
-		badWriter     bool
-		wantErr       error
-		wantFiles     map[string]string
+		name           string
+		embeddedFiles  fs.FS
+		staticFiles    []string
+		writeFileFails bool
+		wantErr        error
+		wantFiles      map[string]string
 	}{{
 		name:          "succeeds",
 		embeddedFiles: fstest.MapFS{
@@ -32,37 +30,23 @@ func TestWriteStaticFiles(t *testing.T) {
 			"baz": "boo",
 		},
 	}, {
-		name:          "Create fails",
-		embeddedFiles: fstest.MapFS{},
-		staticFiles:   []string{"foo"},
-		createFails:   true,
-		wantErr:       errors.New(`cannot create "foo": Create failed`),
-	}, {
 		name:          "ReadFile fails",
 		embeddedFiles: fstest.MapFS{},
 		staticFiles:   []string{"foo"},
 		wantErr:       errors.New(`cannot read "foo": open foo: file does not exist`),
 	}, {
-		name:          "Close fails",
-		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{}},
-		staticFiles:   []string{"foo"},
-		closeFails:    true,
-		wantErr:       errors.New(`cannot close file "foo": Close failed`),
-	}, {
-		name:          "fmt.Fprint fails",
-		embeddedFiles: fstest.MapFS{"foo": &fstest.MapFile{Data: []byte("bar")}},
-		staticFiles:   []string{"foo"},
-		badWriter:     true,
-		wantErr:       errors.New(`cannot write file "foo": i refuse to write`),
+		name:           "WriteFile fails",
+		embeddedFiles:  fstest.MapFS{"foo": &fstest.MapFile{Data: []byte("bar")}},
+		staticFiles:    []string{"foo"},
+		writeFileFails: true,
+		wantErr:        errors.New(`cannot write "foo": WriteFile failed`),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			mfs := &mockFS{
-				files:       make(map[string][]byte),
-				createFails: tt.createFails,
-				closeFails:  tt.closeFails,
-				badWriter:   tt.badWriter,
+				files:          make(map[string][]byte),
+				writeFileFails: tt.writeFileFails,
 			}
 			rg := &reportGenerator{
 				fsys:          mfs,

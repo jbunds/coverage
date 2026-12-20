@@ -13,73 +13,28 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-type badWriter struct{}
-
-func (w *badWriter) Write(_ []byte) (int, error) { return 0, errors.New("i refuse to write") }
-
-type sliceWriter struct {
-	fs   *mockFS
-	name string
-}
-
-func (w *sliceWriter) Write(p []byte) (int, error) {
-	w.fs.files[w.name] = append(w.fs.files[w.name], p...)
-	return len(p), nil
-}
-
 // mockFS is a test double that satisfies both fsHandle and rootHandle,
-// delegating Open, ReadDir, ReadFile, and Stat to the embedded fs.FS
-// (typically a fstest.MapFS fixture), and recording Create / WriteFile output
+// delegating ReadDir, ReadFile, and Stat to the embedded fs.FS
+// (typically a fstest.MapFS fixture), and recording WriteFile output
 // in the files map for post-hoc assertion. Each failure-mode bool
 // simulates a specific error condition for the corresponding method.
 type mockFS struct {
 	fs.FS
-	openRootFails  bool
-	createFails    bool
 	readDirFails   bool
-	closeFails     bool
 	mkdirAllFails  bool
 	writeFileFails bool
-	badWriter      bool
 	files          map[string][]byte
 }
 
-func (m *mockFS) Close() error { return nil }
-func (m *mockFS) Name() string { return ""  }
-
-func (m *mockFS) Create(name string) (io.WriteCloser, error) {
-	if m.createFails { return nil, errors.New("Create failed") }
-	var w io.Writer
-	if m.badWriter {
-		w = &badWriter{}
-	} else {
-		w = &sliceWriter{
-			fs:   m,
-			name: name,
-		}
-	}
-	return &mockFile{
-		writer:     w,
-		closeFails: m.closeFails,
-	}, nil
-}
-
-func (m *mockFS) Open(name string) (fs.File, error) {
-	return m.FS.Open(name)
-}
-
-func (m *mockFS) OpenRoot(_ string) (rootHandle, error) {
-	if m.openRootFails { return nil, errors.New("OpenRoot failed") }
-	return m, nil
-}
+func (m *mockFS) Name()                string               { return ""                      }
+func (m *mockFS) Close()               error                { return nil                     }
+func (m *mockFS) OpenRoot(_    string) (rootHandle,  error) { return m, nil                  }
+func (m *mockFS) ReadFile(name string) ([]byte,      error) { return fs.ReadFile(m.FS, name) }
+func (m *mockFS) Stat(    name string) (fs.FileInfo, error) { return fs.Stat    (m.FS, name) }
 
 func (m *mockFS) ReadDir(name string) ([]fs.DirEntry, error) {
 	if m.readDirFails { return nil, errors.New("ReadDir failed") }
 	return fs.ReadDir(m.FS, name)
-}
-
-func (m *mockFS) ReadFile(name string) ([]byte, error) {
-	return fs.ReadFile(m.FS, name)
 }
 
 func (m *mockFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
@@ -91,10 +46,6 @@ func (m *mockFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
 func (m *mockFS) MkdirAll(_ string, _ fs.FileMode) error {
 	if m.mkdirAllFails { return errors.New("MkdirAll failed") }
 	return nil
-}
-
-func (m *mockFS) Stat(name string) (fs.FileInfo, error) {
-	return fs.Stat(m.FS, name)
 }
 
 type mockFileInfo struct {
@@ -109,25 +60,13 @@ func (m *mockFileInfo) ModTime() time.Time   { return time.Time{}              }
 func (m *mockFileInfo) IsDir()   bool        { return m.mode & fs.ModeDir != 0 }
 func (m *mockFileInfo) Sys()     any         { return nil                      }
 
-type mockFile struct {
-	writer     io.Writer
-	closeFails bool
-}
-
-func (m *mockFile) Close() error {
-	if m.closeFails { return errors.New("Close failed") }
-	return nil
-}
-
-func (m *mockFile) Write(p []byte) (n int, err error) {
-	return m.writer.Write(p)
-}
-
 type mockOutput struct {
 	stdout, stderr string
 	err            error
 }
 
+// mockRunner is a runner that records all commands in calls
+// and replays predefined outputs from outputs in order.
 type mockRunner struct {
 	pid,
 	idx     int
@@ -191,13 +130,8 @@ type reporter struct{
 	diffs []string
 }
 
-func (r *reporter) PushStep(ps cmp.PathStep) {
-	r.path = append(r.path, ps)
-}
-
-func (r *reporter) PopStep() {
-	r.path = r.path[:len(r.path) - 1]
-}
+func (r *reporter) PushStep(ps cmp.PathStep) { r.path = append(r.path, ps)       }
+func (r *reporter) PopStep()                 { r.path = r.path[:len(r.path) - 1] }
 
 func (r *reporter) Report(rs cmp.Result) {
 	if !rs.Equal() {

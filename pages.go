@@ -333,12 +333,20 @@ func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 func (rg *reportGenerator) writeTemplateFile(file string, data any) error {
 	outFile := path.Base(file)
 	t, err  := template.ParseFS(rg.embeddedFiles, file)
-	if                            err != nil { return fmt.Errorf("cannot parse %q: %w",     file, err) }
-	f, err := rg.outRoot.Create(outFile)
-	if                            err != nil { return fmt.Errorf("cannot create %q: %w", outFile, err) }
-	if err := t.Execute(f, data); err != nil { return fmt.Errorf("cannot render template: %w",    err) }
+	if err != nil {
+		return fmt.Errorf("cannot parse %q: %w", file, err)
+	}
 
-	return f.Close()
+	buf := new(bytes.Buffer)
+	if err := t.Execute(buf, data); err != nil {
+		return fmt.Errorf("cannot render template: %w", err)
+	}
+
+	if err := rg.outRoot.WriteFile(outFile, buf.Bytes(), 0o600); err != nil {
+		return fmt.Errorf("cannot write %q: %w", outFile, err)
+	}
+
+	return nil
 }
 
 // countStatements returns the total and covered statement counts.

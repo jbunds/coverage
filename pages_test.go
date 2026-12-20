@@ -215,9 +215,6 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		modPaths      []string
 		repoURLs      []string
 		treeHTML      string
-		openRootFails bool
-		rootCloseFunc func() error
-		createFails   bool
 		wantFiles     map[string]string
 		wantErr       error
 	}{{
@@ -317,21 +314,12 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		modPaths:      []string{"github.com/foo/bar", "github.com/baz/boo"},
 		embeddedFiles: fstest.MapFS{},
 		wantErr:       fmt.Errorf("cannot parse %q: template: pattern matches no files: `%s`", indexHTML, indexHTML),
-	}, {
-		name:          "Create fails",
-		modPaths:      []string{"foo"},
-		repoURLs:      []string{"bar"},
-		embeddedFiles: fstest.MapFS{indexHTML: &fstest.MapFile{}},
-		createFails:   true,
-		wantErr:       fmt.Errorf("cannot create %q: Create failed", "index.html"),
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			mfs := &mockFS{
-				files:         make(map[string][]byte),
-				openRootFails: tt.openRootFails,
-				createFails:   tt.createFails,
+				files: make(map[string][]byte),
 			}
 			rg := &reportGenerator{
 				fsys:          mfs,
@@ -395,6 +383,7 @@ func TestWriteTemplateFile(t *testing.T) {
 			if got, want := errStr(err), errStr(tt.wantErr); got != want {
 				t.Errorf("writeTemplateFile(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}
+			if tt.wantErr != nil { return }
 			got := make(map[string]string, len(mfs.files))
 			for name, data := range mfs.files {
 				got[name] = string(data)

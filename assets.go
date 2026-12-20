@@ -10,13 +10,13 @@ import (
 func (rg *reportGenerator) writeStaticFiles() error {
 	for _, file := range rg.staticFiles {
 		outFile   := filepath.Base(file)
-		f, err    := rg.outRoot.Create(outFile)
-		if                          err != nil { return fmt.Errorf("cannot create %q: %w",     outFile, err) }
 		data, err := fs.ReadFile(rg.embeddedFiles, file)
-		if                          err != nil { return fmt.Errorf("cannot read %q: %w",          file, err) }
-		if _, err := f.Write(data); err != nil { return fmt.Errorf("cannot write file %q: %w", outFile, err) }
-		if    err := f.Close();     err != nil { return fmt.Errorf("cannot close file %q: %w", outFile, err) }
+		if err != nil {
+			return fmt.Errorf("cannot read %q: %w", file, err)
+		}
+		if err := rg.outRoot.WriteFile(outFile, data, 0o600); err != nil {
+			return fmt.Errorf("cannot write %q: %w", outFile, err)
+		}
 	}
-
 	return nil
 }
