@@ -97,12 +97,12 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
    - uses: jbunds/coverage@v1
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
-       test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
        test-args:              '-tags test'       # optional; default is ''      (space-delimited)
+       test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
        cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
+       workspace-repos:        ''                 # optional; default is ''      (newline-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
-       workspace-repos:        ''                 # optional; default is ''      (newline-delimited)
    ```
 
    All parameters are optional.
@@ -125,8 +125,10 @@ Aside from the [CLI interface](#cli-usage) outlined above, there are two ways to
        id-token: write  # required by actions/deploy-pages
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
+       test-args:              '-tags test'       # optional; default is ''      (space-delimited)
        test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
        cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
+       workspace-repos:        ''                 # optional; default is ''      (newline-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```
