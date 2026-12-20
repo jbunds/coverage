@@ -169,7 +169,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	ew  := newErrorWriter(buf)
 
 	relPath := strings.Repeat("../", strings.Count(unit.profile.FileName, "/"))
-	rg.writePreamble(ew, relPath, unit.profile.FileName)
+	writePreamble(ew, relPath, unit.profile.FileName)
 
 	fileAST := rg.globalASTs[srcFile]
 	if fileAST == nil {
@@ -256,7 +256,7 @@ func renderCovHTML(ctx context.Context, ew stickyWriter, lines []annotatedLine) 
 
 // writePreamble writes the preamble portion of the HTML
 // content common to every generated Go source HTML file.
-func (rg *reportGenerator) writePreamble(ew stickyWriter, relPath, srcPath string) {
+func writePreamble(ew stickyWriter, relPath, srcPath string) {
 	ew.write("<!DOCTYPE html>\n")
 	ew.write("<html lang=\"en\">\n")
 	ew.write("<head>\n")

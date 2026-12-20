@@ -397,10 +397,9 @@ func TestWriteTemplateFile(t *testing.T) {
 
 func TestWritePreambleAndPostamble(t *testing.T) {
 	t.Parallel()
-	rg := new(reportGenerator)
 	sb := new(strings.Builder)
 	ew := newErrorWriter(sb)
-	rg.writePreamble(ew, `../"evil"/`, `pkg/<script>&"x".go`)
+	writePreamble(ew, `../"evil"/`, `pkg/<script>&"x".go`)
 	writePostamble(ew, `../"evil"/child.js`)
 	if err := ew.err(); err != nil {
 		t.Fatalf("unexpected error: %v", err)
