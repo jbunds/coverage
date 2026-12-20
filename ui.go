@@ -270,7 +270,9 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 	return nil
 }
 
-// inheritedListener checks if file descriptor 3 is an open socket passed by a parent process.
+// inheritedListener checks if file descriptor 3 is an open socket
+// passed by a parent process, and assumes that fd 3 is exclusively
+// used for the child HTTP server's listening socket.
 func inheritedListener() net.Listener {
 	// probe fd 3 to confirm it's a socket before net.FileListener registers it with the runtime poller
 	if _, err := syscall.GetsockoptInt(3, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil { return nil }
