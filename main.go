@@ -317,21 +317,15 @@ func (rg *reportGenerator) registerModPath(goModFile string) error {
 // by reading the git remote origin and normalizing it to an HTTP(S) URL,
 // falling back to the module path if no remote is configured.
 func (rg *reportGenerator) resolveRepoURLs(runner runner) error {
-	// handles custom import paths (a.k.a. "vanity URLs") resolved via the `go-import`
-	// <meta> tag discovery mechanism described in go.dev/ref/mod#vcs-find:
-	//
-	//   <meta name="go-import" content="import-prefix vcs repo-root subdir">
-	//
-	// see also:
-	//
-	//   pkg.go.dev/cmd/go#hdr-Fully_qualified_import_paths
-
 	for i, goModFile := range rg.goModFiles {
 		cmd      := exec.Command("git", "config", "--get", "remote.origin.url")
 		cmd.Dir   = filepath.Dir(goModFile)
 		out, err := runner.Output(cmd)
 		if err != nil {
-			rg.repoURLs = append(rg.repoURLs, "https://" + rg.modPaths[i]) // fallback to module path
+			// fallback: module path is a valid URL; vanity URLs resolve via go-import:
+			//   - go.dev/ref/mod#vcs-find
+			//   - pkg.go.dev/cmd/go#hdr-Fully_qualified_import_paths
+			rg.repoURLs = append(rg.repoURLs, "https://" + rg.modPaths[i])
 			continue
 		}
 
