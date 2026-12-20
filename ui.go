@@ -74,7 +74,7 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 
 	branch := os.Getenv("COVERAGE_BASELINE_BRANCH")
 	shasum := os.Getenv("COVERAGE_BASELINE_SHASUM")
-	if branch != "" && shasum != "" {
+	if len(baseline) > 0 && branch != "" && shasum != "" {
 		ew.write(fmt.Sprintf("Coverage delta vs. prior successful run on `%s` (`%s`)\n\n", branch, shasum[:7]))
 	}
 

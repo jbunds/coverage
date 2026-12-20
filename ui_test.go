@@ -198,8 +198,6 @@ func TestPrintMarkdownSummary_Header(t *testing.T) {
 		t.Fatalf("printMarkdownSummary() unexpected error: %v", err)
 	}
 	want := strings.Join([]string{
-		"Coverage delta vs. prior successful run on `main` (`abcdef1`)",
-		"",
 		"| File | Coverage |",
 		"| :--- | :------- |",
 		"| `foo` | 10.00% |",
