@@ -178,7 +178,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 
 	if err := renderCovHTML(ctx, ew, annotateSource(
 		fileAST, rg.globalFset.File(fileAST.Pos()), src, rg.globalTypes[srcFile], unit.profile)); err != nil {
-		return fmt.Errorf("cannot annotate source file %q: %v", srcFile, err)
+		return fmt.Errorf("cannot annotate source file %q: %w", srcFile, err)
 	}
 
 	writePostamble(ew, relPath + childJS)

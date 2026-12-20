@@ -239,7 +239,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 
 		root, err := rg.fsys.OpenRoot(fv.outDir)
 		if err != nil {
-			return nil, fmt.Errorf("cannot open %q: %v", fv.outDir, err)
+			return nil, fmt.Errorf("cannot open %q: %w", fv.outDir, err)
 		}
 		rg.outRoot = root
 	}
