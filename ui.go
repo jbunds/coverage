@@ -126,6 +126,25 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 		}
 		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
 	}
+
+	current := make(map[string]struct{}, len(summary.rows))
+	for _, row := range summary.rows {
+		current[row.path] = struct{}{}
+	}
+
+	deletedPaths := make([]string, 0, len(baseline))
+	for path := range baseline {
+		if _, ok := current[path]; !ok {
+			deletedPaths = append(deletedPaths, path)
+		}
+	}
+
+	slices.Sort(deletedPaths)
+	for _, path := range deletedPaths {
+		priorPct := baseline[path].percent() * 100
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% | - | 🗑️ -%.2f%% |\n", path, priorPct, priorPct))
+	}
+
 	return unchanged
 }
 

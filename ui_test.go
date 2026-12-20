@@ -312,6 +312,26 @@ func TestWriteDeltaTable(t *testing.T) {
 			"| File | Prior | Now | Δ |",
 			"| :--- | :---- | :-- | :-- |\n"}, "\n"),
 		wantUnchanged: 2,
+	}, {
+		name: "deleted files",
+		summary: coverageSummary{
+			rows: []coverageRow{
+				{path: "intact one", percent: 10.0},
+				{path: "intact two", percent: 30.0},
+			},
+		},
+		baseline: map[string]coverage{
+			"intact one":  {covered: 10, total: 100},
+			"deleted one": {covered: 20, total: 100},
+			"intact two":  {covered: 30, total: 100},
+			"deleted two": {covered: 40, total: 100},
+		},
+		want: strings.Join([]string{
+			"| File | Prior | Now | Δ |",
+			"| :--- | :---- | :-- | :-- |",
+			"| `deleted one` | 20.00% | - | 🗑️ -20.00% |",
+			"| `deleted two` | 40.00% | - | 🗑️ -40.00% |\n"}, "\n"),
+			wantUnchanged: 2,
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
