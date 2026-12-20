@@ -100,13 +100,18 @@ func (m *mockRunner) Output(cmd *exec.Cmd) ([]byte, error) {
 
 // mockPkgLoader is a pkgLoader that dispatches on cfg.Dir and captures the last config.
 type mockPkgLoader struct {
-	cfg     *packages.Config
-	results map[string]loadResult
+	cfg      *packages.Config
+	results  map[string]loadResult
+	patterns map[string][]string // cfg.Dir patterns passed to Load
 }
 
-func (l *mockPkgLoader) Load(cfg *packages.Config, _ ...string) ([]*packages.Package, error) {
+func (l *mockPkgLoader) Load(cfg *packages.Config, patterns ...string) ([]*packages.Package, error) {
 	l.cfg = cfg
-	r    := l.results[cfg.Dir]
+	if l.patterns == nil {
+		l.patterns = make(map[string][]string)
+	}
+	l.patterns[cfg.Dir] = patterns
+	r := l.results[cfg.Dir]
 	return r.pkgs, r.err
 }
 

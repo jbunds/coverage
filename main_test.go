@@ -193,14 +193,15 @@ func TestPkgPaths(t *testing.T) {
 func TestPrimeCaches(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name       string
-		tags       string
-		goModFiles []string
-		modPaths   []string
-		profiles   []*cover.Profile
-		pkgLoader  pkgLoader
-		want       map[string]string
-		wantErr    error
+		name         string
+		tags         string
+		goModFiles   []string
+		modPaths     []string
+		profiles     []*cover.Profile
+		pkgLoader    pkgLoader
+		want         map[string]string
+		wantPatterns map[string][]string
+		wantErr      error
 	}{{
 		name:       "succeeds",
 		goModFiles: []string{"go.mod"},
@@ -252,6 +253,28 @@ func TestPrimeCaches(t *testing.T) {
 		},
 		want: map[string]string{"github.com/foo/bar": "github.com/foo/bar"},
 	}, {
+		name:       "nested workspace: longest module prefix wins",
+		goModFiles: []string{"go.mod", "baz/go.mod"},
+		modPaths:   []string{"github.com/foo/bar", "github.com/foo/bar/baz"},
+		profiles:   []*cover.Profile{
+			{FileName: "github.com/foo/bar/baz.go"},
+			{FileName: "github.com/foo/bar/baz/pkg/foo.go"},
+		},
+		pkgLoader:  &mockPkgLoader{
+			results: map[string]loadResult{
+				".":   {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar",         GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
+				"baz": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar/baz/pkg", GoFiles: []string{"github.com/foo/bar/baz/pkg/foo.go"}}}},
+			},
+		},
+		want: map[string]string{
+			"github.com/foo/bar":         "github.com/foo/bar",
+			"github.com/foo/bar/baz/pkg": "github.com/foo/bar/baz/pkg",
+		},
+		wantPatterns: map[string][]string{
+			".":   {"github.com/foo/bar"},
+			"baz": {"github.com/foo/bar/baz/pkg"},
+		},
+	}, {
 		name:       "packages.Load fails",
 		goModFiles: []string{"go.mod"},
 		modPaths:   []string{"this/will/fail"},
@@ -285,6 +308,11 @@ func TestPrimeCaches(t *testing.T) {
 			if ml, ok := tt.pkgLoader.(*mockPkgLoader); ok && tt.tags != "" {
 				if diff := cmp.Diff([]string{"-tags", tt.tags}, ml.cfg.BuildFlags); diff != "" {
 					t.Errorf("BuildFlags mismatch (-want +got):\n%s", diff)
+				}
+			}
+			if ml, ok := tt.pkgLoader.(*mockPkgLoader); ok && tt.wantPatterns != nil {
+				if diff := cmp.Diff(tt.wantPatterns, ml.patterns, cmpopts.SortSlices(strings.Compare)); diff != "" {
+					t.Errorf("patterns mismatch (-want +got):\n%s", diff)
 				}
 			}
 		})

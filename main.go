@@ -367,6 +367,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 	if err := ctx.Err(); err != nil { return err }
 
 	pkgPaths  := rg.pkgPaths()
+	pkgToMod  := rg.assignPkgsToMods(pkgPaths)
 	totalPkgs := len(pkgPaths)
 
 	pkgsProg := progress.New(ctx, uint64(totalPkgs), progressWriter)
@@ -383,10 +384,9 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 	elapsed := time.Now()
 
 	for i, goModFile := range rg.goModFiles {
-		modPath := rg.modPaths[i]
 		var modPkgPaths []string
-		for _, p := range pkgPaths {
-			if p == modPath || strings.HasPrefix(p, modPath + "/") {
+		for p, modIdx := range pkgToMod {
+			if modIdx == i {
 				modPkgPaths = append(modPkgPaths, p)
 			}
 		}
@@ -468,19 +468,39 @@ func (rg *reportGenerator) pkgPaths() []string {
 	return allPaths
 }
 
+// assignPkgsToMods maps each package path to the index of the module
+// with the longest matching prefix (innermost module in a workspace).
+func (rg *reportGenerator) assignPkgsToMods(pkgPaths []string) map[string]int {
+	pkgToMod := make(map[string]int, len(pkgPaths))
+	for _, p := range pkgPaths {
+		bestIdx, bestLen := -1, -1
+		for i, modPath := range rg.modPaths {
+			if p == modPath || strings.HasPrefix(p, modPath + "/") {
+				if len(modPath) > bestLen {
+					bestIdx, bestLen = i, len(modPath)
+				}
+			}
+		}
+		if bestIdx >= 0 {
+			pkgToMod[p] = bestIdx
+		}
+	}
+	return pkgToMod
+}
+
 // loadPackages awaits the loading of all packages comprising a module, reporting progress on each tick.
-func loadPackages(ctx context.Context, p loadParams, totalPkgs int) (allPkgs []*packages.Package, totalASTFiles int, err error) {
+func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []*packages.Package, totalASTFiles int, err error) {
 	if err = ctx.Err(); err != nil { return }
 
-	ticker := time.NewTicker(p.tickInterval)
+	ticker := time.NewTicker(lp.tickInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case res := <-p.loadCh:
+		case res := <-lp.loadCh:
 			if res.err != nil { err = res.err; return }
 			allPkgs = append(allPkgs, res.pkgs...)
-			p.prog.Report(float64(len(res.pkgs)), "loaded " + strconv.Itoa(len(allPkgs)) + " packages")
+			lp.prog.Report(float64(len(res.pkgs)), "loaded " + strconv.Itoa(len(allPkgs)) + " packages")
 			for _, pkg := range res.pkgs {
 				totalASTFiles += len(pkg.Syntax)
 			}
@@ -489,8 +509,8 @@ func loadPackages(ctx context.Context, p loadParams, totalPkgs int) (allPkgs []*
 			err = ctx.Err()
 			return
 		case <-ticker.C:
-			n := int(time.Since(p.elapsed) / p.tickInterval) % len(p.spinner)
-			p.prog.Report(0, string(p.spinner[n]) + " type-checking " + strconv.Itoa(totalPkgs) + " package(s)")
+			n := int(time.Since(lp.elapsed) / lp.tickInterval) % len(lp.spinner)
+			lp.prog.Report(0, string(lp.spinner[n]) + " type-checking " + strconv.Itoa(totalPkgs) + " package(s)")
 		}
 	}
 }
