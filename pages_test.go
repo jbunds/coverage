@@ -420,7 +420,7 @@ func TestWritePreambleAndPostamble(t *testing.T) {
 		`</html>`,
 	}, "\n")
 	if diff := cmp.Diff(want, sb.String()); diff != "" {
-		t.Errorf("writePreamble/writePostamble mismatch (-want +got):\n%s", diff)
+		t.Errorf("writePreamble / writePostamble mismatch (-want +got):\n%s", diff)
 	}
 }
 

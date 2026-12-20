@@ -167,7 +167,7 @@ func run() int {
 
 	emitCov := rg.covState.printCoverage
 
-	if os.Getenv("GITHUB_ACTIONS") != "" {
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
 		var baseline map[string]coverage
 		if path := os.Getenv("COVERAGE_BASELINE"); path != "" {
 			if _, err := os.Stat(path); err == nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
