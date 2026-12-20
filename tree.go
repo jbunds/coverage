@@ -9,7 +9,6 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -194,10 +193,6 @@ func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, s
 		if err := group.Wait(); err != nil {
 			return nil, err
 		}
-
-		slices.SortFunc(childResults, func(a, b *entryResult) int {
-			return strings.Compare(a.srcBasename, b.srcBasename)
-		})
 
 		for _, res := range childResults {
 			dirCovered.Add(res.covered)
