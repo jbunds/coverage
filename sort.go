@@ -37,7 +37,11 @@ func (o *sortOrder) Set(val string) error {
 	return fmt.Errorf("must be one of (%s)", strings.Join(names, ", "))
 }
 
-// sortOrderNames returns the display names for each sortOrder constant, indexed by value.
+// sortOrderNames returns the display names for each sortOrder constant,
+// indexed by value.
+//
+// Allocated twice per invocation per the String (flag registration)
+// and Set (per fs.Parse) methods above.
 func sortOrderNames() []string {
 	return []string{
 		lex:        "lex",
