@@ -52,7 +52,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		return nil, errors.New("no value specified for -outdir")
 	}
 
-	if httpServer && (outDir == "/dev/null" || strings.EqualFold(outDir, "nul")) {
+	if httpServer && isNullDevice(outDir) {
 		fs.Usage()
 		return nil, errors.New("-s cannot be used when -outdir is not a regular directory")
 	}

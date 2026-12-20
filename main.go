@@ -227,7 +227,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	}
 
 	rg.covState.sort = fv.sortOrder.bind(rg.covState)
-	rg.write         = fv.outDir != "/dev/null" && !strings.EqualFold(fv.outDir, "nul")
+	rg.write         = !isNullDevice(fv.outDir)
 
 	if rg.write {
 		info, err := rg.fsys.Stat(fv.outDir)
@@ -516,4 +516,9 @@ func splitGoModFiles(s string) []string {
 		files[i] = filepath.Clean(f)
 	}
 	return files
+}
+
+// isNullDevice reports whether path refers to the OS null device.
+func isNullDevice(path string) bool {
+	return path == "/dev/null" || strings.EqualFold(path, "nul")
 }
