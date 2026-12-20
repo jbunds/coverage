@@ -22,6 +22,10 @@ import (
 	"golang.org/x/term"
 )
 
+// deltaEpsilon is the minimum coverage delta (in percentage points)
+// to consider a file changed; below this, it is treated as unchanged.
+const deltaEpsilon = 0.005
+
 // coverageRow holds the coverage percentage for a single file.
 type coverageRow struct {
 	path    string
@@ -38,6 +42,7 @@ type coverageSummary struct {
 func (cs *coverageState) printCoverage(w io.Writer) error {
 	summary    := cs.summary()
 
+	// len() is byte count, not display width, so non-ASCII filenames may be rendered misaligned
 	maxPathLen := len(slices.MaxFunc(summary.rows, func(a, b coverageRow) int {
 		return cmp.Compare(len(a.path), len(b.path))
 	}).path)
@@ -66,7 +71,7 @@ func (cs *coverageState) printCoverage(w io.Writer) error {
 // intended for use in CI workflows (e.g., appended to GITHUB_STEP_SUMMARY).
 //
 // If baseline is non-empty, a delta table is emitted showing
-// files with a coverage delta exceeding 0.005%; the remainder
+// files with a coverage delta exceeding deltaEpsilon%; the remainder
 // are collapsed into a <details> block.
 func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]coverage) error {
 	summary := cs.summary()
@@ -115,7 +120,7 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 		}
 		priorPct := prior.percent() * 100
 		delta    := row.percent - priorPct
-		if math.Abs(delta) < 0.005 {
+		if math.Abs(delta) < deltaEpsilon {
 			unchanged++
 			continue
 		}
@@ -156,13 +161,13 @@ func (cs *coverageState) writeTotalRow(ew *errorWriter, summary coverageSummary,
 	}
 	priorTotal := totalPrior.percent() * 100
 	totalDelta := summary.total - priorTotal
-	if math.Abs(totalDelta) < 0.005 {
+	if math.Abs(totalDelta) < deltaEpsilon {
 		totalDelta = 0
 	}
 	indicator := "➡️"
-	if totalDelta > 0.005 {
+	if totalDelta > 0 {
 		indicator = "📈"
-	} else if totalDelta < -0.005 {
+	} else if totalDelta < 0 {
 		indicator = "📉"
 	}
 	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** | **%.2f%%** | %s **%.2f%%** |\n", priorTotal, summary.total, indicator, totalDelta))
@@ -174,7 +179,7 @@ func (cs *coverageState) writeUnchangedDetails(ew *errorWriter, summary coverage
 	ew.write("| File | Coverage |\n| :--- | :------- |\n")
 	for _, row := range summary.rows {
 		prior, ok := baseline[row.path]
-		if !ok || math.Abs(row.percent - prior.percent() * 100) >= 0.005 {
+		if !ok || math.Abs(row.percent - prior.percent() * 100) >= deltaEpsilon {
 			continue
 		}
 		ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
