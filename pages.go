@@ -196,8 +196,9 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	return nil
 }
 
-// renderCovHTML renders the HTML content for a single *.go.html file, with
-// green (covered) and red (uncovered) lines to indicate test coverage.
+// renderCovHTML renders the HTML for a single *.go.html file,
+// wrapping each function in a collapsible <div class="func"> element,
+// and attaching data-line attributes for the line-number gutter.
 func renderCovHTML(ctx context.Context, ew stickyWriter, lines []annotatedLine) error {
 	if err := ctx.Err(); err != nil { return err }
 
