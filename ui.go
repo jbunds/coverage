@@ -77,8 +77,8 @@ func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]c
 	summary := cs.summary()
 	ew      := newErrorWriter(w)
 
-	branch := os.Getenv("COVERAGE_BASELINE_BRANCH")
-	shasum := os.Getenv("COVERAGE_BASELINE_SHASUM")
+	branch := os.Getenv(envCovBaselineBranch)
+	shasum := os.Getenv(envCovBaselineSHASum)
 	if len(baseline) > 0 && branch != "" && shasum != "" {
 		ew.write(fmt.Sprintf("Coverage delta vs. prior successful run on `%s` (`%s`)\n\n", branch, shasum[:7]))
 	}
@@ -326,7 +326,7 @@ func openBrowser(runner runner, url string) error {
 // isTerm determines if the specified writer is connected to a terminal.
 func isTerm(v any) bool {
 	if testing.Testing()                     ||
-	   os.Getenv("GITHUB_ACTIONS") == "true" || // https://docs.github.com/actions/reference/workflows-and-actions/variables
+	   os.Getenv(envGitHubActions) == "true" || // https://docs.github.com/actions/reference/workflows-and-actions/variables
 	   os.Getenv("CI"            ) == "true" { return false }
 	fd := getFD(v)
 	if fd < 0 { return false }

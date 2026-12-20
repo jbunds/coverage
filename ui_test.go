@@ -184,8 +184,8 @@ func TestPrintMarkdownSummary_WithBaseline(t *testing.T) {
 
 func TestPrintMarkdownSummary_Header(t *testing.T) {
 	// t.Setenv mutates process-global state and will panic if combined with t.Parallel
-	t.Setenv("COVERAGE_BASELINE_BRANCH", "main")
-	t.Setenv("COVERAGE_BASELINE_SHASUM", "abcdef1234567")
+	t.Setenv(envCovBaselineBranch, "main")
+	t.Setenv(envCovBaselineSHASum, "abcdef1234567")
 
 	cov    := map[string]coverage{"foo": {covered: 10, total: 100}}
 	cs     := &coverageState{cov: cov}

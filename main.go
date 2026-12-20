@@ -47,6 +47,11 @@ const (
 	styleCSS  = "style.css"              // CSS  file included by index.html and generated HTML
 	syntaxCSS = "syntax.css"             // CSS  file included by generated HTML
 	childJS   = "child.js"               // JS   file included by generated HTML
+
+	envGitHubActions     = "GITHUB_ACTIONS"
+	envCovBaseline       = "COVERAGE_BASELINE"
+	envCovBaselineSHASum = "COVERAGE_BASELINE_SHASUM"
+	envCovBaselineBranch = "COVERAGE_BASELINE_BRANCH"
 )
 
 //go:embed assets/*
@@ -167,9 +172,9 @@ func run() int {
 
 	emitCov := rg.covState.printCoverage
 
-	if os.Getenv("GITHUB_ACTIONS") == "true" {
+	if os.Getenv(envGitHubActions) == "true" {
 		var baseline map[string]coverage
-		if path := os.Getenv("COVERAGE_BASELINE"); path != "" {
+		if path := os.Getenv(envCovBaseline); path != "" {
 			if _, err := os.Stat(path); err == nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
 				baseline, err = parseBaseline(path)
 				if err != nil {
