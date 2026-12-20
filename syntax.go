@@ -94,6 +94,8 @@ func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos) string {
 		return "comment"
 
 	case token.IDENT:
+		// precedence: specific > generic within each color group
+		// in practice, maps are disjoint for valid ASTs, so order is a tiebreaker only
 		switch {
 		case c.typeExprPos[pos]:    return "type"  // type references
 		case c.fieldPos[pos]:       return "field" // struct field names
@@ -109,7 +111,7 @@ func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos) string {
 }
 
 func (c *syntaxClassifier) visitImportSpec(x *ast.ImportSpec) {
-	c.importPos[x.Path.Pos()] = true
+	c.importPos[x.Path.Pos()] = true // x.Path is guaranteed to be non-nil for parser-produced ASTs
 }
 
 func (c *syntaxClassifier) visitFuncDecl(x *ast.FuncDecl) {
@@ -163,7 +165,7 @@ func (c *syntaxClassifier) visitCallExpr(x *ast.CallExpr) {
 				return
 			}
 		}
-		c.funcPos[fun.NamePos] = true
+		c.funcPos[fun.NamePos] = true // unresolvable call targets are assumed to be functions
 	}
 }
 
