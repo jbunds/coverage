@@ -1,12 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'bun:test'
-// TODO(jbunds): replace `?n=${n++}` cache-busting with vi.resetModules() once Bun 1.5 stable ships
+// TODO(jbunds): replace `?n=${n++}` cache-busting with vi.resetModules() once Bun 1.5 stable ships;
+//
+//               once Bun 1.5 is adopted, the code that performs the dance to de-duplicate the
+//               multiple `message` listeners that accumulate across tests can be removed
 
-let n = 0
+let n               = 0
+let messageHandlers = []
+
+const origAddEventListener = window.addEventListener.bind(window)
+
+window.addEventListener = (type, handler, ...rest) => {
+  if (type === 'message') messageHandlers.push(handler)
+  origAddEventListener(type, handler, ...rest)
+}
 
 describe('events.js (single-module: no dropdown menu)', () => {
   let postMessageSpy
 
   beforeEach(() => {
+    for (const h of messageHandlers) window.removeEventListener('message', h)
+    messageHandlers = []
     document.body.innerHTML = `
       <iframe id="code"></iframe>
       <button id="theme"></button>

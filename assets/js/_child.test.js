@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'bun:test'
 // TODO(jbunds): replace `?n=${n++}` cache-busting with vi.resetModules() once Bun 1.5 stable ships
+//
+//               once Bun 1.5 is adopted, the code that performs the dance to de-duplicate the
+//               multiple `message` listeners that accumulate across tests can be removed
+
 
 let n               = 0
 let messageHandlers = []
