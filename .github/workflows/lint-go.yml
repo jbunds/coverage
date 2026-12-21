@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:    &go_files
       - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.golangci.yml'
       - '.github/workflows/lint-go.yml'
   push:
     branches: [main]
