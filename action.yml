@@ -71,13 +71,14 @@ runs:
         TEST_ARGS: ${{ inputs.test-args }}
         TEST_PKGS: ${{ inputs.test-pkgs }}
       run: |
-        # shellcheck disable=SC2046,SC2086 # intentional word splitting for go test args and pkgs
+        IFS=, read -ra pkgs <<< "$TEST_PKGS"
+              read -ra args <<< "$TEST_ARGS"
         go test \
           -covermode=atomic \
           -coverprofile=cover.out \
           -coverpkg="$COVER_PKG" \
-          $TEST_ARGS \
-          $(echo "$TEST_PKGS" | tr , ' ')
+          "${args[@]}" \
+          "${pkgs[@]}"
 
     - name:  coverage threshold
       id:    coverage_threshold
