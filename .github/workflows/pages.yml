@@ -44,7 +44,7 @@ on:
         default:     coverage_report
       workspace-repos:
         type:        string
-        description: newline-separated list of GitHub repos ("owner/repo") to check out
+        description: comma-delimited list of GitHub repos ("owner/repo") to check out
         default:     ''
 
 permissions: {}
@@ -65,11 +65,12 @@ jobs:
         env:
           REPOS: ${{ inputs.workspace-repos }}
         run: |
-          while IFS= read -r repo; do
+          IFS=, read -ra repos <<< "$REPOS"
+          for repo in "${repos[@]}"; do
             name=$(basename "$repo")
             echo "checking out $repo -> ./$name"
             git clone --depth 1 "https://github.com/$repo.git" "$name"
-          done <<< "$REPOS"
+          done
       - name: Go test coverage report
         uses: jbunds/coverage@v1
         with:

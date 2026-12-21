@@ -25,12 +25,7 @@ jobs:
       id-token: write
     uses: ./.github/workflows/pages.yml
     with:
-      go-mod:    go.mod
-      cover-pkg: .,./fractal/...,./progress/...
-      test-pkgs: |-
-        .
-        ./fractal/...
-        ./progress/...
-      workspace-repos: |-
-        jbunds/fractal
-        jbunds/progress
+      go-mod:          go.mod
+      cover-pkg:       .,./fractal/...,./progress/...
+      test-pkgs:       .,./fractal/...,./progress/...
+      workspace-repos: jbunds/fractal,jbunds/progress

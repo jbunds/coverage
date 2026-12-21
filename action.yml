@@ -36,7 +36,7 @@ inputs:
     description: path to the root of the HTML coverage report
     default:     coverage_report
   workspace-repos:
-    description: newline-separated list of GitHub repos ("owner/repo") to check out
+    description: comma-delimited list of GitHub repos ("owner/repo") to check out
     default:     ''
 
 outputs:
@@ -58,13 +58,14 @@ runs:
         REPOS: ${{ inputs.workspace-repos }}
       run: |
         dirs=()
-        while IFS= read -r repo; do
+        IFS=, read -ra repos <<< "$REPOS"
+        for repo in "${repos[@]}"; do
           if [[ ! "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
             echo "::error::invalid repo path: $repo"
             exit 1
           fi
           dirs+=("./$(basename "$repo")")
-        done <<< "$REPOS"
+        done
         go work init . "${dirs[@]}"
 
     - name:  test

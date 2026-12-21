@@ -119,7 +119,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
        test-args:              '-tags test'       # optional; default is ''      (space-delimited)
        test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
        cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
-       workspace-repos:        'user/project'     # optional; default is ''      (newline-delimited)
+       workspace-repos:        'user/project'     # optional; default is ''      (comma-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```
@@ -152,7 +152,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
        test-args:              '-tags test'       # optional; default is ''      (space-delimited)
        test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
        cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
-       workspace-repos:        'user/project'     # optional; default is ''      (newline-delimited)
+       workspace-repos:        'user/project'     # optional; default is ''      (comma-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```
