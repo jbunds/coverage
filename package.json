@@ -2,7 +2,6 @@
   "name": "coverage",
   "type": "module",
   "dependencies": {
-    "@puppeteer/replay": "^4.0.2",
     "ghost-cursor": "^1.4.4",
     "puppeteer": "^26.1.0"
   },
