@@ -53,12 +53,16 @@ runs:
     - name:  init workspace
       id:    init_workspace
       shell: bash
-      if:    inputs.workspace-repos != ''
+      if:    inputs.workspace-repos != '' && hashFiles('go.work') == ''
       env:
         REPOS: ${{ inputs.workspace-repos }}
       run: |
         dirs=()
         while IFS= read -r repo; do
+          if [[ ! "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::invalid repo path: $repo"
+            exit 1
+          fi
           dirs+=("./$(basename "$repo")")
         done <<< "$REPOS"
         go work init . "${dirs[@]}"
