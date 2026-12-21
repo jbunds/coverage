@@ -62,8 +62,22 @@ document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
   syncExpandButtonText()
 })
 
-document.querySelector('.dropdown-wrapper')?.addEventListener('mouseleave', () => {
+const wrapper = document.querySelector('.dropdown-wrapper')
+
+wrapper?.addEventListener('mouseleave', () => {
   document.getElementById('modules-menu').checked = false
+})
+
+document.addEventListener('click', (e) => {
+  if (wrapper && !wrapper.contains(e.target)) {
+    document.getElementById('modules-menu').checked = false
+  }
+})
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('modules-menu').checked = false
+  }
 })
 
 document.getElementById('lines').addEventListener('click', () => {
