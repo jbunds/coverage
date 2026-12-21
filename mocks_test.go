@@ -7,10 +7,11 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"sync"
 	"time"
 
-	"golang.org/x/tools/go/packages"
 	"github.com/google/go-cmp/cmp"
+	"golang.org/x/tools/go/packages"
 )
 
 // mockFS is a test double that satisfies both fsHandle and rootHandle,
@@ -24,6 +25,7 @@ type mockFS struct {
 	mkdirAllFails  bool
 	writeFileFails bool
 	files          map[string][]byte
+	mu             sync.Mutex
 }
 
 func (m *mockFS) Name()                string               { return ""                      }
@@ -39,7 +41,9 @@ func (m *mockFS) ReadDir(name string) ([]fs.DirEntry, error) {
 
 func (m *mockFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
 	if m.writeFileFails { return errors.New("WriteFile failed") }
+	m.mu.Lock()
 	m.files[name] = data
+	m.mu.Unlock()
 	return nil
 }
 

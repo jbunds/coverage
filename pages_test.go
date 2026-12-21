@@ -20,6 +20,18 @@ import (
 
 func TestWriteCovHTMLFiles(t *testing.T) {
 	t.Parallel()
+	preamble := strings.Join([]string{
+		`<!DOCTYPE html>`,
+		`<html lang="en">`,
+		`<head>`,
+		`<meta charset="utf-8">`,
+		`<link rel="icon"       href="../../favicon.ico" type="image/vnd.microsoft.icon">`,
+		`<link rel="stylesheet" href="../../style.css">`,
+		`<link rel="stylesheet" href="../../syntax.css">`}, "\n")
+	postamble := strings.Join([]string{
+		`<script src="../../child.js"></script>`,
+		`</body>`,
+		`</html>`}, "\n")
 	tests := []struct {
 		name           string
 		fsys           fs.FS
@@ -71,26 +83,40 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 					``,
 				}, "\n")),
 			},
+			"boo/hoo/bug.go": &fstest.MapFile{
+				Data: []byte(strings.Join([]string{
+					`package pants`,
+					``,
+					`import "fmt"`,
+					``,
+					`func pants() { fmt.Println("hello, pants") }`,
+					``,
+				}, "\n")),
+			},
 		},
 		modPath:     "foo",
-		pkgDirCache: map[string]string{"foo/bar": "foo/bar"},
-		profiles:    []*cover.Profile{{
-			FileName:  "foo/bar/baz.go",
-			Blocks: []cover.ProfileBlock{{
+		pkgDirCache: map[string]string{
+			"foo/bar": "foo/bar",
+			"boo/hoo": "boo/hoo",
+		},
+		profiles: []*cover.Profile{{
+			FileName: "foo/bar/baz.go",
+			Blocks:   []cover.ProfileBlock{{
 				StartLine: 18, StartCol: 2,
 				EndLine:   19, EndCol:   1,
 				NumStmt:    1, Count:    1,
 			}},
+		}, {
+			FileName: "boo/hoo/bug.go",
+			Blocks:   []cover.ProfileBlock{{
+				StartLine: 5, StartCol: 16,
+				EndLine:   5, EndCol:   42,
+				NumStmt:   1,
+			}},
 		}},
 		wantFiles: map[string]string{
 			"foo/bar/baz.go.html": strings.Join([]string{
-				`<!DOCTYPE html>`,
-				`<html lang="en">`,
-				`<head>`,
-				`<meta charset="utf-8">`,
-				`<link rel="icon"       href="../../favicon.ico" type="image/vnd.microsoft.icon">`,
-				`<link rel="stylesheet" href="../../style.css">`,
-				`<link rel="stylesheet" href="../../syntax.css">`,
+				preamble,
 				`<title>foo/bar/baz.go</title>`,
 				`</head>`,
 				`<body id="code" class="line-numbers">`,
@@ -131,9 +157,20 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				`    <div class="line" data-line="33"><span class="base">}</span></div>`,
 				`  </div>`,
 				`</div>`,
-				`<script src="../../child.js"></script>`,
-				`</body>`,
-				`</html>`}, "\n"),
+				postamble}, "\n"),
+			"boo/hoo/bug.go.html": strings.Join([]string{
+				preamble,
+				`<title>boo/hoo/bug.go</title>`,
+				`</head>`,
+				`<body id="code" class="line-numbers">`,
+				`<div class="line" data-line="1"><span class="kw">package</span> <span class="base">pants</span></div>`,
+				`<div class="line" data-line="2"></div>`,
+				`<div class="line" data-line="3"><span class="kw">import</span> <span class="string">&#34;fmt&#34;</span></div>`,
+				`<div class="line" data-line="4"></div>`,
+				`<div class="func"><input type="checkbox" id="func-0" checked/>`,
+				`  <label for="func-0" class="line" data-line="5"><span class="miss kw">func</span><span class="miss"> </span><span class="miss call">pants</span><span class="miss base">(</span><span class="miss base">)</span><span class="miss"> </span><span class="miss base">{</span><span class="miss"> </span><span class="miss base">fmt</span><span class="miss base">.</span><span class="miss call">Println</span><span class="miss base">(</span><span class="miss string">&#34;hello, pants&#34;</span><span class="base">)</span> <span class="base">}</span></label>`,
+				`</div>`,
+				postamble}, "\n"),
 			},
 	}, {
 		name:     "source does not exist",
