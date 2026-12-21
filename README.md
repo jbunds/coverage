@@ -187,6 +187,8 @@ the environment keeps the API surface minimal.
 If `COVERAGE_BASELINE` is set but the file does not exist (e.g., the artifact
 download failed), the tool falls back to a simple table with no delta.
 
+---
+
 ### Child HTTP server mode
 
 When file descriptor 3 is an inherited socket, the tool skips report generation
