@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [main]
     paths:    &css_js_and_ts_files
+      - 'biome.json'
+      - 'tsconfig.json'
       - '**/*.js'
       - '**/*.ts'
       - '**/*.css'
