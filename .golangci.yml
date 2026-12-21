@@ -130,6 +130,7 @@ linters:
             - "**/tree_sitter_oracle_test.go"
           allow:
             - fmt
+            - go/ast
             - go/build
             - go/scanner
             - go/token

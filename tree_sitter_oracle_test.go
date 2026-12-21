@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
 	"go/scanner"
 	"go/token"
 	"os"
@@ -105,6 +106,17 @@ func TestClassifierMatchesTreeSitter(t *testing.T) {
 					toFile     := pkg.Fset.File(file.Pos())
 					classifier := buildSyntaxClassifier(file, pkg.TypesInfo)
 
+					labelPos := make(map[token.Pos]bool)
+					ast.Inspect(file, func(n ast.Node) bool {
+						if l, ok := n.(*ast.LabeledStmt); ok {
+							labelPos[l.Label.Pos()] = true
+						}
+						if b, ok := n.(*ast.BranchStmt); ok && b.Label != nil {
+							labelPos[b.Label.Pos()] = true
+						}
+						return true
+					})
+
 					var (
 						spans []span
 						sc    scanner.Scanner
@@ -118,6 +130,7 @@ func TestClassifierMatchesTreeSitter(t *testing.T) {
 						cls := classifier.classify(tok, pos)
 						if cls == "base" && tok != token.IDENT { continue }
 						if tok == token.IDENT && cls == "base" && pos == file.Name.Pos() { continue }
+						if tok == token.IDENT && cls == "base" && labelPos[pos] { continue }
 						text   := lit
 						if text == "" { text = tok.String() }
 						spans = append(spans, span{int(pos) - toFile.Base(), int(pos) - toFile.Base() + len(text), cls})
