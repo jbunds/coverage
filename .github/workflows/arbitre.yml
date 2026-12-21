@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:    &actions_and_workflows_files
       - 'action.yml'
+      - '.github/arbitre.yml'
       - '.github/actions/**/action.yml'
       - '.github/workflows/*.yml'
   push:
