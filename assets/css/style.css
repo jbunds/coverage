@@ -94,18 +94,15 @@ button:active {
 }
 
 #tree {
+  position:         relative;
+  box-sizing:       border-box;
+  width:            100%;
+  padding:          10px;
+  margin:           0;
   overflow-y:       auto;
+  white-space:      nowrap;
   background-color: var(--bg-color);
   border-right:     1px solid #444;
-}
-
-#tree {
-  position:    relative;
-  box-sizing:  border-box;
-  width:       100%;
-  padding:     10px;
-  margin:      0;
-  white-space: nowrap;
 }
 
 #code { /* <iframe id="code"> and <body id="code"> */
