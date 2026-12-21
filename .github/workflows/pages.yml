@@ -20,19 +20,19 @@ on:
     inputs:
       go-mod:
         type:        string
-        description: comma-delimited list of path(s) to the module's go.mod or go.work file(s)
+        description: space-delimited list of path(s) to the module's go.mod or go.work file(s)
         default:     go.mod
       test-args:
         type:        string
-        description: additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
+        description: space-delimited list of additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
         default:     ''
       test-pkgs:
         type:        string
-        description: package patterns to test (comma-delimited, passed to `go test`)
+        description: space-delimited list of package patterns to test (passed as arguments to `go test`)
         default:     ./...
       cover-pkg:
         type:        string
-        description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
+        description: space-delimited list of package patterns included in test instrumentation scope (passed to `go test -coverpkg`)
         default:     ./...
       coverage-threshold:
         type:        string
@@ -44,7 +44,7 @@ on:
         default:     coverage_report
       workspace-repos:
         type:        string
-        description: comma-delimited list of GitHub repos ("owner/repo") to check out
+        description: space-delimited list of GitHub repos ("owner/repo") to check out
         default:     ''
 
 permissions: {}
@@ -65,7 +65,7 @@ jobs:
         env:
           REPOS: ${{ inputs.workspace-repos }}
         run: |
-          IFS=, read -ra repos <<< "$REPOS"
+          read -ra repos <<< "$REPOS"
           for repo in "${repos[@]}"; do
             name=$(basename "$repo")
             echo "checking out $repo -> ./$name"

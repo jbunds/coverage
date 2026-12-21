@@ -117,9 +117,9 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
        test-args:              '-tags test'       # optional; default is ''      (space-delimited)
-       test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
-       cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
-       workspace-repos:        'user/project'     # optional; default is ''      (comma-delimited)
+       test-pkgs:              './...'            # optional; default is './...' (space-delimited)
+       cover-pkg:              './...'            # optional; default is './...' (space-delimited)
+       workspace-repos:        'user/project'     # optional; default is ''      (space-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```
@@ -150,9 +150,9 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
      with:
        go-mod:                 'go.mod'           # optional; default is 'go.mod'
        test-args:              '-tags test'       # optional; default is ''      (space-delimited)
-       test-pkgs:              './...'            # optional; default is './...' (comma-delimited)
-       cover-pkg:              './...'            # optional; default is './...' (comma-delimited)
-       workspace-repos:        'user/project'     # optional; default is ''      (comma-delimited)
+       test-pkgs:              './...'            # optional; default is './...' (space-delimited)
+       cover-pkg:              './...'            # optional; default is './...' (space-delimited)
+       workspace-repos:        'user/project'     # optional; default is ''      (space-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
    ```

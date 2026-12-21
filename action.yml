@@ -18,16 +18,16 @@ branding:
 
 inputs:
   go-mod:
-    description: comma-delimited list of path(s) to the module's go.mod or go.work file(s)
+    description: space-delimited list of path(s) to the module's go.mod or go.work file(s)
     default:     go.mod
   test-args:
-    description: additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
+    description: space-delimited list of additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
     default:     ''
   test-pkgs:
-    description: package patterns to test (comma-delimited, passed to `go test`)
+    description: space-delimited list of package patterns to test (passed as arguments to `go test`)
     default:     ./...
   cover-pkg:
-    description: package instrumentation scope (comma-delimited list of Go package patterns, passed to `go test -coverpkg`)
+    description: space-delimited list of package patterns included in test instrumentation scope (passed to `go test -coverpkg`)
     default:     ./...
   coverage-threshold:
     description: coverage threshold percentage
@@ -36,7 +36,7 @@ inputs:
     description: path to the root of the HTML coverage report
     default:     coverage_report
   workspace-repos:
-    description: comma-delimited list of GitHub repos ("owner/repo") to check out
+    description: space-delimited list of GitHub repos ("owner/repo") to check out
     default:     ''
 
 outputs:
@@ -58,7 +58,7 @@ runs:
         REPOS: ${{ inputs.workspace-repos }}
       run: |
         dirs=()
-        IFS=, read -ra repos <<< "$REPOS"
+        read -ra repos <<< "$REPOS"
         for repo in "${repos[@]}"; do
           if [[ ! "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
             echo "::error::invalid repo path: $repo"
@@ -76,14 +76,16 @@ runs:
         TEST_ARGS: ${{ inputs.test-args }}
         TEST_PKGS: ${{ inputs.test-pkgs }}
       run: |
-        IFS=, read -ra pkgs <<< "$TEST_PKGS"
-              read -ra args <<< "$TEST_ARGS"
+        read -ra test_pkgs <<< "$TEST_PKGS"
+        read -ra test_args <<< "$TEST_ARGS"
+        read -ra cover_pkg <<< "$COVER_PKG"
+        cover_pkgs=$(IFS=,; echo "${cover_pkg[*]}")
         go test \
           -covermode=atomic \
           -coverprofile=cover.out \
-          -coverpkg="$COVER_PKG" \
-          "${args[@]}" \
-          "${pkgs[@]}"
+          -coverpkg="$cover_pkgs" \
+          "${test_args[@]}" \
+          "${test_pkgs[@]}"
 
     - name:  coverage threshold
       id:    coverage_threshold
@@ -114,10 +116,11 @@ runs:
         GO_MOD:                 ${{ inputs.go-mod                 }}
         COVERAGE_REPORT_OUTDIR: ${{ inputs.coverage-report-outdir }}
       run: |
-        gomod="$GO_MOD"
-        [ -f go.work ] && gomod=go.work
+        read -ra go_mod <<< "$GO_MOD"
+        go_mod_paths=$(IFS=,; echo "${go_mod[*]}")
+        [ -f go.work ] && go_mod_paths=go.work
         go run github.com/jbunds/coverage@v1 \
           -n \
-          -gomod="$gomod" \
+          -gomod="$go_mod_paths" \
           -coverprofile=cover.out \
           -outdir="$COVERAGE_REPORT_OUTDIR"
