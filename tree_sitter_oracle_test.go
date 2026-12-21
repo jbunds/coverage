@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"go/scanner"
 	"go/token"
 	"os"
@@ -50,7 +51,7 @@ func permittedClasses(capture string) []string {
 	case "variable":         return []string{"base", "call", "arg", "type", "field"} // classify() distinguishes these identifier sub-roles; tree-sitter-go does not
 	case "keyword":          return []string{"kw"}
 	case "property":         return []string{"base", "field", "call", "type"} // qualified type conversions (pkg.Type(x)) are syntactically identical to calls
-	case "type":             return []string{"type"}
+	case "type":             return []string{"type", "call"} // generic function calls (NewBox[int]()) are syntactically identical to type instantiations (Pair[string])
 	case "operator":         return []string{"oper"}
 	case "string":           return []string{"string", "number"} // @string also covers rune_literal in gotreesitter's query version
 	case "number":           return []string{"number"}
@@ -63,122 +64,164 @@ func permittedClasses(capture string) []string {
 func TestClassifierMatchesTreeSitter(t *testing.T) {
 	t.Parallel()
 
-	pkgs, err := packages.Load(&packages.Config{
-		Mode: packages.NeedSyntax   |
-		      packages.NeedTypesInfo,
-	}, ".")
-	if err != nil { t.Fatal(err) }
-	if len(pkgs) != 1 { t.Fatalf("expected 1 package, got %d", len(pkgs)) }
-
-	pkg := pkgs[0]
-	if len(pkg.Errors) > 0 { t.Fatalf("load errors: %v", pkg.Errors) }
-
 	entry := grammars.DetectLanguageByName("go")
 
-	for _, file := range pkg.Syntax {
-		name := pkg.Fset.File(file.Pos()).Name()
-		t.Run(filepath.Base(name), func(t *testing.T) {
+	tests := []struct{
+		name string
+		root string
+	}{
+		{"sut",    "."         },
+		{"golden", "./testdata"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			src, err := os.ReadFile(name); if err != nil { t.Fatal(err) } // #nosec G304
-
-			h, err := gotreesitter.NewHighlighter(entry.Language(), entry.HighlightQuery)
+			pkgs, err := packages.Load(&packages.Config{
+				Mode: packages.NeedSyntax | packages.NeedTypesInfo,
+				Dir:  tt.root,
+			}, ".")
 			if err != nil { t.Fatal(err) }
 
-			toFile     := pkg.Fset.File(file.Pos())
-			classifier := buildSyntaxClassifier(file, pkg.TypesInfo)
-
-			var (
-				spans []span
-				sc    scanner.Scanner
-			)
-
-			sc.Init(toFile, src, nil, scanner.ScanComments)
-
-			for {
-				pos, tok, lit := sc.Scan()
-				if tok == token.EOF { break }
-				cls := classifier.classify(tok, pos)
-				if cls == "base" && tok != token.IDENT { continue }
-				if tok == token.IDENT && cls == "base" && lit == file.Name.Name { continue }
-				text   := lit
-				if text == "" { text = tok.String() }
-				spans = append(spans, span{int(pos) - toFile.Base(), int(pos) - toFile.Base() + len(text), cls})
+			if len(pkgs) != 1 {
+				t.Fatalf("expected 1 package, got %d", len(pkgs))
 			}
 
-			oracleRanges := h.Highlight(src)
-			oracle       := make([]span, 0, len(oracleRanges))
-			for _, r := range oracleRanges {
-				if permittedClasses(r.Capture) == nil { continue }
-				oracle = append(oracle, span{int(r.StartByte), int(r.EndByte), r.Capture})
+			pkg := pkgs[0]
+			if len(pkg.Errors) > 0 {
+				t.Fatalf("load errors: %v", pkg.Errors)
 			}
 
-			sortSpans(oracle)
-			sortSpans(spans)
+			for _, file := range pkg.Syntax {
+				name := pkg.Fset.File(file.Pos()).Name()
+				t.Run(filepath.Base(name), func(t *testing.T) {
 
-			// tree-sitter-go splits string literals containing escape sequences into multiple nodes
-			//
-			// merge adjacent string spans to compensate
-			merged := make([]span, 0, len(oracle))
-			for _, s := range oracle {
-				if s.label == "string" && len(merged) > 0 && merged[len(merged) - 1].label == "string" {
-					merged[len(merged) - 1].end = s.end
-					continue
-				}
-				merged = append(merged, s)
-			}
-			oracle = merged
+					src, err := os.ReadFile(name); if err != nil { t.Fatal(err) } // #nosec G304
 
-			i, j := 0, 0
-			for i < len(oracle) && j < len(spans) {
-				if oracle[i].start == spans[j].start &&
-				   oracle[i].end   == spans[j].end   {
-					allowed := permittedClasses(oracle[i].label)
-					if !slices.Contains(allowed, spans[j].label) {
-						t.Errorf("span at [%d %d] class mismatch (allowed %v):\n  oracle:  %v\n  subject: %v",
-							oracle[i].start, oracle[i].end, allowed, oracle[i], spans[j])
-						return
+					h, err := gotreesitter.NewHighlighter(entry.Language(), entry.HighlightQuery)
+					if err != nil { t.Fatal(err) }
+
+					toFile     := pkg.Fset.File(file.Pos())
+					classifier := buildSyntaxClassifier(file, pkg.TypesInfo)
+
+					var (
+						spans []span
+						sc    scanner.Scanner
+					)
+
+					sc.Init(toFile, src, nil, scanner.ScanComments)
+
+					for {
+						pos, tok, lit := sc.Scan()
+						if tok == token.EOF { break }
+						cls := classifier.classify(tok, pos)
+						if cls == "base" && tok != token.IDENT { continue }
+						if tok == token.IDENT && cls == "base" && pos == file.Name.Pos() { continue }
+						text   := lit
+						if text == "" { text = tok.String() }
+						spans = append(spans, span{int(pos) - toFile.Base(), int(pos) - toFile.Base() + len(text), cls})
 					}
-					i++; j++
-					continue
-				}
 
-				// subject has a span the oracle doesn't (e.g., package qualifier in a type expr
-				// or a similar unclassified identifier that tree-sitter silently skips)
-				//
-				// skip it if it's "base"; otherwise it's a genuine divergence
-				if spans[j].start < oracle[i].start {
-					if spans[j].label == "base" {
-						j++
-						continue
+					oracleRanges := h.Highlight(src)
+					oracle       := make([]span, 0, len(oracleRanges))
+					for _, r := range oracleRanges {
+						if permittedClasses(r.Capture) == nil { continue }
+						oracle = append(oracle, span{int(r.StartByte), int(r.EndByte), r.Capture})
 					}
-				}
 
-				// oracle string span covers multiple subject string spans
-				// (tree-sitter-go merges multi-line import blocks into one node)
-				if oracle[i].start == spans[j].start &&
-				   oracle[i].end   >  spans[j].end   &&
-				   oracle[i].label == "string" {
-					for j < len(spans) && spans[j].start < oracle[i].end { j++ }
-					i++
-					continue
-				}
+					sortSpans(oracle)
+					sortSpans(spans)
 
-				// position mismatch: print a small window surrounding the divergence (split / merge)
-				loO := max(0,           i - 2)
-				hiO := min(len(oracle), i + 3)
-				loS := max(0,           j - 2)
-				hiS := min(len(spans),  j + 3)
-				t.Errorf("divergence at oracle[%d]=%v vs subject[%d]=%v\noracle:  %v\nsubject: %v",
-					i, oracle[i], j, spans[j], oracle[loO:hiO], spans[loS:hiS])
-				return
-			}
+					// tree-sitter-go splits string literals containing escape sequences into multiple nodes
+					//
+					// merge adjacent string spans to compensate
+					merged := make([]span, 0, len(oracle))
+					for _, s := range oracle {
+						if len(merged)                   >  0        &&
+							 s.label                       == "string" &&
+							 merged[len(merged) - 1].label == "string" &&
+							 merged[len(merged) - 1].end   == s.start {
+							merged[len(merged) - 1].end = s.end
+							continue
+						}
+						merged = append(merged, s)
+					}
+					oracle = merged
 
-			// one exhausted before the other
-			if i < len(oracle) {
-				t.Errorf("oracle has %d extra span(s) starting at: %v", len(oracle) - i, oracle[i:min(len(oracle), i + 3)])
-			} else if j < len(spans) {
-				t.Errorf("subject has %d extra span(s) starting at: %v", len(spans) - j, spans[ j:min(len(spans ), j + 3)])
+					var (
+						diverged bool
+						errors   []error
+					)
+
+					i, j := 0, 0
+					for i < len(oracle) && j < len(spans) {
+						if oracle[i].start == spans[j].start &&
+							 oracle[i].end   == spans[j].end   {
+							allowed := permittedClasses(oracle[i].label)
+							if !slices.Contains(allowed, spans[j].label) {
+								errors = append(errors, fmt.Errorf("span at [%d %d] class mismatch (allowed %v):\n  oracle:  %v\n  subject: %v",
+									oracle[i].start, oracle[i].end, allowed, oracle[i], spans[j]))
+							}
+							i++; j++
+							continue
+						}
+
+						// subject has a span the oracle doesn't (e.g., package qualifier in a type expr
+						// or a similar unclassified identifier that tree-sitter silently skips)
+						//
+						// skip it if it's "base"; otherwise it's a genuine divergence
+						if spans[j].start < oracle[i].start {
+							if spans[j].label == "base" {
+								j++
+								continue
+							}
+						}
+
+						// oracle string span covers multiple subject string spans
+						// (tree-sitter-go merges multi-line import blocks into one node)
+						if oracle[i].start == spans[j].start &&
+							 oracle[i].end   >  spans[j].end   &&
+							 oracle[i].label == "string" {
+							for j < len(spans) && spans[j].start < oracle[i].end { j++ }
+							i++
+							continue
+						}
+
+						// subject string span covers multiple oracle string fragments
+						// (tree-sitter-go splits strings at escape sequences)
+						if oracle[i].start == spans[j].start &&
+							 oracle[i].end   <  spans[j].end   &&
+							 oracle[i].label == "string" {
+							for i < len(oracle) && oracle[i].start < spans[j].end { i++ }
+							j++
+							continue
+						 }
+
+						// position mismatch: print a small window surrounding the divergence (split / merge)
+						loO := max(0,           i - 2)
+						hiO := min(len(oracle), i + 3)
+						loS := max(0,           j - 2)
+						hiS := min(len(spans),  j + 3)
+						errors = append(errors, fmt.Errorf("divergence at oracle[%d]=%v vs subject[%d]=%v\noracle:  %v\nsubject: %v",
+							i, oracle[i], j, spans[j], oracle[loO:hiO], spans[loS:hiS]))
+						diverged = true
+						break
+					}
+
+					for _, e := range errors {
+						t.Error(e)
+					}
+
+					// one exhausted before the other
+					if !diverged {
+						if i < len(oracle) {
+							t.Errorf("oracle has %d extra span(s) starting at: %v", len(oracle) - i, oracle[i:min(len(oracle), i + 3)])
+						} else if j < len(spans) {
+							t.Errorf("subject has %d extra span(s) starting at: %v", len(spans) - j, spans[ j:min(len(spans ), j + 3)])
+						}
+					}
+				})
 			}
 		})
 	}

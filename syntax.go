@@ -48,6 +48,8 @@ func buildSyntaxClassifier(fileAST *ast.File, typeInfo *types.Info) (c *syntaxCl
 		case *ast.CallExpr:      c.visitCallExpr(x)
 		case *ast.CompositeLit:  c.visitCompositeLit(x)
 		case *ast.FuncLit:       c.visitFuncLit(x)
+		case *ast.IndexExpr:     c.visitIndexExpr(x)
+		case *ast.IndexListExpr: c.visitIndexListExpr(x)
 		}
 		return true
 	})
@@ -152,21 +154,30 @@ func (c *syntaxClassifier) visitCompositeLit(x *ast.CompositeLit) {
 }
 
 func (c *syntaxClassifier) visitCallExpr(x *ast.CallExpr) {
-	if fun, ok := x.Fun.(*ast.Ident); ok {
-		if obj := c.typeInfo.ObjectOf(fun); obj != nil {
-			switch obj.(type) {
-			case *types.TypeName:
-				c.typeExprPos[fun.NamePos] = true // type casts
-				return
-			case *types.Var, *types.Builtin:
-				return
-			case *types.Func:
-				c.funcPos[fun.NamePos] = true
-				return
-			}
-		}
-		c.funcPos[fun.NamePos] = true // unresolvable call targets are assumed to be functions
+	var fun *ast.Ident
+	switch f := x.Fun.(type) {
+	case *ast.Ident:
+		fun = f
+	case *ast.IndexExpr:
+		fun, _ = f.X.(*ast.Ident)
+	case *ast.IndexListExpr:
+		fun, _ = f.X.(*ast.Ident)
 	}
+	if fun == nil { return }
+
+	if obj := c.typeInfo.ObjectOf(fun); obj != nil {
+		switch obj.(type) {
+		case *types.TypeName:
+			c.typeExprPos[fun.NamePos] = true // type casts
+			return
+		case *types.Var, *types.Builtin:
+			return
+		case *types.Func:
+			c.funcPos[fun.NamePos] = true
+			return
+		}
+	}
+	c.funcPos[fun.NamePos] = true // unresolvable call targets are assumed to be functions
 }
 
 func (c *syntaxClassifier) visitIdent(x *ast.Ident) {
@@ -237,6 +248,22 @@ func (c *syntaxClassifier) visitInterfaceType(x *ast.InterfaceType) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func (c *syntaxClassifier) visitIndexExpr(x *ast.IndexExpr) {
+	if id, ok := x.Index.(*ast.Ident); ok {
+		if _, ok := c.typeInfo.ObjectOf(id).(*types.TypeName); ok {
+			c.typeExprPos[id.Pos()] = true
+		}
+	}
+}
+
+func (c *syntaxClassifier) visitIndexListExpr(x *ast.IndexListExpr) {
+	for _, idx := range x.Indices {
+		if id, ok := idx.(*ast.Ident); ok {
+			c.typeExprPos[id.Pos()] = true
 		}
 	}
 }
