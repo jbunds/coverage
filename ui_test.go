@@ -509,6 +509,7 @@ func TestLaunchHTTPServer(t *testing.T) {
 }
 
 func TestServeFiles(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "hello.txt"), []byte("howdy, partner"), 0o600); err != nil {
 		t.Fatal(err)
@@ -549,6 +550,7 @@ func TestServeFiles(t *testing.T) {
 }
 
 func TestServeFiles_BadDir(t *testing.T) {
+	t.Parallel()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil { t.Fatal(err) }
 	err = serveFiles(t.Context(), ln, "/baddir")
