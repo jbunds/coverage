@@ -14,6 +14,7 @@ linters:
     - copyloopvar               # detects places where loop variables are copied
     - decorder                  # check declaration order and count of types, constants, variables and functions
     - depguard                  # checks if package imports are in a list of acceptable packages
+    - errorlint                 # detects code which can cause problems with the error wrapping scheme introduced in Go 1.13
     - fatcontext                # detects nested contexts in loops and function literals
     - forbidigo                 # forbids identifiers
     - forcetypeassert           # find forced type assertions
@@ -28,11 +29,14 @@ linters:
     - gosmopolitan              # report certain i18n/l10n anti-patterns
     - makezero                  # find slice declarations with non-zero initial length
     - modernize                 # a suite of analyzers that suggest simplifications to Go code, using modern language and library features
+    - nilerr                    # detects code that returns nil even if it checks that the error is not nil
     - perfsprint                # checks that fmt.Sprintf can be replaced with a faster alternative
     - prealloc                  # find slice declarations that could potentially be pre-allocated
     - reassign                  # checks that package variables are not reassigned
     - revive                    # fast, configurable, extensible, flexible, and beautiful linter
     - thelper                   # thelper detects tests helpers which do not start with the t.Helper() method
+    - tparallel                 # detects inappropriate usage of t.Parallel
+    - unconvert                 # remove unnecessary type conversions
   settings:
     depguard:
       rules:

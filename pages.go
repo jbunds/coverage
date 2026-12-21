@@ -156,7 +156,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	if err := ctx.Err(); err != nil { return err }
 
 	fileStatements, fileCovered := countStatements(unit.profile.Blocks)
-	prog.AddTotal(uint64(fileStatements))
+	prog.AddTotal(fileStatements)
 
 	pkgPath  := path.Dir( unit.profile.FileName)
 	fileName := path.Base(unit.profile.FileName)
