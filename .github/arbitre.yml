@@ -1,3 +1,5 @@
 rules:
   unpinned-uses: off
   dependabot-cooldown: off
+shellcheck:
+  reenable: [SC1091, SC2043, SC2050, SC2157, SC2194]
