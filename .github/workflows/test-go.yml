@@ -107,7 +107,7 @@ jobs:
           COVERAGE_PERCENT: ${{ steps.coverage_report.outputs.coverage-percent }}
           OUTCOME:          ${{ steps.coverage_report.outcome                  }}
         run: | # skip when GIST_SECRET is unavailable (e.g., forks)
-          [ -n "$GH_TOKEN" ] || exit 0
+          [ -n "$GH_TOKEN" ] && [ -n "$COVERAGE_PERCENT" ] || exit 0
           jq -n \
             --arg message "${COVERAGE_PERCENT}%" \
             --arg color   "$([ "$OUTCOME" = success ] && echo green || echo red)" \
