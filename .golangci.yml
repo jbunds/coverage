@@ -134,6 +134,7 @@ linters:
             - go/build
             - go/scanner
             - go/token
+            - go/types
             - io
             - os
             - os/exec
