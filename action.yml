@@ -29,6 +29,9 @@ inputs:
   cover-pkg:
     description: space-delimited list of package patterns included in test instrumentation scope (passed to `go test -coverpkg`)
     default:     ./...
+  cover-profile:
+    description: coverage profile filename
+    default:     cover.out
   coverage-threshold:
     description: coverage threshold percentage
     default:     '0'
@@ -43,9 +46,9 @@ outputs:
   coverage-percent:
     description: aggregate coverage percentage
     value:       ${{ steps.coverage_threshold.outputs.coverage-percent }}
-  coverage-profile-file:
-    description: coverage profile file
-    value:       cover.out
+  coverage-profile:
+    description: coverage profile filename
+    value:       ${{ inputs.cover-profile }}
 
 runs:
   using: composite
@@ -72,9 +75,10 @@ runs:
       id:    test
       shell: bash
       env:
-        COVER_PKG: ${{ inputs.cover-pkg }}
-        TEST_ARGS: ${{ inputs.test-args }}
-        TEST_PKGS: ${{ inputs.test-pkgs }}
+        COVER_PROFILE: ${{ inputs.cover-profile }}
+        COVER_PKG:     ${{ inputs.cover-pkg     }}
+        TEST_ARGS:     ${{ inputs.test-args     }}
+        TEST_PKGS:     ${{ inputs.test-pkgs     }}
       run: |
         read -ra test_pkgs <<< "$TEST_PKGS"
         read -ra test_args <<< "$TEST_ARGS"
@@ -82,7 +86,7 @@ runs:
         cover_pkgs=$(IFS=,; echo "${cover_pkg[*]}")
         go test \
           -covermode=atomic \
-          -coverprofile=cover.out \
+          -coverprofile="$COVER_PROFILE" \
           -coverpkg="$cover_pkgs" \
           "${test_args[@]}" \
           "${test_pkgs[@]}"
@@ -91,9 +95,10 @@ runs:
       id:    coverage_threshold
       shell: bash
       env:
-        THRESHOLD: ${{ inputs.coverage-threshold }}
+        COVER_PROFILE: ${{ inputs.cover-profile      }}
+        THRESHOLD:     ${{ inputs.coverage-threshold }}
       run: |
-        COVERAGE=$(go tool cover -func=cover.out | grep ^total: | awk '{print $3}' | tr -d '%')
+        COVERAGE=$(go tool cover -func="$COVER_PROFILE" | grep ^total: | awk '{print $3}' | tr -d '%')
         echo coverage-percent="$COVERAGE" >> "$GITHUB_OUTPUT"
         if [ "$THRESHOLD" != '0' ]; then
           if awk -v c="$COVERAGE" -v t="$THRESHOLD" 'BEGIN{exit !(c < t)}'; then
@@ -107,13 +112,14 @@ runs:
       uses: actions/upload-artifact@v7
       with:
         name: code-coverage
-        path: cover.out
+        path: ${{ inputs.cover-profile }}
 
     - name:  HTML coverage report
       id:    html_coverage_report
       shell: bash
       env:
         GO_MOD:                 ${{ inputs.go-mod                 }}
+        COVER_PROFILE:          ${{ inputs.cover-profile          }}
         COVERAGE_REPORT_OUTDIR: ${{ inputs.coverage-report-outdir }}
       run: |
         read -ra go_mod <<< "$GO_MOD"
@@ -122,5 +128,5 @@ runs:
         go run github.com/jbunds/coverage@v1 \
           -n \
           -gomod="$go_mod_paths" \
-          -coverprofile=cover.out \
+          -coverprofile="$COVER_PROFILE" \
           -outdir="$COVERAGE_REPORT_OUTDIR"

@@ -119,6 +119,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
        test-args:              '-tags test'       # optional; default is ''      (space-delimited)
        test-pkgs:              './...'            # optional; default is './...' (space-delimited)
        cover-pkg:              './...'            # optional; default is './...' (space-delimited)
+       cover-profile:          'cover.out'        # optional; default is 'cover.out'
        workspace-repos:        'user/project'     # optional; default is ''      (space-delimited)
        coverage-threshold:     '50'               # optional; default is '0'
        coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
@@ -127,12 +128,12 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
    All parameters are optional.
 
    The action publishes two outputs, `coverage-percent` (aggregate coverage
-   percentage) and `coverage-profile-file` (coverage profile file) accessible
+   percentage) and `coverage-profile` (coverage profile file) accessible
    downstream via:
 
    ```
-   ${{ steps.coverage_report.outputs.coverage-percent      }}
-   ${{ steps.coverage_report.outputs.coverage-profile-file }}
+   ${{ steps.coverage_report.outputs.coverage-percent }}
+   ${{ steps.coverage_report.outputs.coverage-profile }}
    ```
 
    See [`jbunds/progress/.github/workflows/test-go.yml`](https://github.com/jbunds/progress/blob/main/.github/workflows/test-go.yml#:~:text=jbunds/coverage)

@@ -52,7 +52,7 @@ jobs:
         continue-on-error: true # continue if a prior coverage artifact failed to be downloaded
         env:
           GH_TOKEN:          ${{ github.token }}
-          COVERAGE_BASELINE: ${{ steps.coverage_report.outputs.coverage-profile-file }}
+          COVERAGE_BASELINE: ${{ steps.coverage_report.outputs.coverage-profile }}
         run: |
           BRANCH="$GITHUB_BASE_REF"
           [ -z "$BRANCH" ] && BRANCH="${GITHUB_REF_NAME}"
@@ -78,10 +78,10 @@ jobs:
       - name: coverage summary
         if:   always()
         env:
-          COVERAGE_PROFILE_FILE: ${{ steps.coverage_report.outputs.coverage-profile-file }}
+          COVERAGE_PROFILE: ${{ steps.coverage_report.outputs.coverage-profile }}
         run: |
           set -o pipefail
-          go run . -coverprofile "$COVERAGE_PROFILE_FILE" -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
+          go run . -coverprofile "$COVERAGE_PROFILE" -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
       - name: comment on PR
         if:   always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository # handle forks
         env:
