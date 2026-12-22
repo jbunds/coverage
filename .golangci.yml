@@ -103,6 +103,7 @@ linters:
             - go/ast
             - go/importer
             - go/parser
+            - go/scanner
             - go/token
             - go/types
             - io

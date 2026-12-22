@@ -24,15 +24,6 @@ import (
 // the classifier assigns (call vs. field vs. arg vs. type).
 //
 // position and non-identifier classification are fully asserted.
-//
-// TODO(jbunds): add targeted table-driven cases asserting specific
-//               identifier sub-roles (call vs. type vs. arg) for
-//               constructs where the oracle is structurally blind
-//
-//               the differential fixtures (testdata/*.go) verify positions
-//               and non-identifier classes for these constructs, but cannot
-//               validate sub-role assignment since tree-sitter-go captures
-//               all identifiers as @variable
 
 type span struct {
 	start, end int
