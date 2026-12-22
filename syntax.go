@@ -237,14 +237,9 @@ func (c *syntaxClassifier) visitInterfaceType(x *ast.InterfaceType) {
 					c.funcPos[name.NamePos] = true
 				}
 			}
-			if funcType, ok := method.Type.(*ast.FuncType); ok && funcType.Params != nil {
-				for _, field := range funcType.Params.List {
-					for _, name := range field.Names {
-						if name != nil {
-							c.argPos[name.NamePos] = true
-						}
-					}
-				}
+			if funcType, ok := method.Type.(*ast.FuncType); ok {
+				c.registerFieldList(funcType.Params, false)
+				c.registerFieldList(funcType.Results, false)
 			}
 		}
 	}
