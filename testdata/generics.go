@@ -17,12 +17,19 @@ type Pair[A, B any] struct {
 	Second B
 }
 
+type Map[K comparable, V any] = map[K]V
+
+func NewPair[A, B any](a A, b B) Pair[A, B] { return Pair[A, B]{a, b} }
+
 func (p Pair[A, B]) Swap() Pair[B, A] { return Pair[B, A]{p.Second, p.First} }
 
 func Instantiate() {
-	b := NewBox[int](42)
-	_  = b.Get()
+	b  := NewBox[int](42)
+	_   = b.Get()
 
-	p := Pair[string, int]{"hello", 1}
-	_  = p.Swap()
+	p  := Pair[string, int]{"hello", 1}
+	_   = p.Swap()
+
+	np := NewPair[string, int]("hello", 1)
+	_   = np.Swap()
 }

@@ -48,8 +48,6 @@ func buildSyntaxClassifier(fileAST *ast.File, typeInfo *types.Info) (c *syntaxCl
 		case *ast.CallExpr:      c.visitCallExpr(x)
 		case *ast.CompositeLit:  c.visitCompositeLit(x)
 		case *ast.FuncLit:       c.visitFuncLit(x)
-		case *ast.IndexExpr:     c.visitIndexExpr(x)
-		case *ast.IndexListExpr: c.visitIndexListExpr(x)
 		}
 		return true
 	})
@@ -248,22 +246,6 @@ func (c *syntaxClassifier) visitInterfaceType(x *ast.InterfaceType) {
 					}
 				}
 			}
-		}
-	}
-}
-
-func (c *syntaxClassifier) visitIndexExpr(x *ast.IndexExpr) {
-	if id, ok := x.Index.(*ast.Ident); ok {
-		if _, ok := c.typeInfo.ObjectOf(id).(*types.TypeName); ok {
-			c.typeExprPos[id.Pos()] = true
-		}
-	}
-}
-
-func (c *syntaxClassifier) visitIndexListExpr(x *ast.IndexListExpr) {
-	for _, idx := range x.Indices {
-		if id, ok := idx.(*ast.Ident); ok {
-			c.typeExprPos[id.Pos()] = true
 		}
 	}
 }

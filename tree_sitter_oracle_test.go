@@ -97,6 +97,7 @@ func TestClassifierMatchesTreeSitter(t *testing.T) {
 			for _, file := range pkg.Syntax {
 				name := pkg.Fset.File(file.Pos()).Name()
 				t.Run(filepath.Base(name), func(t *testing.T) {
+					t.Parallel()
 
 					src, err := os.ReadFile(name); if err != nil { t.Fatal(err) } // #nosec G304
 

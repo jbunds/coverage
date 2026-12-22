@@ -26,4 +26,19 @@ sw:
 			break sw
 		}
 	}
+
+	for i := range 3 {
+		_ = i
+	}
+
+	seq := func(yield func(int) bool) {
+		_ = yield(1)
+	}
+
+	for v := range seq {
+		_ = v
+	}
+
+	goto done
+done:
 }
