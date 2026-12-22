@@ -127,6 +127,9 @@ func scanSubjectSpans(fset *token.FileSet, file *ast.File, info *types.Info, src
 }
 
 func extractOracleSpans(entry grammars.LangEntry, src []byte) ([]span, error) {
+	// gotreesitter.Highlighter embeds a Parser, which is not safe for concurrent use;
+	// allocate one per file rather than hoisting it across t.Parallel() subtests
+	// (each file runs concurrently in its own goroutine, keeping total runtime ~1s)
 	h, err := gotreesitter.NewHighlighter(entry.Language(), entry.HighlightQuery)
 	if err != nil { return nil, err }
 
