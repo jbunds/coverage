@@ -93,8 +93,8 @@ jobs:
           PR:       ${{ github.event.pull_request.number }}
         run: |
           [ -s "$COVERAGE_SUMMARY_FILE" ] || exit 0
-          MARKER='<!-- coverage-delta -->'
-          EXISTING=$(MARKER="$MARKER" gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+          export MARKER='<!-- coverage-delta -->'
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --jq '.[] | select(.body | contains(env.MARKER)) | .id' | head -1)
           BODY=$(printf '%s\n\n%s' "$MARKER" "$(cat "$COVERAGE_SUMMARY_FILE")")
           if [ -n "$EXISTING" ]; then
