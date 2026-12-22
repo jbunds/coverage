@@ -58,14 +58,13 @@ jobs:
           [ -z "$BRANCH" ] && BRANCH="${GITHUB_REF_NAME}"
           WORKFLOW_PATH="${GITHUB_WORKFLOW_REF%@*}"
           WORKFLOW_REL_PATH="${WORKFLOW_PATH#"$GITHUB_REPOSITORY"/}"
-          # shellcheck disable=SC2046
-          read -r RUN_ID BASELINE_SHA <<< $(gh run list \
+          read -r RUN_ID BASELINE_SHA <<< "$(gh run list \
             --workflow="$WORKFLOW_REL_PATH" \
             --branch="$BRANCH" \
             --status=success \
             --limit=1 \
             --json databaseId,headSha \
-            --jq '.[0] | "\(.databaseId) \(.headSha)" // empty')
+            --jq '.[0] | "\(.databaseId) \(.headSha)" // empty')"
           if [ -n "$RUN_ID" ]; then
             mkdir -p baseline
             gh run download "$RUN_ID" --name code-coverage --dir baseline
@@ -81,19 +80,22 @@ jobs:
           COVERAGE_PROFILE: ${{ steps.coverage_report.outputs.coverage-profile }}
         run: |
           set -o pipefail
-          go run . -coverprofile "$COVERAGE_PROFILE" -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
+          go run . \
+            -coverprofile "$COVERAGE_PROFILE" \
+            -outdir /dev/null | tee "$COVERAGE_SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
       - name: comment on PR
-        if:   always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository # handle forks
+        if: | # handle forks
+          always() &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token                     }}
           PR:       ${{ github.event.pull_request.number }}
-        run: | # handle forks
+        run: |
           [ -s "$COVERAGE_SUMMARY_FILE" ] || exit 0
           MARKER='<!-- coverage-delta -->'
-          # shellcheck disable=SC2016
-          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-            --arg marker "$MARKER" \
-            --jq '.[] | select(.body | contains($marker)) | .id' | head -1)
+          EXISTING=$(MARKER="$MARKER" gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.body | contains(env.MARKER)) | .id' | head -1)
           BODY=$(printf '%s\n\n%s' "$MARKER" "$(cat "$COVERAGE_SUMMARY_FILE")")
           if [ -n "$EXISTING" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$EXISTING" -f body="$BODY"
@@ -101,7 +103,10 @@ jobs:
             gh pr comment "$PR" --body "$BODY"
           fi
       - name: update coverage badge
-        if:   always() && github.event_name == 'push' && (github.base_ref || github.ref_name) == 'main'
+        if: |
+          always() &&
+          github.event_name == 'push' &&
+          (github.base_ref || github.ref_name) == 'main'
         env:
           GH_TOKEN:         ${{ secrets.GIST_SECRET                            }}
           COVERAGE_PERCENT: ${{ steps.coverage_report.outputs.coverage-percent }}
