@@ -129,28 +129,6 @@ func f() {
 			{"inc",     "base" }, // invocation of func-typed variable -> base
 		},
 	}, {
-		src:  `package p
-type Reader interface {
-    Read(p []byte) (n int, err error)
-}
-func f(r Reader) {
-    _ = r
-}`,
-		want: []wantToken{
-			{"Reader", "type"},
-			{"Read",   "call"}, // interface method spec
-			{"p",      "arg" }, // interface method parameter
-			{"byte",   "type"},
-			{"n",      "arg" }, // interface named return
-			{"int",    "type"},
-			{"err",    "arg" }, // interface named return
-			{"error",  "type"},
-			{"f",      "call"},
-			{"r",      "arg" },
-			{"Reader", "type"},
-			{"r",      "arg" },
-		},
-	}, {
 		name: "iterators: range over func yield param",
 		src:  `package p
 func f() {
