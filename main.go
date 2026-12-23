@@ -526,7 +526,7 @@ func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []
 }
 
 // parseExcludedFiles parses .go files in the package directory
-// excluded by build constraints (e.g., //go:build !test)
+// excluded by build constraints (e.g., //go:build test)
 // and not returned by packages.Load.
 func (rg *reportGenerator) parseExcludedFiles(pkgPath string, prog *progress.Progress) error {
 	// analogous to boumenot/gocover-cobertura#36
