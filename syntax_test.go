@@ -21,9 +21,11 @@ func TestClassifierIdentifierSubRoles(t *testing.T) {
 	}
 
 	tests := []struct {
-		name string
-		src  string
-		want []wantToken
+		name        string
+		src         string
+		nilInfo     bool
+		want        []wantToken
+		wantNilInfo []wantToken
 	}{{
 		name: "conversions and builtins: type cast vs func call and builtins",
 		src:  `package p
@@ -274,6 +276,21 @@ func f() {
 			{"string",     "type" },
 			{"int",        "type" },
 		},
+	}, {
+		name: "nil typeInfo: only structural roles are preserved",
+		src:  `package p
+
+func foo(x int) *MyType { return &MyType{Field: x} }`,
+		nilInfo:     true,
+		wantNilInfo: []wantToken{
+			{"foo",    "call"},
+			{"x",      "arg" },
+			{"int",    "base"},
+			{"MyType", "base"},
+			{"MyType", "base"},
+			{"Field",  "base"},
+			{"x",      "base"},
+		},
 	}}
 
 	for _, tt := range tests {
@@ -284,17 +301,22 @@ func f() {
 			file, err := parser.ParseFile(fset, "test.go", tt.src, 0)
 			if err != nil { t.Fatal(err) }
 
-			info := &types.Info{
-				Types: make(map[ ast.Expr ]types.TypeAndValue),
-				Defs:  make(map[*ast.Ident]types.Object),
-				Uses:  make(map[*ast.Ident]types.Object),
-			}
-			conf := types.Config{Importer: importer.Default()}
-			if _, err := conf.Check("p", fset, []*ast.File{file}, info); err != nil {
-				t.Fatal(err)
-			}
+			var classifier *syntaxClassifier
 
-			classifier := buildSyntaxClassifier(file, info)
+			if tt.nilInfo {
+				classifier = buildSyntaxClassifier(file, nil)
+			} else {
+				info := &types.Info{
+					Types: make(map[ ast.Expr ]types.TypeAndValue),
+					Defs:  make(map[*ast.Ident]types.Object),
+					Uses:  make(map[*ast.Ident]types.Object),
+				}
+				conf := types.Config{Importer: importer.Default()}
+				if _, err := conf.Check("p", fset, []*ast.File{file}, info); err != nil {
+					t.Fatal(err)
+				}
+				classifier = buildSyntaxClassifier(file, info)
+			}
 
 			var got []wantToken
 			var sc  scanner.Scanner
@@ -308,7 +330,11 @@ func f() {
 				got = append(got, wantToken{lit, classifier.classify(tok, pos)})
 			}
 
-			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported(wantToken{})); diff != "" {
+			want := tt.want
+			if tt.nilInfo {
+				want = tt.wantNilInfo
+			}
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(wantToken{})); diff != "" {
 				t.Errorf("tokens mismatch (-want +got):\n%s", diff)
 			}
 

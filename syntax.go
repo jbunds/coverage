@@ -134,9 +134,12 @@ func (c *syntaxClassifier) visitFuncLit(x *ast.FuncLit) {
 
 func (c *syntaxClassifier) visitCompositeLit(x *ast.CompositeLit) {
 	isStruct := false
-	if tv, ok := c.typeInfo.Types[x]; ok {
-		if u := tv.Type.Underlying(); u != nil {
-			_, isStruct = u.(*types.Struct)
+
+	if c.typeInfo != nil {
+		if tv, ok := c.typeInfo.Types[x]; ok {
+			if u := tv.Type.Underlying(); u != nil {
+				_, isStruct = u.(*types.Struct)
+			}
 		}
 	}
 
@@ -163,22 +166,25 @@ func (c *syntaxClassifier) visitCallExpr(x *ast.CallExpr) {
 	}
 	if fun == nil { return }
 
-	if obj := c.typeInfo.ObjectOf(fun); obj != nil {
-		switch obj.(type) {
-		case *types.TypeName:
-			c.typeExprPos[fun.NamePos] = true // type casts
-			return
-		case *types.Var, *types.Builtin:
-			return
-		case *types.Func:
-			c.funcPos[fun.NamePos] = true
-			return
+	if c.typeInfo != nil {
+		if obj := c.typeInfo.ObjectOf(fun); obj != nil {
+			switch obj.(type) {
+			case *types.TypeName:
+				c.typeExprPos[fun.NamePos] = true // type casts
+				return
+			case *types.Var, *types.Builtin:
+				return
+			case *types.Func:
+				c.funcPos[fun.NamePos] = true
+				return
+			}
 		}
 	}
 	c.funcPos[fun.NamePos] = true // unresolvable call targets are assumed to be functions
 }
 
 func (c *syntaxClassifier) visitIdent(x *ast.Ident) {
+	if c.typeInfo == nil { return }
 	if obj := c.typeInfo.ObjectOf(x); obj != nil {
 		if c.activeParams[obj] {
 			c.argPos[x.NamePos] = true
@@ -197,6 +203,7 @@ func (c *syntaxClassifier) visitIdent(x *ast.Ident) {
 }
 
 func (c *syntaxClassifier) visitSelectorExpr(x *ast.SelectorExpr) {
+	if c.typeInfo == nil { return }
 	if obj := c.typeInfo.ObjectOf(x.Sel); obj != nil {
 		switch v := obj.(type) {
 		case *types.Func:
@@ -255,7 +262,7 @@ func (c *syntaxClassifier) registerFieldList(fieldList *ast.FieldList, trackActi
 	for _, field := range fieldList.List {
 		for _, name := range field.Names {
 			c.argPos[name.NamePos] = true
-			if trackActive {
+			if trackActive && c.typeInfo != nil {
 				if obj := c.typeInfo.Defs[name]; obj != nil {
 					c.activeParams[obj] = true
 				}
