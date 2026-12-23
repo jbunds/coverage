@@ -59,13 +59,8 @@ type annotatedLine struct {
 func annotateSource(fileAST *ast.File, file *token.File, src []byte, typeInfo *types.Info, profile *cover.Profile) []annotatedLine {
 	lineOffsets := computeLineOffsets(src)
 	blocks      := computeBlockOffsets(file, profile.Blocks)
-
-	var funcSpans []funcSpan
-	if fileAST != nil {
-		funcSpans = computeFuncSpans(fileAST, file)
-	}
-
-	classifier := buildSyntaxClassifier(fileAST, typeInfo)
+	funcSpans   := computeFuncSpans(fileAST, file)
+	classifier  := buildSyntaxClassifier(fileAST, typeInfo)
 
 	w := &spanWriter{
 		buf:    new(strings.Builder),
