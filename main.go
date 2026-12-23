@@ -18,6 +18,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"io"
@@ -454,6 +455,10 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			rg.globalASTs[ f.Name()] = syntaxFile
 			astsProg.Report(1, f.Name())
 		}
+
+		if err := rg.parseExcludedFiles(pkg.PkgPath, astsProg); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -518,6 +523,30 @@ func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []
 			lp.prog.Report(0, string(lp.spinner[n]) + " type-checking " + strconv.Itoa(totalPkgs) + " package(s)")
 		}
 	}
+}
+
+// parseExcludedFiles parses .go files in the package directory
+// excluded by build constraints (e.g., //go:build !test)
+// and not returned by packages.Load.
+func (rg *reportGenerator) parseExcludedFiles(pkgPath string, prog *progress.Progress) error {
+	// analogous to boumenot/gocover-cobertura#36
+	dir, ok := rg.pkgDirCache[pkgPath]
+	if !ok { return nil }
+	entries, err := rg.fsys.ReadDir(dir)
+	if err != nil { return err }
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") { continue }
+		fullPath := filepath.Join(dir, entry.Name())
+		data, err := rg.fsys.ReadFile(fullPath)
+		if err != nil { continue }
+		if _, exists := rg.globalASTs[fullPath]; exists { continue }
+		ast, err := parser.ParseFile(rg.globalFset, fullPath, data, parser.SkipObjectResolution)
+		if err != nil { continue }
+		f := rg.globalFset.File(ast.Pos())
+		rg.globalASTs[f.Name()] = ast
+		prog.Report(1, f.Name())
+	}
+	return nil
 }
 
 // parseBaseline reads a coverage profile file and returns per-file coverage statement counts.

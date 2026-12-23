@@ -17,10 +17,11 @@ import (
 // fsHandle covers unconfined filesystem operations:
 // source-tree reads and pre-root output-directory setup.
 type fsHandle interface {
-	MkdirAll(string, fs.FileMode)               error
-	ReadFile(string)              ([]byte,      error)
-	OpenRoot(string)              (rootHandle,  error)
-	Stat    (string)              (fs.FileInfo, error)
+	MkdirAll(string, fs.FileMode)                 error
+	ReadDir( string)              ([]os.DirEntry, error)
+	ReadFile(string)              ([]byte,        error)
+	OpenRoot(string)              (rootHandle,    error)
+	Stat    (string)              (fs.FileInfo,   error)
 }
 
 // localFS provides a concrete implementation of fsHandle
@@ -29,6 +30,10 @@ type localFS struct{}
 
 func (lfs *localFS) MkdirAll(path string, perm fs.FileMode) error {
 	return os.MkdirAll(path, perm)
+}
+
+func (lfs *localFS) ReadDir(name string) ([]os.DirEntry, error) {
+	return os.ReadDir(name)
 }
 
 func (lfs *localFS) ReadFile(name string) ([]byte, error) {

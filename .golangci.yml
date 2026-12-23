@@ -107,6 +107,7 @@ linters:
             - go/types
             - io
             - io/fs
+            - maps
             - math
             - net
             - net/http
@@ -115,6 +116,7 @@ linters:
             - path/filepath
             - reflect
             - runtime
+            - slices
             - strings
             - sync
             - testing

@@ -3,9 +3,12 @@ package main
 import (
 	"errors"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"io"
 	"io/fs"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -195,15 +198,21 @@ func TestPrimeCaches(t *testing.T) {
 	tests := []struct {
 		name         string
 		tags         string
+		fsys         fs.FS
 		goModFiles   []string
 		modPaths     []string
 		profiles     []*cover.Profile
 		pkgLoader    pkgLoader
 		want         map[string]string
 		wantPatterns map[string][]string
+		wantASTFiles []string
 		wantErr      error
 	}{{
 		name:       "succeeds",
+		fsys:       &mockFS{FS: fstest.MapFS{
+			"github.com/foo/bar":     &fstest.MapFile{Mode: fs.ModeDir},
+			"github.com/foo/bar/boo": &fstest.MapFile{Mode: fs.ModeDir},
+		}},
 		goModFiles: []string{"go.mod"},
 		modPaths:   []string{"github.com/foo/bar"},
 		profiles:   []*cover.Profile{
@@ -224,6 +233,10 @@ func TestPrimeCaches(t *testing.T) {
 		},
 	}, {
 		name:       "multi-module accumulation",
+		fsys:       &mockFS{FS: fstest.MapFS{
+			"github.com/foo/bar": &fstest.MapFile{Mode: fs.ModeDir},
+			"github.com/foo/baz": &fstest.MapFile{Mode: fs.ModeDir},
+		}},
 		goModFiles: []string{"go.mod", "other/go.mod"},
 		modPaths:   []string{"github.com/foo/bar", "github.com/foo/baz"},
 		profiles:   []*cover.Profile{
@@ -242,6 +255,7 @@ func TestPrimeCaches(t *testing.T) {
 		},
 	}, {
 		name:       "build flags propagated when tags set",
+		fsys:       &mockFS{FS: fstest.MapFS{"github.com/foo/bar": &fstest.MapFile{Mode: fs.ModeDir}}},
 		tags:       "integration",
 		goModFiles: []string{"go.mod"},
 		modPaths:   []string{"github.com/foo/bar"},
@@ -254,6 +268,10 @@ func TestPrimeCaches(t *testing.T) {
 		want: map[string]string{"github.com/foo/bar": "github.com/foo/bar"},
 	}, {
 		name:       "nested workspace: longest module prefix wins",
+		fsys:       &mockFS{FS: fstest.MapFS{
+			"github.com/foo/bar":         &fstest.MapFile{Mode: fs.ModeDir},
+			"github.com/foo/bar/baz/pkg": &fstest.MapFile{Mode: fs.ModeDir},
+		}},
 		goModFiles: []string{"go.mod", "baz/go.mod"},
 		modPaths:   []string{"github.com/foo/bar", "github.com/foo/bar/baz"},
 		profiles:   []*cover.Profile{
@@ -275,6 +293,25 @@ func TestPrimeCaches(t *testing.T) {
 			"baz": {"github.com/foo/bar/baz/pkg"},
 		},
 	}, {
+		name: "build-constraint-excluded file parsed via ReadDir",
+		fsys: &mockFS{FS: fstest.MapFS{
+			"github.com/foo/bar":             &fstest.MapFile{Mode: fs.ModeDir},
+			"github.com/foo/bar/baz.go":      &fstest.MapFile{Data: []byte("package bar")},
+			"github.com/foo/bar/excluded.go": &fstest.MapFile{Data: []byte("package bar")},
+		}},
+		goModFiles: []string{"go.mod"},
+		modPaths:   []string{"github.com/foo/bar"},
+		profiles:   []*cover.Profile{{FileName: "github.com/foo/bar/baz.go"}},
+		pkgLoader:  &mockPkgLoader{
+			results: map[string]loadResult{
+				".": {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+				}},
+			},
+		},
+		want:         map[string]string{"github.com/foo/bar": "github.com/foo/bar"},
+		wantASTFiles: []string{"github.com/foo/bar/baz.go", "github.com/foo/bar/excluded.go"},
+	}, {
 		name:       "packages.Load fails",
 		goModFiles: []string{"go.mod"},
 		modPaths:   []string{"this/will/fail"},
@@ -290,12 +327,14 @@ func TestPrimeCaches(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			rg := &reportGenerator{
+				fsys:        &mockFS{FS: tt.fsys},
 				goModFiles:  tt.goModFiles,
 				modPaths:    tt.modPaths,
 				profiles:    tt.profiles,
 				pkgDirCache: make(map[string]string),
 				globalTypes: make(map[string]*types.Info),
 				globalASTs:  make(map[string]*ast.File),
+				globalFset:  token.NewFileSet(),
 			}
 			err := rg.primeCaches(t.Context(), tt.tags, tt.pkgLoader, io.Discard)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
@@ -304,6 +343,10 @@ func TestPrimeCaches(t *testing.T) {
 			if tt.wantErr != nil { return }
 			if diff := cmp.Diff(tt.want, rg.pkgDirCache); diff != "" {
 				t.Errorf("primeCaches(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+			gotASTFiles := slices.Collect(maps.Keys(rg.globalASTs))
+			if diff := cmp.Diff(tt.wantASTFiles, gotASTFiles, cmpopts.EquateEmpty(), cmpopts.SortSlices(strings.Compare)); diff != "" {
+				t.Errorf("rg.globalASTs mismatch (-want +got):\n%s", diff)
 			}
 			if ml, ok := tt.pkgLoader.(*mockPkgLoader); ok && tt.tags != "" {
 				if diff := cmp.Diff([]string{"-tags", tt.tags}, ml.cfg.BuildFlags); diff != "" {
