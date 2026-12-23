@@ -21,7 +21,10 @@ inputs:
     description: space-delimited list of path(s) to the module's go.mod or go.work file(s)
     default:     go.mod
   test-args:
-    description: space-delimited list of additional arguments passed to `go test` (e.g., `-tags test`, `-timeout 10m`)
+    description: space-delimited list of additional arguments passed to `go test` (e.g., `-race`, `-timeout 10m`)
+    default:     ''
+  test-tags:
+    description: comma-delimited list of build tags (e.g., `test`, `integration`)
     default:     ''
   test-pkgs:
     description: space-delimited list of package patterns to test (passed as arguments to `go test`)
@@ -119,6 +122,7 @@ runs:
       shell: bash
       env:
         GO_MOD:                 ${{ inputs.go-mod                 }}
+        TAGS:                   ${{ inputs.test-tags              }}
         COVER_PROFILE:          ${{ inputs.cover-profile          }}
         COVERAGE_REPORT_OUTDIR: ${{ inputs.coverage-report-outdir }}
       run: |
@@ -129,4 +133,5 @@ runs:
           -n \
           -gomod="$go_mod_paths" \
           -coverprofile="$COVER_PROFILE" \
-          -outdir="$COVERAGE_REPORT_OUTDIR"
+          -outdir="$COVERAGE_REPORT_OUTDIR" \
+          ${TAGS:+-tags "$TAGS"}
