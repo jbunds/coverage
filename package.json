@@ -2,10 +2,10 @@
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
     "@socketsecurity/bun-security-scanner": "^1.1.3",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "ghost-cursor": "^1.4.4",
     "happy-dom": "^21.0.4",
-    "puppeteer": "^26.1.0"
+    "puppeteer": "^26.3.0"
   },
   "name": "coverage",
 	"private": true,
