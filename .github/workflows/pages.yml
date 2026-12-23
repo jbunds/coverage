@@ -26,10 +26,6 @@ on:
         type:        string
         description: space-delimited list of additional arguments passed to `go test` (e.g., `-race`, `-timeout 10m`)
         default:     ''
-      test-tags:
-        type:        string
-        description: comma-delimited list of build tags (e.g., `test`, `integration`)
-        default:     ''
       test-pkgs:
         type:        string
         description: space-delimited list of package patterns to test (passed as arguments to `go test`)
@@ -80,7 +76,6 @@ jobs:
         with:
           go-mod:                 ${{ inputs.go-mod                 || 'go.mod'          }}
           test-args:              ${{ inputs.test-args                                   }}
-          test-tags:              ${{ inputs.test-tags                                   }}
           test-pkgs:              ${{ inputs.test-pkgs              || './...'           }}
           cover-pkg:              ${{ inputs.cover-pkg              || './...'           }}
           coverage-threshold:     ${{ inputs.coverage-threshold     || '0'               }}
