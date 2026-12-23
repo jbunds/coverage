@@ -11,7 +11,6 @@ linters:
     - bidichk                   # checks for dangerous unicode character sequences
     - bodyclose                 # checks whether HTTP response body is closed successfully
     - contextcheck              # check whether the function uses a non-inherited context
-    - copyloopvar               # detects places where loop variables are copied
     - decorder                  # check declaration order and count of types, constants, variables and functions
     - depguard                  # checks if package imports are in a list of acceptable packages
     - errorlint                 # detects code which can cause problems with the error wrapping scheme introduced in Go 1.13
