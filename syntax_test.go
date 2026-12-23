@@ -279,7 +279,6 @@ func f() {
 	}, {
 		name: "nil typeInfo: only structural roles are preserved",
 		src:  `package p
-
 func foo(x int) *MyType { return &MyType{Field: x} }`,
 		nilInfo:     true,
 		wantNilInfo: []wantToken{

@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"html"
 	"html/template"
 	"io"
+	"os"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -172,12 +175,24 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	writePreamble(ew, relPath, unit.profile.FileName)
 
 	fileAST := rg.globalASTs[srcFile]
+	var file *token.File
 	if fileAST == nil {
-		return fmt.Errorf("source file %q not in AST cache; ensure -tags matches the flags used to generate the coverage profile and that the profile was generated on %s (%s)", srcFile, runtime.GOOS, runtime.GOARCH)
+		fmt.Fprintf(os.Stderr, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
+		fileAST, err = parser.ParseFile(rg.globalFset, srcFile, src, parser.SkipObjectResolution)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "warning: cannot parse %q: %v\n", srcFile, err)
+			prog.Report(float64(fileStatements), unit.profile.FileName)
+			rg.covState.totalCovered.Add(fileCovered)
+			rg.covState.totalStatements.Add(fileStatements)
+			*cov = coverage{covered: fileCovered, total: fileStatements}
+			return nil
+		}
+		rg.globalASTs[srcFile] = fileAST
 	}
+	file = rg.globalFset.File(fileAST.Pos())
 
 	if err := renderCovHTML(ctx, ew, annotateSource(
-		fileAST, rg.globalFset.File(fileAST.Pos()), src, rg.globalTypes[srcFile], unit.profile)); err != nil {
+		fileAST, file, src, rg.globalTypes[srcFile], unit.profile)); err != nil {
 		return fmt.Errorf("cannot annotate source file %q: %w", srcFile, err)
 	}
 

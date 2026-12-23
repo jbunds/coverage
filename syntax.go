@@ -37,6 +37,8 @@ func buildSyntaxClassifier(fileAST *ast.File, typeInfo *types.Info) (c *syntaxCl
 		activeParams:   make(map[types.Object]bool),
 	}
 
+	if fileAST == nil { return } // bare classifier: token-based classes only
+
 	ast.Inspect(fileAST, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.ImportSpec:    c.visitImportSpec(x)

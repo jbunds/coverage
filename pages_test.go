@@ -15,6 +15,7 @@ import (
 	"testing/fstest"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/jbunds/progress"
 	"golang.org/x/tools/cover"
 )
 
@@ -458,6 +459,43 @@ func TestWritePreambleAndPostamble(t *testing.T) {
 	}, "\n")
 	if diff := cmp.Diff(want, sb.String()); diff != "" {
 		t.Errorf("writePreamble / writePostamble mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestProcessUnitMissingAST(t *testing.T) {
+	t.Parallel()
+	src  := []byte("package p\n\nfunc foo() int { return 0 }\n")
+	fset := token.NewFileSet()
+	rg   := &reportGenerator{
+		globalASTs:  make(map[string]*ast.File), // empty: file not in cache
+		globalTypes: make(map[string]*types.Info),
+		globalFset:  fset,
+		pkgDirCache: map[string]string{"p": "."},
+		fsys:        &mockFS{FS: fstest.MapFS{"foo.go": &fstest.MapFile{Data: src}}},
+		write:       false,
+		covState:    &coverageState{},
+	}
+	unit := workUnit{
+		profile: &cover.Profile{
+			FileName: "p/foo.go",
+			Blocks:   []cover.ProfileBlock{{
+				StartLine: 3, StartCol:  1,
+				EndLine:   3, EndCol:   20,
+				NumStmt:   1, Count:     1,
+			}},
+		},
+		outPath: "foo.html",
+	}
+	// TODO(jbunds): improve this test by capturing the stderr emitted
+	//               by processUnit and asserting its contents
+	var got coverage
+	err := rg.processUnit(t.Context(), progress.New(t.Context(), 1, io.Discard), unit, &got)
+	if err != nil {
+		t.Fatalf("processUnit() failed: %v", err)
+	}
+	want := coverage{covered: 1, total: 1}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(coverage{})); diff != "" {
+		t.Errorf("cov mismatch (-want +got):\n%s", diff)
 	}
 }
 
