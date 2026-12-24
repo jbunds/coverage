@@ -1,11 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'bun:test'
-// TODO(jbunds): replace `?n=${n++}` cache-busting with vi.resetModules() once Bun 1.5 stable ships
-//
-//               once Bun 1.5 is adopted, the code that performs the dance to de-duplicate the
-//               multiple `message` listeners that accumulate across tests can be removed
 
-
-let n               = 0
 let messageHandlers = []
 
 const parentPostMessage    = vi.fn()
@@ -20,6 +14,7 @@ describe('child.js', () => {
   beforeEach(() => {
     for (const h of messageHandlers) window.removeEventListener('message', h)
     messageHandlers = []
+    parentPostMessage.mockClear()
     document.body.innerHTML = `
       <div class="func"><input type="checkbox" checked></div>
       <div class="func"><input type="checkbox"></div>
@@ -36,15 +31,17 @@ describe('child.js', () => {
     document.documentElement.removeAttribute('theme')
     document.documentElement.removeAttribute('line-numbers')
     document.body.classList.remove('line-numbers')
+
+    vi.resetModules()
   })
 
   it('syncs theme from parent on load', async () => {
-    await import(`./child.js?n=${n++}`)
+    await import(`./child.js`)
     expect(parentPostMessage).toHaveBeenCalledWith({ type: 'READY' }, '*')
   })
 
   it('handles TOGGLE_THEME message', async () => {
-    await import(`./child.js?n=${n++}`)
+    await import(`./child.js`)
     window.dispatchEvent(new MessageEvent('message', {
       data: { theme: 'light', type: 'TOGGLE_THEME' },
       source: window.parent,
@@ -53,7 +50,7 @@ describe('child.js', () => {
   })
 
   it('handles TOGGLE_LINE_NUMBERS message', async () => {
-    await import(`./child.js?n=${n++}`)
+    await import(`./child.js`)
     window.dispatchEvent(new MessageEvent('message', {
       data: { lineNumbers: true, type: 'TOGGLE_LINE_NUMBERS' },
       source: window.parent,
@@ -62,7 +59,7 @@ describe('child.js', () => {
   })
 
   it('TOGGLE_FUNCS checks all when any unchecked', async () => {
-    await import(`./child.js?n=${n++}`)
+    await import(`./child.js`)
     window.dispatchEvent(new MessageEvent('message', {
       data: { type: 'TOGGLE_FUNCS' },
       source: window.parent,
