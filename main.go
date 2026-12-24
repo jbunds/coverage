@@ -121,12 +121,6 @@ func run() int {
 
 	signal.Ignore(syscall.SIGPIPE) // prevent SIGPIPE from killing the process; writes return EPIPE (handled below)
 
-	// disable GC since this is a one-shot batch program with a heap bounded by
-	// the input modules, so GC can consume the majority of CPU time (dominated
-	// by madvise/memclr backing the AST + type-info heap) and serves no purpose
-	// since no memory is ever reclaimed for reuse before the program exits
-	debug.SetGCPercent(-1)
-
 	ln := inheritedListener()
 
 	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]), ln != nil)
@@ -141,6 +135,12 @@ func run() int {
 		}
 		return 0
 	}
+
+	// disable GC since this is a one-shot batch program with a heap bounded by
+	// the input modules, so GC can consume the majority of CPU time (dominated
+	// by madvise/memclr backing the AST + type-info heap) and serves no purpose
+	// since no memory is ever reclaimed for reuse before the program exits
+	debug.SetGCPercent(-1)
 
 	rg, err := newReportGenerator(fv)
 	if err != nil { return fatal(3, "cannot instantiate report generator: %v", err) }

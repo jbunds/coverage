@@ -210,7 +210,7 @@ toggle CSS selectors, or theme and line numbers user preference persistence).
 
 ##### Prior Art
 
-The CSS code ([349 lines](https://github.com/jbunds/coverage/tree/main/assets/css)
+The CSS code ([347 lines](https://github.com/jbunds/coverage/tree/main/assets/css)
 in total) was inspired by and adapted from [psnet/simple-tree][simple-tree],
 and it could probably benefit from further refinement.
 But I am not a CSS expert, and it fulfills the required behavior as-is.
