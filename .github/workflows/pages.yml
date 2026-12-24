@@ -24,7 +24,7 @@ on:
         default:     go.mod
       test-args:
         type:        string
-        description: space-delimited list of additional arguments passed to `go test` (e.g., `-race`, `-timeout 10m`)
+        description: space-delimited list of additional arguments passed to `go test` (e.g., `-race`, `-timeout=10m`)
         default:     ''
       test-pkgs:
         type:        string

@@ -115,13 +115,13 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
    ```
    - uses: jbunds/coverage@v1
      with:
-       go-mod:                 'go.mod'           # optional; default is 'go.mod'
-       test-args:              '-tags test'       # optional; default is ''      (space-delimited)
-       test-pkgs:              './...'            # optional; default is './...' (space-delimited)
-       cover-pkg:              './...'            # optional; default is './...' (space-delimited)
-       workspace-repos:        'user/project'     # optional; default is ''      (space-delimited)
-       coverage-threshold:     '50'               # optional; default is '0'
-       coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
+       go-mod:                 'go.mod'            # optional; default is 'go.mod'
+       test-args:              '-race -timeout=5m' # optional; default is ''      (space-delimited)
+       test-pkgs:              './...'             # optional; default is './...' (space-delimited)
+       cover-pkg:              './...'             # optional; default is './...' (space-delimited)
+       workspace-repos:        'user/project'      # optional; default is ''      (space-delimited)
+       coverage-threshold:     '50'                # optional; default is '0'
+       coverage-report-outdir: 'coverage_report'   # optional; default is 'coverage_report'
    ```
 
    All parameters are optional.
@@ -148,13 +148,13 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
        pages:    write  # required by actions/deploy-pages
        id-token: write  # required by actions/deploy-pages
      with:
-       go-mod:                 'go.mod'           # optional; default is 'go.mod'
-       test-args:              '-tags test'       # optional; default is ''      (space-delimited)
-       test-pkgs:              './...'            # optional; default is './...' (space-delimited)
-       cover-pkg:              './...'            # optional; default is './...' (space-delimited)
-       workspace-repos:        'user/project'     # optional; default is ''      (space-delimited)
-       coverage-threshold:     '50'               # optional; default is '0'
-       coverage-report-outdir: 'coverage_report'  # optional; default is 'coverage_report'
+       go-mod:                 'go.mod'            # optional; default is 'go.mod'
+       test-args:              '-race -timeout=5m' # optional; default is ''      (space-delimited)
+       test-pkgs:              './...'             # optional; default is './...' (space-delimited)
+       cover-pkg:              './...'             # optional; default is './...' (space-delimited)
+       workspace-repos:        'user/project'      # optional; default is ''      (space-delimited)
+       coverage-threshold:     '50'                # optional; default is '0'
+       coverage-report-outdir: 'coverage_report'   # optional; default is 'coverage_report'
    ```
 
    See [`jbunds/progress/.github/workflows/pages.yml`](https://github.com/jbunds/progress/blob/main/.github/workflows/pages.yml#:~:text=jbunds/coverage)

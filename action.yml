@@ -21,7 +21,7 @@ inputs:
     description: space-delimited list of path(s) to the module's go.mod or go.work file(s)
     default:     go.mod
   test-args:
-    description: space-delimited list of additional arguments passed to `go test` (e.g., `-race`, `-timeout 10m`)
+    description: space-delimited list of additional arguments passed to `go test` (e.g., `-race`, `-timeout=10m`)
     default:     ''
   test-pkgs:
     description: space-delimited list of package patterns to test (passed as arguments to `go test`)
