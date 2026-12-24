@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -462,40 +463,67 @@ func TestWritePreambleAndPostamble(t *testing.T) {
 	}
 }
 
-func TestProcessUnitMissingAST(t *testing.T) {
+func TestProcessUnit(t *testing.T) {
 	t.Parallel()
-	src  := []byte("package p\n\nfunc foo() int { return 0 }\n")
-	fset := token.NewFileSet()
-	rg   := &reportGenerator{
-		globalASTs:  make(map[string]*ast.File), // empty: file not in cache
-		globalTypes: make(map[string]*types.Info),
-		globalFset:  fset,
-		pkgDirCache: map[string]string{"p": "."},
-		fsys:        &mockFS{FS: fstest.MapFS{"foo.go": &fstest.MapFile{Data: src}}},
-		write:       false,
-		covState:    &coverageState{},
-	}
-	unit := workUnit{
-		profile: &cover.Profile{
-			FileName: "p/foo.go",
-			Blocks:   []cover.ProfileBlock{{
-				StartLine: 3, StartCol:  1,
-				EndLine:   3, EndCol:   20,
-				NumStmt:   1, Count:     1,
-			}},
+	tests := []struct{
+		name       string
+		src        []byte
+		workUnit   workUnit
+		wantCov    coverage
+		wantStderr string
+	}{{
+		name:     "missing AST cache entry",
+		src:      []byte("package pkg\n\nfunc foo() int { return 0 }\n"),
+		workUnit: workUnit{
+			profile: &cover.Profile{
+				FileName: "pkg/foo.go",
+				Blocks:   []cover.ProfileBlock{{
+					StartLine: 3, StartCol:  1,
+					EndLine:   3, EndCol:   20,
+					NumStmt:   1, Count:     1,
+				}},
+			},
+			outPath: "foo.go.html",
 		},
-		outPath: "foo.html",
-	}
-	// TODO(jbunds): improve this test by capturing the stderr emitted
-	//               by processUnit and asserting its contents
-	var got coverage
-	err := rg.processUnit(t.Context(), progress.New(t.Context(), 1, io.Discard), unit, &got)
-	if err != nil {
-		t.Fatalf("processUnit() failed: %v", err)
-	}
-	want := coverage{covered: 1, total: 1}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(coverage{})); diff != "" {
-		t.Errorf("cov mismatch (-want +got):\n%s", diff)
+		wantCov:    coverage{covered: 1, total: 1},
+		wantStderr: `warning: source file "pkg/foo.go" not in AST cache; parsing for basic annotations` + "\n",
+	}, {
+		name:       "missing AST cache entry; src parsing fails",
+		src:        []byte("this will not parse"),
+		workUnit:   workUnit{profile: &cover.Profile{FileName: "pkg/foo.go"}},
+		wantCov:    coverage{},
+		wantStderr: strings.Join([]string{
+			`warning: source file "pkg/foo.go" not in AST cache; parsing for basic annotations`,
+			`warning: cannot parse "pkg/foo.go": pkg/foo.go:1:1: expected 'package', found this`}, "\n") + "\n",
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			buf := new(bytes.Buffer)
+			rg  := &reportGenerator{
+				write:       false,
+				warn:        buf,
+				globalASTs:  make(map[string]*ast.File), // empty: file not in cache
+				globalTypes: make(map[string]*types.Info),
+				globalFset:  token.NewFileSet(),
+				pkgDirCache: map[string]string{"pkg": "pkg"},
+				fsys:        &mockFS{FS: fstest.MapFS{
+					"pkg/foo.go": &fstest.MapFile{Data: tt.src}},
+				},
+				covState:    &coverageState{},
+			}
+			var gotCov coverage
+			err := rg.processUnit(t.Context(), progress.New(t.Context(), 1, io.Discard), tt.workUnit, &gotCov)
+			if err != nil {
+				t.Fatalf("processUnit() failed: %v", err)
+			}
+			if diff := cmp.Diff(tt.wantStderr, buf.String()); diff != "" {
+				t.Errorf("warning mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tt.wantCov, gotCov, cmp.AllowUnexported(coverage{})); diff != "" {
+				t.Errorf("cov mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

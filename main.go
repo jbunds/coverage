@@ -89,6 +89,7 @@ type reportGenerator struct {
 	globalFset    *token.FileSet         // single file set to consistently resolve source offsets across all packages
 	staticFiles   []string               // static CSS, HTML, and image files required by the generated HTML
 	write         bool                   // true when static and generated files should be written to disk
+	warn          io.Writer              // diagnostic output (defaults to os.Stderr)
 }
 
 // loadResult holds the result of loading all packages comprising a module.
@@ -210,6 +211,7 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	}
 
 	rg := &reportGenerator{
+		warn:          os.Stderr,
 		fsys:          &localFS{},
 		covState:      &coverageState{},
 		profilePath:   filepath.Clean(fv.coverProfile),
@@ -431,7 +433,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 
 		for _, pkg := range modPkgs {
 			if len(pkg.Errors) > 0 {
-				fmt.Fprintf(os.Stderr, "warning: package %q has type errors; type annotations may be incomplete\n", pkg.PkgPath)
+				fmt.Fprintf(rg.warn, "warning: package %q has type errors; type annotations may be incomplete\n", pkg.PkgPath)
 			}
 		}
 
@@ -452,7 +454,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 		for _, syntaxFile := range pkg.Syntax {
 			f := pkg.Fset.File(syntaxFile.Pos())     // non-nil: coverage profile indicates compilation, which implies FileSet registration
 			rg.globalTypes[f.Name()] = pkg.TypesInfo // non-nil: go/packages populates TypesInfo when Mode includes NeedTypesInfo and len(Syntax) > 0
-			rg.globalASTs[ f.Name()] = syntaxFile
+			rg.globalASTs [f.Name()] = syntaxFile
 			astsProg.Report(1, f.Name())
 		}
 
@@ -532,18 +534,25 @@ func (rg *reportGenerator) parseExcludedFiles(pkgPath string, prog *progress.Pro
 	// analogous to boumenot/gocover-cobertura#36
 	dir, ok := rg.pkgDirCache[pkgPath]
 	if !ok { return nil }
+
 	entries, err := rg.fsys.ReadDir(dir)
 	if err != nil { return err }
+
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") { continue }
+
 		fullPath := filepath.Join(dir, entry.Name())
 		data, err := rg.fsys.ReadFile(fullPath)
 		if err != nil { continue }
+
 		if _, exists := rg.globalASTs[fullPath]; exists { continue }
+
 		ast, err := parser.ParseFile(rg.globalFset, fullPath, data, parser.SkipObjectResolution)
 		if err != nil { continue }
+
 		f := rg.globalFset.File(ast.Pos())
 		rg.globalASTs[f.Name()] = ast
+		prog.AddTotal(1)
 		prog.Report(1, f.Name())
 	}
 	return nil

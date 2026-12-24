@@ -9,7 +9,6 @@ import (
 	"html"
 	"html/template"
 	"io"
-	"os"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -96,14 +95,14 @@ func (rg *reportGenerator) writeCovHTMLFiles(ctx context.Context, progressWriter
 	return nil
 }
 
-// buildWorkUnits creates one work unit per coverage profile and collects
-// the set of output directories that must exist before writing.
+// buildWorkUnits creates one work unit per coverage profile (i.e., per source file)
+// and collects the set of output directories that must exist before writing.
 func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]struct{}) {
 	units = make([]workUnit, 0, len(rg.profiles))
 	dirs  = make(map[string]struct{})
 	for _, profile := range rg.profiles {
-		relPath := profile.FileName + ".html"
-		units    = append(units, workUnit{profile: profile, outPath: relPath})
+		relPath                    := profile.FileName + ".html"
+		units                       = append(units, workUnit{profile: profile, outPath: relPath})
 		dirs[filepath.Dir(relPath)] = struct{}{}
 	}
 	return
@@ -177,10 +176,10 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	fileAST := rg.globalASTs[srcFile]
 	var file *token.File
 	if fileAST == nil {
-		fmt.Fprintf(os.Stderr, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
+		fmt.Fprintf(rg.warn, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
 		fileAST, err = parser.ParseFile(rg.globalFset, srcFile, src, parser.SkipObjectResolution)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "warning: cannot parse %q: %v\n", srcFile, err)
+		if err != nil { // unlikely since []workUnit is built from the coverage profile
+			fmt.Fprintf(rg.warn, "warning: cannot parse %q: %v\n", srcFile, err)
 			prog.Report(float64(fileStatements), unit.profile.FileName)
 			rg.covState.totalCovered.Add(fileCovered)
 			rg.covState.totalStatements.Add(fileStatements)
