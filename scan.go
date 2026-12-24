@@ -104,7 +104,7 @@ func annotateSource(fileAST *ast.File, file *token.File, src []byte, typeInfo *t
 		w.writeGroup(spans, covClass, startOffset, endOffset)
 	}
 
-	return finalizeLines(w.buf.String(), lineOffsets, funcSpans)
+	return finalizeLines(w.buf.String(), len(src), lineOffsets, funcSpans)
 }
 
 // writeGroup appends spans to the writer, writing uncovered spans immediately,
@@ -299,7 +299,7 @@ func coverClass(blocks []*profileBlock, start, end int) string {
 
 // finalizeLines splits the rendered buffer into per-line entries
 // and attaches function-span metadata.
-func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) []annotatedLine {
+func finalizeLines(raw string, srcLen int, lineOffsets []int, funcSpans []funcSpan) []annotatedLine {
 	annotated := strings.Split(strings.TrimSuffix(raw, "\n"), "\n")
 	lines     := make([]annotatedLine, len(annotated))
 
@@ -317,7 +317,7 @@ func finalizeLines(raw string, lineOffsets []int, funcSpans []funcSpan) []annota
 		}
 
 		lines[i].funcIdx = idx
-		nextOffset      := len(raw)
+		nextOffset      := srcLen
 		if i + 1 < len(lineOffsets) {
 			nextOffset = lineOffsets[i + 1]
 		}
