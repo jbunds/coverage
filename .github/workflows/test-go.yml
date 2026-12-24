@@ -1,4 +1,4 @@
-name: Go test # https://docs.github.com/actions/automating-builds-and-tests/building-and-testing-go
+name: Go test
 
 on:
   workflow_dispatch:
@@ -34,6 +34,8 @@ jobs:
     runs-on:         ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents:      read
+      actions:       read
       pull-requests: write
     env:
       COVERAGE_SUMMARY_FILE: coverage-summary.md
@@ -64,7 +66,7 @@ jobs:
             --status=success \
             --limit=1 \
             --json databaseId,headSha \
-            --jq '.[0] | "\(.databaseId) \(.headSha)" // empty')"
+            --jq '.[0] // empty | "\(.databaseId) \(.headSha)"')"
           if [ -n "$RUN_ID" ]; then
             mkdir -p baseline
             gh run download "$RUN_ID" --name code-coverage --dir baseline
