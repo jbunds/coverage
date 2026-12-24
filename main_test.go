@@ -109,55 +109,93 @@ func TestRegisterModPaths(t *testing.T) {
 	}
 }
 
-func TestResolveRepoURLs(t *testing.T) {
+func TestResolveRepoURL(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name   string
-		runner runner
-		want   []string
+		name     string
+		modPaths []string
+		runner   runner
+		want     string
 	}{{
-		name:   "local SSH standard (SCP style)",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:foo/bar.git"}}},
-		want:   []string{"https://github.com/foo/bar"},
+		name:     "local SSH standard (SCP style)",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
 	}, {
-		name:   "local SSH standard (no extension)",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:foo/bar"}}},
-		want:   []string{"https://github.com/foo/bar"},
+		name:     "local SSH standard (no extension)",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:foo/bar"}}},
+		want:     "https://github.com/foo/bar",
 	}, {
-		name:   "local SSH explicit protocol",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "ssh://git@github.com:foo/bar.git"}}},
-		want:   []string{"https://github.com/foo/bar"},
+		name:     "local SSH explicit protocol",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "ssh://git@github.com:foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
 	}, {
-		name:   "local HTTPS standard",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "https://github.com/foo/bar.git"}}},
-		want:   []string{"https://github.com/foo/bar"},
+		name:     "local HTTPS standard",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "https://github.com/foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
 	}, {
-		name:   "GitHub CI runner (token authentication)",
-		runner: &mockRunner{outputs: []mockOutput{{
+		name:     "GitHub CI runner (token authentication)",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{
 			stdout: "https://x-access-token:ghp_0123456789@github.com/foo/bar.git", // #nosec G101 - false positive (hardcoded creds)
 		}}},
-		want:   []string{"https://github.com/foo/bar"},
+		want: "https://github.com/foo/bar",
 	}, {
-		name:   "GitHub CI runner (standard checkout)",
-		runner: &mockRunner{outputs: []mockOutput{{stdout: "https://github.com/foo/bar.git"}}},
-		want:   []string{"https://github.com/foo/bar"},
+		name:     "GitHub CI runner (standard checkout)",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "https://github.com/foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
 	}, {
-		name:    "git config fails",
-		runner:  &mockRunner{outputs: []mockOutput{{err: errors.New("git config failed")}}},
-		want:    []string{"https://github.com/foo/bar"},
+		name:     "SSH explicit protocol with port",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "ssh://git@github.com:2222/foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
+	}, {
+		name:     "HTTP remote (not upgraded to HTTPS)",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "http://github.com/foo/bar.git"}}},
+		want:     "http://github.com/foo/bar",
+	}, {
+		name:     "git:// protocol",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "git://github.com/foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
+	}, {
+		name:     "SCP-style without userinfo",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "github.com:foo/bar.git"}}},
+		want:     "https://github.com/foo/bar",
+	}, {
+		name:     "trailing slash",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{stdout: "https://github.com/foo/bar/"}}},
+		want:     "https://github.com/foo/bar",
+	}, {
+		name:     "multi-module (early return)",
+		modPaths: []string{
+			"github.com/foo/bar",
+			"github.com/baz/boo",
+		},
+		runner: &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:foo/bar.git"}}},
+		want:   "",
+	}, {
+		name:     "git config fails",
+		modPaths: []string{"github.com/foo/bar"},
+		runner:   &mockRunner{outputs: []mockOutput{{err: errors.New("git config failed")}}},
+		want:     "https://github.com/foo/bar",
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			rg  := &reportGenerator{
-				modPaths:   []string{"github.com/foo/bar"},
+			rg := &reportGenerator{
+				modPaths:   tt.modPaths,
 				goModFiles: []string{"go.mod"},
 			}
-			err := rg.resolveRepoURLs(tt.runner)
-			if err != nil {
-				t.Errorf("resolveRepoURL(%q) returned unexpected error: %v", tt.name, err)
-			}
-			if diff := cmp.Diff(tt.want, rg.repoURLs); diff != "" {
+			rg.resolveRepoURL(tt.runner)
+			if diff := cmp.Diff(tt.want, rg.repoURL); diff != "" {
 				t.Errorf("resolveRepoURL(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})

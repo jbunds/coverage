@@ -340,7 +340,7 @@ func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 	} else {
 		title += " // " + rg.modPaths[0]
 		sb.WriteString(`<code><a target="_blank" href="`)
-		sb.WriteString(html.EscapeString(rg.repoURLs[0]))
+		sb.WriteString(html.EscapeString(rg.repoURL))
 		sb.WriteString(`">`)
 		sb.WriteString(html.EscapeString(rg.modPaths[0]))
 		sb.WriteString(`</a></code>`)

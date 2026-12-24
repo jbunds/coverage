@@ -289,7 +289,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		name          string
 		embeddedFiles fs.FS
 		modPaths      []string
-		repoURLs      []string
+		repoURL       string
 		treeHTML      string
 		wantFiles     map[string]string
 		wantErr       error
@@ -303,7 +303,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 			),
 		}},
 		modPaths:  []string{"github.com/foo/bar"},
-		repoURLs:  []string{"https://github.com/foo/bar"},
+		repoURL:   "https://github.com/foo/bar",
 		treeHTML:  "foo",
 		wantFiles: map[string]string{
 			"index.html": strings.Join([]string{
@@ -351,7 +351,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 			),
 		}},
 		modPaths:  []string{`github.com/foo/<bar>&"baz"`},
-		repoURLs:  []string{`https://github.com/foo/bar?a=1&b="2"`},
+		repoURL:   `https://github.com/foo/bar?a=1&b="2"`,
 		treeHTML:  "<ul></ul>",
 		wantFiles: map[string]string{
 			"index.html": strings.Join([]string{
@@ -401,7 +401,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				fsys:          mfs,
 				outRoot:       mfs,
 				modPaths:      tt.modPaths,
-				repoURLs:      tt.repoURLs,
+				repoURL:       tt.repoURL,
 				embeddedFiles: tt.embeddedFiles,
 			}
 			gotErr := rg.writeIndexHTMLFile(tt.treeHTML)
