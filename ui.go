@@ -256,6 +256,7 @@ func launchHTTPServer(runner runner, outDir string) error {
 
 	cmd           := exec.Command(exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
 	cmd.ExtraFiles = []*os.File{f}
+	cmd.Env        = append(os.Environ(), "_COVERAGE_LISTEN_FD=3")
 
 	if err := runner.Start(cmd); err != nil { return err }
 
@@ -286,7 +287,9 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 
 	<-ctx.Done()
 
-	if err := srv.Shutdown(context.WithoutCancel(ctx)); err != nil {
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3 * time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		fmt.Fprintf(os.Stderr, "shutdown error: %v\n", err)
 	}
 
@@ -297,10 +300,14 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 // passed by a parent process, and assumes that fd 3 is exclusively
 // used for the child HTTP server's listening socket.
 func inheritedListener() net.Listener {
-	// probe fd 3 to confirm it's a socket before net.FileListener registers it with the runtime poller
-	if _, err := syscall.GetsockoptInt(3, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil { return nil }
+	fdStr := os.Getenv("_COVERAGE_LISTEN_FD")
+	if fdStr == "" { return nil }
 
-	f := os.NewFile(3, "listener")
+	fd, _ := strconv.Atoi(fdStr)
+	// probe fd to confirm it's a socket before net.FileListener registers it with the runtime poller
+	if _, err := syscall.GetsockoptInt(fd, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil { return nil }
+
+	f := os.NewFile(uintptr(fd), "listener")
 	defer f.Close()
 
 	ln, err := net.FileListener(f)
