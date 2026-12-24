@@ -192,9 +192,11 @@ download failed), the tool falls back to a simple table with no delta.
 ### Child HTTP server mode
 
 When file descriptor 3 is an inherited socket, the tool skips report generation
-and serves the `-outdir` directory over HTTP until the parent process closes
-the connection. This is used internally by the `-s` flag to keep the parent
-process free to handle OS signals while the server runs in a child.
+and serves the `-outdir` directory over HTTP indefinitely. The child process is
+reparented to PID 1 when the parent exits, and can be terminated via its PID.
+
+This mode is used internally by the `-s` flag to keep the parent process
+free to handle OS signals while the server runs as a child process.
 
 ---
 
