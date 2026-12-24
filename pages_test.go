@@ -16,7 +16,6 @@ import (
 	"testing/fstest"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/jbunds/progress"
 	"golang.org/x/tools/cover"
 )
 
@@ -35,15 +34,16 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 		`</body>`,
 		`</html>`}, "\n")
 	tests := []struct {
-		name           string
-		fsys           fs.FS
-		modPath        string
-		pkgDirCache    map[string]string
-		profiles       []*cover.Profile
-		mkdirAllFails  bool
-		writeFileFails bool
-		wantFiles      map[string]string
-		wantErr        error
+		name             string
+		fsys             fs.FS
+		modPath          string
+		pkgDirCache      map[string]string
+		profiles         []*cover.Profile
+		skipSeedASTCache bool
+		mkdirAllFails    bool
+		writeFileFails   bool
+		wantFiles        map[string]string
+		wantErr          error
 	}{{
 		name: "succeeds",
 		fsys: fstest.MapFS{
@@ -175,6 +175,41 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				postamble}, "\n"),
 			},
 	}, {
+		name: "AST not pre-populated; seedMissingASTs recovers",
+		fsys: fstest.MapFS{
+			"foo/bar/baz.go": &fstest.MapFile{
+				Data: []byte("package bar\n\nfunc hello() {\n\tfmt.Println(\"hello\")\n}\n"),
+			},
+		},
+		modPath:     "foo",
+		pkgDirCache: map[string]string{"foo/bar": "foo/bar"},
+		profiles:    []*cover.Profile{{
+			FileName: "foo/bar/baz.go",
+			Blocks:   []cover.ProfileBlock{{
+				StartLine: 3, StartCol: 2,
+				EndLine:   4, EndCol:   2,
+				NumStmt:   1, Count:    1,
+			}},
+		}},
+		skipSeedASTCache: true,
+		wantFiles:        map[string]string{
+			"foo/bar/baz.go.html": strings.Join([]string{
+				preamble,
+				`<title>foo/bar/baz.go</title>`,
+				`</head>`,
+				`<body id="code" class="line-numbers">`,
+				`<div class="line" data-line="1"><span class="kw">package</span> <span class="base">bar</span></div>`,
+				`<div class="line" data-line="2"></div>`,
+				`<div class="func"><input type="checkbox" id="func-0" checked/>`,
+				`  <label for="func-0" class="line" data-line="3"><span class="hit kw">func</span><span class="hit"> </span><span class="hit call">hello</span><span class="hit base">(</span><span class="hit base">)</span><span class="hit"> </span><span class="hit base">{</span></label>`,
+				`  <div class="func-body">`,
+				`    <div class="line" data-line="4"><span class="hit">	</span><span class="base">fmt</span><span class="base">.</span><span class="base">Println</span><span class="base">(</span><span class="string">&#34;hello&#34;</span><span class="base">)</span></div>`,
+				`    <div class="line" data-line="5"><span class="base">}</span></div>`,
+				`  </div>`,
+				`</div>`,
+				postamble}, "\n"),
+		},
+	}, {
 		name:     "source does not exist",
 		fsys:     fstest.MapFS{},
 		profiles: []*cover.Profile{{FileName: "foo.go"}},
@@ -208,6 +243,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 			typs := make(map[string]*types.Info)
 
 			for _, prof := range tt.profiles {
+				if tt.skipSeedASTCache { continue }
 				src, err           := fs.ReadFile(tt.fsys, prof.FileName);                              if err != nil { continue } // SUT will yield an error on its own read
 				fileAST, err       := parser.ParseFile(fset, prof.FileName, src, parser.ParseComments); if err != nil { t.Fatal(err) }
 				pkg                := types.NewPackage(fileAST.Name.Name, fileAST.Name.Name)
@@ -216,6 +252,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 			}
 
 			rg := &reportGenerator{
+				warn:        io.Discard,
 				write:       true,
 				fsys:        mfs,
 				outRoot:     mfs,
@@ -463,13 +500,12 @@ func TestWritePreambleAndPostamble(t *testing.T) {
 	}
 }
 
-func TestProcessUnit(t *testing.T) {
+func TestSeedMissingASTs(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
 		name       string
 		src        []byte
 		workUnit   workUnit
-		wantCov    coverage
 		wantStderr string
 	}{{
 		name:     "missing AST cache entry",
@@ -485,13 +521,11 @@ func TestProcessUnit(t *testing.T) {
 			},
 			outPath: "foo.go.html",
 		},
-		wantCov:    coverage{covered: 1, total: 1},
 		wantStderr: `warning: source file "pkg/foo.go" not in AST cache; parsing for basic annotations` + "\n",
 	}, {
 		name:       "missing AST cache entry; src parsing fails",
 		src:        []byte("this will not parse"),
 		workUnit:   workUnit{profile: &cover.Profile{FileName: "pkg/foo.go"}},
-		wantCov:    coverage{},
 		wantStderr: strings.Join([]string{
 			`warning: source file "pkg/foo.go" not in AST cache; parsing for basic annotations`,
 			`warning: cannot parse "pkg/foo.go": pkg/foo.go:1:1: expected 'package', found this`}, "\n") + "\n",
@@ -504,24 +538,15 @@ func TestProcessUnit(t *testing.T) {
 				write:       false,
 				warn:        buf,
 				globalASTs:  make(map[string]*ast.File), // empty: file not in cache
-				globalTypes: make(map[string]*types.Info),
 				globalFset:  token.NewFileSet(),
 				pkgDirCache: map[string]string{"pkg": "pkg"},
 				fsys:        &mockFS{FS: fstest.MapFS{
 					"pkg/foo.go": &fstest.MapFile{Data: tt.src}},
 				},
-				covState:    &coverageState{},
 			}
-			var gotCov coverage
-			err := rg.processUnit(t.Context(), progress.New(t.Context(), 1, io.Discard), tt.workUnit, &gotCov)
-			if err != nil {
-				t.Fatalf("processUnit() failed: %v", err)
-			}
+			rg.seedMissingASTs([]workUnit{tt.workUnit})
 			if diff := cmp.Diff(tt.wantStderr, buf.String()); diff != "" {
 				t.Errorf("warning mismatch (-want +got):\n%s", diff)
-			}
-			if diff := cmp.Diff(tt.wantCov, gotCov, cmp.AllowUnexported(coverage{})); diff != "" {
-				t.Errorf("cov mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

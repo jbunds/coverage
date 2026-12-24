@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"go/parser"
-	"go/token"
 	"html"
 	"html/template"
 	"io"
@@ -80,6 +79,8 @@ func (rg *reportGenerator) writeCovHTMLFiles(ctx context.Context, progressWriter
 	rg.covState.cov = make(map[string]coverage, len(rg.profiles))
 	units, dirs := rg.buildWorkUnits()
 
+	rg.seedMissingASTs(units)
+
 	if err := rg.createDirs(ctx, dirs, progressWriter); err != nil {
 		return err
 	}
@@ -106,6 +107,27 @@ func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]s
 		dirs[filepath.Dir(relPath)] = struct{}{}
 	}
 	return
+}
+
+// seedMissingASTs parses and caches any source files referenced by units
+// that are missing from the AST cache (missed by primeCaches).
+func (rg *reportGenerator) seedMissingASTs(units []workUnit) {
+	for _, unit := range units {
+		srcFile := filepath.Join(rg.pkgDirCache[path.Dir(unit.profile.FileName)],  path.Base(unit.profile.FileName))
+		if _, ok := rg.globalASTs[srcFile]; ok { continue }
+
+		fmt.Fprintf(rg.warn, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
+		src, err := rg.fsys.ReadFile(srcFile)
+		if err != nil { continue }
+
+		fileAST, err := parser.ParseFile(rg.globalFset, srcFile, src, parser.SkipObjectResolution)
+		if err != nil {
+			fmt.Fprintf(rg.warn, "warning: cannot parse %q: %v\n", srcFile, err)
+			continue
+		}
+
+		rg.globalASTs[srcFile] = fileAST
+	}
 }
 
 // createDirs creates all required output directories concurrently, bounded by NumCPU.
@@ -174,21 +196,14 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 	writePreamble(ew, relPath, unit.profile.FileName)
 
 	fileAST := rg.globalASTs[srcFile]
-	var file *token.File
 	if fileAST == nil {
-		fmt.Fprintf(rg.warn, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
-		fileAST, err = parser.ParseFile(rg.globalFset, srcFile, src, parser.SkipObjectResolution)
-		if err != nil { // unlikely since []workUnit is built from the coverage profile
-			fmt.Fprintf(rg.warn, "warning: cannot parse %q: %v\n", srcFile, err)
-			prog.Report(float64(fileStatements), unit.profile.FileName)
-			rg.covState.totalCovered.Add(fileCovered)
-			rg.covState.totalStatements.Add(fileStatements)
-			*cov = coverage{covered: fileCovered, total: fileStatements}
-			return nil
-		}
-		rg.globalASTs[srcFile] = fileAST
+		prog.Report(float64(fileStatements), unit.profile.FileName)
+		rg.covState.totalCovered.Add(fileCovered)
+		rg.covState.totalStatements.Add(fileStatements)
+		*cov = coverage{covered: fileCovered, total: fileStatements}
+		return nil // no HTML file will be rendered
 	}
-	file = rg.globalFset.File(fileAST.Pos())
+	file := rg.globalFset.File(fileAST.Pos())
 
 	if err := renderCovHTML(ctx, ew, annotateSource(
 		fileAST, file, src, rg.globalTypes[srcFile], unit.profile)); err != nil {
