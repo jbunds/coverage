@@ -36,6 +36,18 @@ func TestIntegrationTest(t *testing.T) {
 	if  err := rg.primeCaches(t.Context(), "", stdPkgLoader{}, io.Discard); err != nil { t.Fatal(err) }
 	if  err := rg.writeCovHTMLFiles(t.Context(), io.Discard);               err != nil { t.Fatal(err) }
 
+	rg.repoURL = "https://" + rg.modPaths[0] // required by writeIndexHTMLFile
+
+	tb := &treeBuilder{
+		modPaths: rg.modPaths,
+		outRoot:  rg.outRoot,
+		covState: rg.covState,
+	}
+
+	treeHTML, err := tb.buildTree(t.Context(), io.Discard)
+	if err != nil { t.Fatal(err) }
+	if err := rg.writeIndexHTMLFile(treeHTML); err != nil { t.Fatal(err) }
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -60,4 +72,22 @@ func TestIntegrationTest(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("index.html", func(t *testing.T) {
+		t.Parallel()
+
+		wantPath := filepath.Join("testdata", "index.html")
+		gotPath  := "index.html"
+
+		want, err :=         os.ReadFile(wantPath); if err != nil { t.Fatal(err) } // #nosec G304
+		got, err  := rg.outRoot.ReadFile( gotPath); if err != nil { t.Fatal(err) }
+
+		wantLines := strings.Split(strings.TrimSuffix(string(want), "\n"), "\n")
+		gotLines  := strings.Split(strings.TrimSuffix(string(got),  "\n"), "\n")
+
+		var rep reporter
+		if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
+			t.Errorf("mismatch (-want +got):\n%s", strings.Join(rep.diffs, "\n"))
+		}
+	})
 }

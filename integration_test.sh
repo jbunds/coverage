@@ -13,5 +13,5 @@ for skip in '-skip TestIntegrationTest' ''; do  #fuglyButFunctional
   go test -race -coverprofile $tmpdir/cov.out $skip
   awk 'NR==1 { print; next } { if ($NF > 0) $NF = 1; print }' $tmpdir/cov.out > testdata/cov.out  # normalize hit counts
   go run . -coverprofile testdata/cov.out -outdir $tmpdir -n
-  cp $tmpdir/github.com/jbunds/coverage/*.go.html testdata
+  cp $tmpdir/{index,github.com/jbunds/coverage/*.go}.html testdata
 done
