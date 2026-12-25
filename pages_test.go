@@ -440,7 +440,6 @@ func TestWriteTemplateFile(t *testing.T) {
 		name:          "template.Execute fails",
 		fileName:      "bar",
 		embeddedFiles: fstest.MapFS{"bar": &fstest.MapFile{Data: []byte("NoSuchField: {{ .NoSuchField }}") }},
-		wantFiles:     map[string]string{"bar": "NoSuchField: "},
 		wantErr:       errors.New(
 			`cannot render template: `            +
 			`template: bar:1:16: `                +
@@ -460,7 +459,12 @@ func TestWriteTemplateFile(t *testing.T) {
 			if got, want := errStr(err), errStr(tt.wantErr); got != want {
 				t.Errorf("writeTemplateFile(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
 			}
-			if tt.wantErr != nil { return }
+			if tt.wantErr != nil {
+				if len(mfs.files) != 0 {
+					t.Errorf("writeTemplateFile(%q) wrote files despite error", tt.name)
+				}
+				return
+			}
 			got := make(map[string]string, len(mfs.files))
 			for name, data := range mfs.files {
 				got[name] = string(data)
