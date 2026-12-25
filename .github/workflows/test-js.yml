@@ -31,4 +31,4 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run:  bun ci
       - run:  bun audit
-      - run:  bun test
+      - run:  bun test --coverage --coverage-report=lcov

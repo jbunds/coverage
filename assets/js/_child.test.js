@@ -64,4 +64,29 @@ describe('child.js', () => {
     }))
     expect([...document.querySelectorAll('.func input')].every(b => b.checked)).toBe(true)
   })
+
+  it('TOGGLE_FUNCS unchecks all when all are checked', async () => {
+    await import(`./child.js`)
+    document.querySelectorAll('.func input').forEach(b => { b.checked = true })
+
+    window.dispatchEvent(new MessageEvent('message', {
+      data: { type: 'TOGGLE_FUNCS' },
+      source: window.parent,
+    }))
+
+    expect([...document.querySelectorAll('.func input')].every(b => !b.checked)).toBe(true)
+  })
+
+  it('ignores null event.data', async () => {
+    await import(`./child.js`)
+    document.querySelectorAll('.func input').forEach(b => { b.checked = false })
+
+    window.dispatchEvent(new MessageEvent('message', {
+      data: null,
+      source: window.parent,
+    }))
+
+    expect([...document.querySelectorAll('.func input')].every(b => !b.checked)).toBe(true)
+    expect(parentPostMessage).toHaveBeenCalledTimes(1)
+  })
 })

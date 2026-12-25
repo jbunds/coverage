@@ -90,6 +90,18 @@ describe('events.js (single-module: no dropdown menu)', () => {
       { type: 'TOGGLE_FUNCS' }, '*'
     )
   })
+
+  it('.tree change syncs expand button text', async () => {
+    await import(`./events.js`)
+    const cbs = document.querySelectorAll('.tree input[type="checkbox"]')
+    cbs[0].checked = true
+    document.querySelector('.tree').dispatchEvent(new Event('change', { bubbles: true }))
+    expect(document.getElementById('expand').textContent).toBe('collapse')
+
+    cbs[0].checked = false
+    document.querySelector('.tree').dispatchEvent(new Event('change', { bubbles: true }))
+    expect(document.getElementById('expand').textContent).toBe('expand')
+  })
 })
 
 const multiModuleHTML = `
@@ -147,4 +159,26 @@ describe('events.js (multi-module: dropdown menu rendered)', () => {
     expect(document.getElementById('modules-menu').checked).toBe(false)
   })
 
+  it('Escape key closes the dropdown', async () => {
+    await import(`./events.js`)
+    document.getElementById('modules-menu').checked = true
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(document.getElementById('modules-menu').checked).toBe(false)
+  })
+
+  it('click outside dropdown-wrapper closes the menu', async () => {
+    await import(`./events.js`)
+    document.getElementById('modules-menu').checked = true
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(document.getElementById('modules-menu').checked).toBe(false)
+  })
+
+  it('dropdown click on non-link element is a no-op', async () => {
+    await import(`./events.js`)
+    document.querySelector('.dropdown-menu').dispatchEvent(
+      new MouseEvent('click', { bubbles: true })
+    )
+    const cbs = document.querySelectorAll('.tree input[type="checkbox"]')
+    expect([...cbs].every(cb => !cb.checked)).toBe(true)
+  })
 })
