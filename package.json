@@ -8,6 +8,6 @@
     "puppeteer": "^26.3.0"
   },
   "name": "coverage",
-	"private": true,
+  "private": true,
   "type": "module"
 }
