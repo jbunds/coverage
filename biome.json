@@ -1,31 +1,36 @@
 {
-  "$schema": "https://biomejs.dev",
-  "assist": {
-    "actions": {
-      "source": {
-        "organizeImports":     "off",
-        "useSortedKeys":       "on",
-        "useSortedProperties": "on"
-      }
-    }
-  },
-  "files": {
-    "includes": [
-      "**/*.css",
-      "**/*.js",
-      "**/*.json",
-      "**/*.ts"
-    ]
-  },
-  "formatter": {
-    "enabled": false
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "style": {
-        "noNonNullAssertion": "off"
-      }
-    }
-  }
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports":     "on",
+				"useSortedKeys":       "on",
+				"useSortedProperties": "on"
+			}
+		}
+	},
+	"files": {
+		"includes": [
+			"**/*.css",
+			"**/*.js",
+			"**/*.json",
+			"**/*.ts"
+		]
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"javascript": {
+		"formatter": {
+			"semicolons": "asNeeded"
+		}
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"style": {
+				"noNonNullAssertion": "off"
+			}
+		}
+	}
 }

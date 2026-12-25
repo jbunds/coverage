@@ -1,13 +1,13 @@
 {
-  "compilerOptions": {
-    "allowImportingTsExtensions": true,
-    "module":                     "preserve",
-    "moduleResolution":           "bundler",
-    "noEmit":                     true,
-    "types":                      ["bun"],
-  },
-  "include": [
-    "*.ts",
-    "tools/demo/*.ts"
-  ]
+	"compilerOptions": {
+		"allowImportingTsExtensions": true,
+		"module":                     "preserve",
+		"moduleResolution":           "bundler",
+		"noEmit":                     true,
+		"types":                      ["bun"]
+	},
+	"include": [
+		"*.ts",
+		"tools/demo/*.ts"
+	]
 }

@@ -27,7 +27,7 @@ per an invocation of `go test -coverprofile`).
 The program expects the specification of two flags with corresponding
 arguments (see [usage](#cli-usage) below):
 
-```
+```sh
 -coverprofile  # path to the coverage profile file
 -outdir        # path where HTML files will be written
 ```
@@ -81,7 +81,7 @@ the features and performance.
 
 #### CLI Usage
 
-```
+```sh
 $ go install github.com/jbunds/coverage@latest
 
 $ go run github.com/jbunds/coverage -h
@@ -112,7 +112,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
    `go test` with coverage, enforces a coverage threshold, and generates the
    test coverage HTML report in `coverage-report-outdir`. For example:
 
-   ```
+   ```yaml
    - uses: jbunds/coverage@v1
      with:
        go-mod:                 'go.mod'            # optional; default is 'go.mod'
@@ -130,7 +130,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
    percentage) and `coverage-profile` (coverage profile file) accessible
    downstream via:
 
-   ```
+   ```yaml
    ${{ steps.coverage_report.outputs.coverage-percent }}
    ${{ steps.coverage_report.outputs.coverage-profile }}
    ```
@@ -142,7 +142,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
    [GitHub Workflow][workflows] generates the test coverage report and deploys
    it to [GitHub Pages][pages]. For example:
 
-   ```
+   ```yaml
    - uses: jbunds/coverage/.github/workflows/pages.yml@v1
      permissions:
        pages:    write  # required by actions/deploy-pages

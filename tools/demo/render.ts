@@ -3,12 +3,12 @@ import { execFileSync } from 'node:child_process'
 import { setTimeout   } from 'node:timers/promises'
 import { GhostCursor  } from 'ghost-cursor'
 import {
-  VIEWPORT,
-  launchChrome,
-  installMousePointer,
-  findLabel,
   clickOffset,
+  findLabel,
+  installMousePointer,
+  launchChrome,
   registerListeners,
+  VIEWPORT,
 } from './helpers.ts'
 
 const RAW_OUTPUT = 'demo.webm'
