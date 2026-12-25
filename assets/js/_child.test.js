@@ -19,12 +19,8 @@ describe('child.js', () => {
       <div class="func"><input type="checkbox" checked></div>
       <div class="func"><input type="checkbox"></div>
     `
-    const parentDoc = document.implementation.createHTMLDocument()
-    parentDoc.documentElement.setAttribute('theme', 'dark')
-    parentDoc.documentElement.setAttribute('line-numbers', '0')
     Object.defineProperty(window, 'parent', {
       value: {
-        document:    parentDoc,
         postMessage: parentPostMessage,
       }
     })
@@ -35,8 +31,10 @@ describe('child.js', () => {
     vi.resetModules()
   })
 
-  it('syncs theme from parent on load', async () => {
+  it('sends READY to parent on load', async () => {
     await import(`./child.js`)
+    expect(messageHandlers).toHaveLength(1)
+    expect(parentPostMessage).toHaveBeenCalledTimes(1)
     expect(parentPostMessage).toHaveBeenCalledWith({ type: 'READY' }, '*')
   })
 
