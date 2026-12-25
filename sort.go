@@ -61,29 +61,18 @@ func (o sortOrder) bind(cs *coverageState) func() []string {
 	pct    := func(s string) float64 { return cs.cov[s].percent()   }
 
 	switch o {
-	case shallowest: return func() []string { return sortBy(cs, depth,  false) }
-	case deepest:    return func() []string { return sortBy(cs, depth,  true ) }
-	case lowest:     return func() []string { return sortBy(cs, pct,    false) }
-	case highest:    return func() []string { return sortBy(cs, pct,    true ) }
-	case shortest:   return func() []string { return sortBy(cs, length, false) }
-	case longest:    return func() []string { return sortBy(cs, length, true ) }
-	default:         return func() []string { return sortBy(cs, func(s string) string { return s }, false) }
+	case shallowest: return func() []string { return cs.sortBy(depth,  false) }
+	case deepest:    return func() []string { return cs.sortBy(depth,  true ) }
+	case lowest:     return func() []string { return cs.sortBy(pct,    false) }
+	case highest:    return func() []string { return cs.sortBy(pct,    true ) }
+	case shortest:   return func() []string { return cs.sortBy(length, false) }
+	case longest:    return func() []string { return cs.sortBy(length, true ) }
+	default:         return func() []string { return cs.sortBy(func(s string) string { return s }, false) }
 	}
 }
 
 // sortBy returns file paths sorted by key(path), breaking ties lexicographically.
-func sortBy[K cmp.Ordered](cs *coverageState, key func(string) K, desc bool) []string {
-	// TODO(jbunds): revert sortBy to a method with a *coverageState receiver once gotreesitter
-	//               integrates upstream support for Go 1.27 generic method declarations
-	//               (github.com/tree-sitter/tree-sitter-go/issues/200):
-	//
-	//                 func (cs *coverageState) sortBy[K cmp.Ordered](key func(string) K, desc bool) []string
-	//
-	//               this workaround was chosen to allow the TestClassifierMatchesTreeSitter
-	//               test to maintain high fidelity rather than working around the gotreesitter
-	//               limitation by degrading that test's permittedClasses helper
-	//
-	//               see also github.com/zed-industries/zed/pull/64562
+func (cs *coverageState) sortBy[K cmp.Ordered](key func(string) K, desc bool) []string {
 	return slices.SortedFunc(maps.Keys(cs.cov), func(a, b string) int {
 		c := cmp.Compare(key(a), key(b))
 		if desc { c = -c }

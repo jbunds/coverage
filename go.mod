@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/google/go-cmp v0.7.0
 	github.com/jbunds/progress v1.0.18
-	github.com/odvcencio/gotreesitter v0.59.0
+	github.com/odvcencio/gotreesitter v1.0.0-rc.4
 	golang.org/x/mod v0.44.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/term v0.49.0
