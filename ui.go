@@ -269,14 +269,19 @@ func launchHTTPServer(runner runner, outDir string) error {
 
 // serveFiles serves the generated HTML files until the context is canceled.
 func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
-	if _, err := os.Stat(dir); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
 		_ = ln.Close()
-		return fmt.Errorf("cannot serve %q: %w", dir, err)
+		return fmt.Errorf("cannot open root %q: %w", dir, err)
 	}
+	defer func() { _ = root.Close() }()
 
 	srv := &http.Server{
-		Handler:           http.FileServer(http.Dir(dir)),
+		Handler:           http.FileServerFS(root.FS()),
 		ReadHeaderTimeout: 10 * time.Second, // satisfy GOSEC G112
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       10 * time.Second,
 	}
 
 	go func() {
