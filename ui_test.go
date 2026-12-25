@@ -166,9 +166,9 @@ func TestPrintMarkdownSummary_WithBaseline(t *testing.T) {
 	want := strings.Join([]string{
 		"| File | Prior | Now | Δ |",
 		"| :--- | :---- | :-- | :-- |",
-		"| `foo` | 5.00% | 10.00% | 📈 5.00% |",
-		"| `new` | - | 100.00% | 🆕 |",
-		"| **Total** | **61.67%** | **68.57%** | 📈 **6.90%** |",
+		"| `foo` | 5.00% | 10.00% | "              + iconIncreased + " 5.00% |",
+		"| `new` | - | 100.00% | "                 + iconNew       + " |",
+		"| **Total** | **61.67%** | **68.57%** | " + iconIncreased + " **6.90%** |",
 		"",
 		"<details><summary>1 file(s) unchanged</summary>",
 		"",
@@ -182,26 +182,37 @@ func TestPrintMarkdownSummary_WithBaseline(t *testing.T) {
 	}
 }
 
-func TestPrintMarkdownSummary_Header(t *testing.T) {
+func TestPrintMarkdownSummary_DeltaHeader(t *testing.T) {
 	// t.Setenv mutates process-global state and will panic if combined with t.Parallel
 	t.Setenv(envCovBaselineBranch, "main")
 	t.Setenv(envCovBaselineSHASum, "abcdef1234567")
 
-	cov    := map[string]coverage{"foo": {covered: 10, total: 100}}
-	cs     := &coverageState{cov: cov}
+	cov := map[string]coverage{"foo": {covered: 10, total: 100}}
+	cs  := &coverageState{cov: cov}
 	cs.sort = lex.bind(cs)
 	cs.totalCovered.Store(10)
 	cs.totalStatements.Store(100)
 
+	baseline := cov // identical to current coverage: all files unchanged, delta == 0
+
 	got := new(bytes.Buffer)
-	if err := cs.printMarkdownSummary(got, nil); err != nil {
+	if err := cs.printMarkdownSummary(got, baseline); err != nil {
 		t.Fatalf("printMarkdownSummary() unexpected error: %v", err)
 	}
 	want := strings.Join([]string{
+		"Coverage delta vs. prior successful run on `main` (`abcdef1`)",
+		"",
+		"| File | Prior | Now | Δ |",
+		"| :--- | :---- | :-- | :-- |",
+		"| **Total** | **10.00%** | **10.00%** | " + iconUnchanged + " **0.00%** |",
+		"",
+		"<details><summary>1 file(s) unchanged</summary>",
+		"",
 		"| File | Coverage |",
 		"| :--- | :------- |",
 		"| `foo` | 10.00% |",
-		"| **Total** | **10.00%** |\n"}, "\n")
+		"",
+		"</details>\n"}, "\n")
 	if diff := cmp.Diff(want, got.String()); diff != "" {
 		t.Errorf("printMarkdownSummary() mismatch (-want +got):\n%s", diff)
 	}
@@ -274,8 +285,8 @@ func TestWriteDeltaTable(t *testing.T) {
 		want: strings.Join([]string{
 			"| File | Prior | Now | Δ |",
 			"| :--- | :---- | :-- | :-- |",
-			"| `a` | 40.00% | 80.00% | 📈 40.00% |",
-			"| `b` | 30.00% | 20.00% | 📉 -10.00% |\n"}, "\n"),
+			"| `a` | 40.00% | 80.00% | " + iconIncreased + " 40.00% |",
+			"| `b` | 30.00% | 20.00% | " + iconDecreased + " -10.00% |\n"}, "\n"),
 		wantUnchanged: 0,
 	}, {
 		name: "new file",
@@ -291,8 +302,8 @@ func TestWriteDeltaTable(t *testing.T) {
 		want: strings.Join([]string{
 			"| File | Prior | Now | Δ |",
 			"| :--- | :---- | :-- | :-- |",
-			"| `a` | 25.00% | 50.00% | 📈 25.00% |",
-			"| `new` | - | 100.00% | 🆕 |\n"}, "\n"),
+			"| `a` | 25.00% | 50.00% | " + iconIncreased + " 25.00% |",
+			"| `new` | - | 100.00% | "   + iconNew       + " |\n"}, "\n"),
 		wantUnchanged: 0,
 	}, {
 		name: "unchanged file skipped",
@@ -327,8 +338,8 @@ func TestWriteDeltaTable(t *testing.T) {
 		want: strings.Join([]string{
 			"| File | Prior | Now | Δ |",
 			"| :--- | :---- | :-- | :-- |",
-			"| `deleted one` | 20.00% | - | 🗑️ -20.00% |",
-			"| `deleted two` | 40.00% | - | 🗑️ -40.00% |\n"}, "\n"),
+			"| `deleted one` | 20.00% | - | " + iconDeleted + " -20.00% |",
+			"| `deleted two` | 40.00% | - | " + iconDeleted + " -40.00% |\n"}, "\n"),
 			wantUnchanged: 2,
 	}}
 	for _, tt := range tests {
@@ -362,7 +373,7 @@ func TestWriteTotalRow(t *testing.T) {
 			total: 80.0,
 		},
 		baseline: map[string]coverage{"a": {covered: 40, total: 100}},
-		want:     "| **Total** | **40.00%** | **80.00%** | 📈 **40.00%** |\n",
+		want:     "| **Total** | **40.00%** | **80.00%** | " + iconIncreased + " **40.00%** |\n",
 	}, {
 		name:    "decreased",
 		summary: coverageSummary{
@@ -370,7 +381,7 @@ func TestWriteTotalRow(t *testing.T) {
 			total: 30.0,
 		},
 		baseline: map[string]coverage{"a": {covered: 60, total: 100}},
-		want:     "| **Total** | **60.00%** | **30.00%** | 📉 **-30.00%** |\n",
+		want:     "| **Total** | **60.00%** | **30.00%** | " + iconDecreased + " **-30.00%** |\n",
 	}, {
 		name:    "unchanged",
 		summary: coverageSummary{
@@ -378,7 +389,7 @@ func TestWriteTotalRow(t *testing.T) {
 			total: 50.0,
 		},
 		baseline: map[string]coverage{"a": {covered: 50, total: 100}},
-		want:     "| **Total** | **50.00%** | **50.00%** | ➡️ **0.00%** |\n",
+		want:     "| **Total** | **50.00%** | **50.00%** | " + iconUnchanged + " **0.00%** |\n",
 	}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -26,6 +26,14 @@ import (
 // to consider a file changed; below this, it is treated as unchanged.
 const deltaEpsilon = 0.005
 
+const (
+	iconNew       = "\U0001F195" // 🆕
+	iconUnchanged = "\u2796"     // ➖
+	iconIncreased = "\U0001F4C8" // 📈
+	iconDecreased = "\U0001F4C9" // 📉
+	iconDeleted   = "\U0001F5D1" // 🗑️
+)
+
 // coverageRow holds the coverage percentage for a single file.
 type coverageRow struct {
 	path    string
@@ -115,7 +123,7 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 	for _, row := range summary.rows {
 		prior, ok := baseline[row.path]
 		if !ok {
-			ew.write(fmt.Sprintf("| `%s` | - | %.2f%% | 🆕 |\n", row.path, row.percent))
+			ew.write(fmt.Sprintf("| `%s` | - | %.2f%% | %s |\n", row.path, row.percent, iconNew))
 			continue
 		}
 		priorPct := prior.percent() * 100
@@ -124,9 +132,9 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 			unchanged++
 			continue
 		}
-		indicator := "📈"
+		indicator := iconIncreased
 		if delta < 0 {
-			indicator = "📉"
+			indicator = iconDecreased
 		}
 		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
 	}
@@ -146,7 +154,7 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 	slices.Sort(deletedPaths)
 	for _, path := range deletedPaths {
 		priorPct := baseline[path].percent() * 100
-		ew.write(fmt.Sprintf("| `%s` | %.2f%% | - | 🗑️ -%.2f%% |\n", path, priorPct, priorPct))
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% | - | %s -%.2f%% |\n", path, priorPct, iconDeleted, priorPct))
 	}
 
 	return unchanged
@@ -164,11 +172,11 @@ func (cs *coverageState) writeTotalRow(ew *errorWriter, summary coverageSummary,
 	if math.Abs(totalDelta) < deltaEpsilon {
 		totalDelta = 0
 	}
-	indicator := "➡️"
+	indicator := iconUnchanged
 	if totalDelta > 0 {
-		indicator = "📈"
+		indicator = iconIncreased
 	} else if totalDelta < 0 {
-		indicator = "📉"
+		indicator = iconDecreased
 	}
 	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** | **%.2f%%** | %s **%.2f%%** |\n", priorTotal, summary.total, indicator, totalDelta))
 }
