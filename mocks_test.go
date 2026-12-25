@@ -75,6 +75,7 @@ type mockRunner struct {
 	pid,
 	idx     int
 	calls   []string
+	cmd     *exec.Cmd
 	outputs []mockOutput
 }
 
@@ -88,6 +89,7 @@ func (m *mockRunner) Run(cmd *exec.Cmd) error {
 }
 
 func (m *mockRunner) Start(cmd *exec.Cmd) error {
+	m.cmd       = cmd
 	m.calls     = append(m.calls, cmd.String())
 	cmd.Process = &os.Process{Pid: m.pid}
 	out        := m.outputs[m.idx]

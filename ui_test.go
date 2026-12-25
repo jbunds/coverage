@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -514,6 +515,25 @@ func TestLaunchHTTPServer(t *testing.T) {
 			err := launchHTTPServer(tt.runner, "foo")
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("launchHTTPServer(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
+			}
+			if tt.wantErr != nil { return }
+
+			mr, ok := tt.runner.(*mockRunner)
+			if !ok { t.Fatal("runner is not a *mockRunner") }
+			cmd := mr.cmd
+			if cmd == nil { t.Fatal("Start was not called") }
+
+			if len(cmd.ExtraFiles) != 1 {
+				t.Errorf("cmd.ExtraFiles has %d entries, want 1", len(cmd.ExtraFiles))
+			}
+			if !slices.Contains(cmd.Env, "_COVERAGE_LISTEN_FD=3") {
+				t.Error("cmd.Env missing _COVERAGE_LISTEN_FD=3")
+			}
+			if !slices.Contains(cmd.Args, "-outdir") {
+				t.Error("cmd.Args missing -outdir")
+			}
+			if !slices.Contains(cmd.Args, "foo") {
+				t.Error("cmd.Args missing outDir value")
 			}
 		})
 	}
