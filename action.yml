@@ -2,7 +2,7 @@
 
 # reusable composite action which does the following:
 #
-#   1. expects callers to call actions/setup-go@v7 in a preceeding step
+#   1. expects callers to call actions/setup-go@v7 in a preceding step
 #
 #   2. runs `go test` to create a Go test coverage profile file
 #
