@@ -18,33 +18,37 @@ import (
 // profileBlock maps a coverage profile range to
 // its absolute byte offsets in the source file.
 type profileBlock struct {
-	startOffset, endOffset, count int
+	startOffset int // absolute byte offset of the block's start position in the source
+	endOffset   int // absolute byte offset of the block's end   position in the source
+	count       int // execution count (0 = missed, >0 = hit)
 }
 
 // funcSpan identifies a top-level function in
 // a source file by name and byte offsets.
 type funcSpan struct {
-	name                   string
-	startOffset, endOffset int
+	name        string // function name (for display / debugging)
+	startOffset int    // absolute byte offset of the start of the declaration (receiver or `func` keyword)
+	endOffset   int    // absolute byte offset just past the closing `}`
 }
 
 // srcSpan is a contiguous range of source bytes with its syntax class.
 //
 // It is emitted immediately or buffered in pendingSpans between coverage boundaries.
 type srcSpan struct {
-	fragment []byte
-	absStart int
-	synClass string
+	fragment []byte // the source bytes for this span
+	absStart int    // absolute byte offset of the fragment's start in the source file
+	synClass string // syntax classification (e.g., "kw", "base", "call", "string")
 }
 
 // spanWriter accumulates buffered spans between coverage-class boundaries.
 type spanWriter struct {
-	buf          *strings.Builder
-	src          []byte
-	blocks       []*profileBlock
-	pendingClass string
-	pendingSpans []srcSpan
-	lastOffset   int
+	buf          *strings.Builder // output HTML being built
+	src          []byte           // full source file bytes (for computing gaps between spans)
+	blocks       []*profileBlock  // coverage blocks for this file (passed to coverClass)
+	pendingClass string           // coverage class of the currently-buffered group ("" = uncovered)
+	pendingSpans []srcSpan        // spans buffered between coverage-class boundaries
+	lastOffset   int              // absolute byte offset of the end of the last span written
+	lastClass    string           // class of the currently-open <span>, or "" if none
 }
 
 // annotatedLine is a coverage-annotated single
@@ -76,7 +80,7 @@ func annotateSource(fileAST *ast.File, file *token.File, src []byte, typeInfo *t
 		if tok == token.EOF {
 			w.flushSpans()
 			if w.lastOffset < len(src) {
-				writeSpan(w.buf, w.src[w.lastOffset:], w.lastOffset, "", "", w.blocks)
+				w.writeSpan(w.src[w.lastOffset:], w.lastOffset, "", "")
 			}
 			break
 		}
@@ -104,6 +108,8 @@ func annotateSource(fileAST *ast.File, file *token.File, src []byte, typeInfo *t
 		w.writeGroup(spans, covClass, startOffset, endOffset)
 	}
 
+	w.closeSpan()
+
 	return finalizeLines(w.buf.String(), len(src), lineOffsets, funcSpans)
 }
 
@@ -121,10 +127,10 @@ func (w *spanWriter) writeGroup(spans []srcSpan, covClass string, startOffset, e
 		w.pendingSpans = append(w.pendingSpans, spans...)
 	} else {
 		if startOffset > w.lastOffset {
-			writeSpan(w.buf, w.src[w.lastOffset : startOffset], w.lastOffset, "", "", w.blocks)
+			w.writeSpan(w.src[w.lastOffset : startOffset], w.lastOffset, "", "")
 		}
 		for _, s := range spans {
-			writeSpan(w.buf, s.fragment, s.absStart, "", s.synClass, w.blocks)
+			w.writeSpan(s.fragment, s.absStart, "", s.synClass)
 		}
 	}
 	w.lastOffset = endOffset
@@ -133,7 +139,7 @@ func (w *spanWriter) writeGroup(spans []srcSpan, covClass string, startOffset, e
 // flushSpans writes all pending spans to buf and resets the pendingSpans slice.
 func (w *spanWriter) flushSpans() {
 	for _, s := range w.pendingSpans {
-		writeSpan(w.buf, s.fragment, s.absStart, w.pendingClass, s.synClass, w.blocks)
+		w.writeSpan(s.fragment, s.absStart, w.pendingClass, s.synClass)
 	}
 	w.pendingSpans = w.pendingSpans[:0]
 }
@@ -141,19 +147,18 @@ func (w *spanWriter) flushSpans() {
 // writeSpan writes a fragment to buf, wrapping it in a <span>
 // element with coverage and syntax classes if non-empty.
 //
-// single-line fragments (the common case) are emitted directly;
-// multi-line fragments are delegated to writeMultiLineSpan.
-func writeSpan(buf *strings.Builder, fragment []byte, baseFileOffset int, baseCovClass, synClass string, blocks []*profileBlock) {
+// Adjacent spans sharing the same class(es) are coalesced.
+func (w *spanWriter) writeSpan(fragment []byte, baseFileOffset int, baseCovClass, synClass string) {
 	if bytes.IndexByte(fragment, '\n') < 0 { // fast path for the overwhelming majority of cases
-		emitSpan(buf, fragment, baseFileOffset, baseCovClass, synClass, blocks)
+		w.emitSpan(fragment, baseFileOffset, baseCovClass, synClass)
 		return
 	}
-	writeMultiLineSpan(buf, fragment, baseFileOffset, baseCovClass, synClass, blocks) // rare since statements are usually separated by whitespace
+	w.writeMultiLineSpan(fragment, baseFileOffset, baseCovClass, synClass) // rare since statements are usually separated by whitespace
 }
 
 // writeMultiLineSpan splits a multi-line fragment across newlines and
 // resolves absolute sub-line boundaries for coverage classification.
-func writeMultiLineSpan(buf *strings.Builder, fragment []byte, baseFileOffset int, baseCovClass, synClass string, blocks []*profileBlock) {
+func (w *spanWriter) writeMultiLineSpan(fragment []byte, baseFileOffset int, baseCovClass, synClass string) {
 	newline        := []byte("\n")
 	lines          := bytes.SplitAfter(fragment, newline)
 	relativeOffset := 0
@@ -166,21 +171,22 @@ func writeMultiLineSpan(buf *strings.Builder, fragment []byte, baseFileOffset in
 			content = line[:len(line) - 1]
 		}
 		if len(content) > 0 {
-			emitSpan(buf, content, baseFileOffset + relativeOffset, baseCovClass, synClass, blocks)
+			w.emitSpan(content, baseFileOffset + relativeOffset, baseCovClass, synClass)
 		}
 		if hasNewline {
-			buf.WriteByte('\n')
+			w.closeSpan()
+			w.buf.WriteByte('\n')
 		}
 		relativeOffset += len(line)
 	}
 }
 
-// emitSpan writes fragment to buf, wrapping it in a <span> element with
-// the resolved coverage and syntax classes if non-empty.
-func emitSpan(buf *strings.Builder, fragment []byte, absStart int, baseCovClass, synClass string, blocks []*profileBlock) {
+// emitSpan writes fragment to buf, coalescing with the previous span
+// if the set of resolved coverage and syntax classes is identical.
+func (w *spanWriter) emitSpan(fragment []byte, absStart int, baseCovClass, synClass string) {
 	covClass := baseCovClass
 	if covClass == "" {
-		covClass = coverClass(blocks, absStart, absStart + len(fragment))
+		covClass = coverClass(w.blocks, absStart, absStart + len(fragment))
 	}
 
 	classStr := ""
@@ -193,16 +199,32 @@ func emitSpan(buf *strings.Builder, fragment []byte, absStart int, baseCovClass,
 		classStr = synClass
 	}
 
-	if classStr != "" {
-		buf.WriteString(`<span class="`)
-		buf.WriteString(classStr)
-		buf.WriteString(`">`)
+	if classStr == w.lastClass {
+		writeEscaped(w.buf, fragment)
+		return
 	}
 
-	writeEscaped(buf, fragment)
+	if w.lastClass != "" {
+		w.buf.WriteString("</span>")
+	}
 
 	if classStr != "" {
-		buf.WriteString("</span>")
+		w.buf.WriteString(`<span class="`)
+		w.buf.WriteString(classStr)
+		w.buf.WriteString(`">`)
+		w.lastClass = classStr
+	} else {
+		w.lastClass = ""
+	}
+
+	writeEscaped(w.buf, fragment)
+}
+
+// closeSpan terminates any open <span> at the end of the buffer.
+func (w *spanWriter) closeSpan() {
+	if w.lastClass != "" {
+		w.buf.WriteString("</span>")
+		w.lastClass = ""
 	}
 }
 

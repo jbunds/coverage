@@ -37,8 +37,7 @@ func TestAnnotateSourceNilTypeInfo(t *testing.T) {
 		text:      `<span class="hit kw">func</span>`  +
 		           `<span class="hit"> </span>`        +
 		           `<span class="hit call">foo</span>` +
-		           `<span class="hit base">(</span>`   +
-		           `<span class="hit base">)</span>`   +
+		           `<span class="hit base">()</span>`  +
 		           `<span class="hit"> </span>`        +
 		           `<span class="hit base">int</span>` +
 		           `<span class="hit"> </span>`        +
