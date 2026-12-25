@@ -30,6 +30,7 @@ linters:
     - modernize                 # a suite of analyzers that suggest simplifications to Go code, using modern language and library features
     - nilerr                    # detects code that returns nil even if it checks that the error is not nil
     - perfsprint                # checks that fmt.Sprintf can be replaced with a faster alternative
+    - paralleltest              # detects missing calls to t.Parallel in tests
     - prealloc                  # find slice declarations that could potentially be pre-allocated
     - reassign                  # checks that package variables are not reassigned
     - revive                    # fast, configurable, extensible, flexible, and beautiful linter
