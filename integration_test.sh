@@ -4,6 +4,8 @@
 #
 # the changes to the testdata files should be reviewed before committing
 
+set -e
+
 tmpdir=$(mktemp -d) || exit 1
 trap 'rm -rf $tmpdir' EXIT
 
