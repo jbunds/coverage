@@ -26,11 +26,16 @@
 		}
 	},
 	"linter": {
-		"enabled": true,
-		"rules": {
-			"style": {
-				"noNonNullAssertion": "off"
+		"enabled": true
+	},
+	"overrides": [{
+		"includes": ["tools/demo/**"],
+		"linter": {
+			"rules": {
+				"style": {
+					"noNonNullAssertion": "off"
+				}
 			}
 		}
-	}
+	}]
 }
