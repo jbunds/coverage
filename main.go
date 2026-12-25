@@ -175,14 +175,9 @@ func run() int {
 	emitCov := rg.covState.printCoverage
 
 	if os.Getenv(envGitHubActions) == "true" {
-		var baseline map[string]coverage
-		if path := os.Getenv(envCovBaseline); path != "" {
-			if _, err := os.Stat(path); err == nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
-				baseline, err = parseBaseline(path)
-				if err != nil {
-					return fatal(10, "parsing baseline: %v", err)
-				}
-			}
+		baseline, err := loadBaseline()
+		if err != nil {
+			return fatal(10, "parsing baseline: %v", err)
 		}
 		emitCov = func(w io.Writer) error { return rg.covState.printMarkdownSummary(w, baseline) }
 	}
@@ -573,6 +568,19 @@ func (rg *reportGenerator) parseAndCache(srcFile string) bool {
 
 	rg.globalASTs[srcFile] = fileAST
 	return true
+}
+
+// loadBaseline reads the baseline coverage file specified by the
+// COVERAGE_BASELINE environment variable (set by the CI workflow).
+// Returns nil if the variable is unset or the file does not exist.
+func loadBaseline() (map[string]coverage, error) {
+	path := os.Getenv(envCovBaseline)
+	if path == "" { return nil, nil }
+	if _, err := os.Stat(path); err != nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
+		if !errors.Is(err, fs.ErrNotExist) { return nil, err }
+		return nil, nil
+	}
+	return parseBaseline(path)
 }
 
 // parseBaseline reads a coverage profile file and returns per-file coverage statement counts.
