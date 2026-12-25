@@ -36,7 +36,6 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 	tests := []struct {
 		name             string
 		fsys             fs.FS
-		modPath          string
 		pkgDirCache      map[string]string
 		profiles         []*cover.Profile
 		skipSeedASTCache bool
@@ -96,7 +95,6 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				}, "\n")),
 			},
 		},
-		modPath:     "foo",
 		pkgDirCache: map[string]string{
 			"foo/bar": "foo/bar",
 			"boo/hoo": "boo/hoo",
@@ -181,7 +179,6 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				Data: []byte("package bar\n\nfunc hello() {\n\tfmt.Println(\"hello\")\n}\n"),
 			},
 		},
-		modPath:     "foo",
 		pkgDirCache: map[string]string{"foo/bar": "foo/bar"},
 		profiles:    []*cover.Profile{{
 			FileName: "foo/bar/baz.go",
@@ -268,6 +265,10 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 
 			if got, want := errStr(err), errStr(tt.wantErr); got != want {
 				t.Errorf("writeCovHTMLFiles(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, got, want)
+			}
+
+			if len(mfs.files) != len(tt.wantFiles) {
+				t.Errorf("writeCovHTMLFiles(%q) wrote %d files, want %d", tt.name, len(mfs.files), len(tt.wantFiles))
 			}
 
 			for name, data := range tt.wantFiles {
