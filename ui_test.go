@@ -540,7 +540,11 @@ func TestServeFiles(t *testing.T) {
 		close(done)
 	}()
 
-	resp, err := http.Get("http://" + ln.Addr().String() + "/hello.txt")
+	client   := &http.Client{Timeout: 5 * time.Second}
+	req, err := http.NewRequestWithContext(t.Context(),
+		http.MethodGet, "http://" + ln.Addr().String() + "/hello.txt", nil)
+	if err != nil { t.Fatal(err) }
+	resp, err := client.Do(req)
 	if err != nil { t.Fatal(err) }
 	defer resp.Body.Close() // nolint: errcheck
 
