@@ -458,9 +458,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			astsProg.Report(1, f.Name())
 		}
 
-		if err := rg.parseExcludedFiles(pkg.PkgPath, astsProg); err != nil {
-			return err
-		}
+		rg.parseExcludedFiles(pkg.PkgPath, astsProg)
 	}
 
 	return nil
@@ -530,32 +528,51 @@ func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []
 // parseExcludedFiles parses .go files in the package directory
 // excluded by build constraints (e.g., //go:build test)
 // and not returned by packages.Load.
-func (rg *reportGenerator) parseExcludedFiles(pkgPath string, prog *progress.Progress) error {
-	// analogous to boumenot/gocover-cobertura#36
+func (rg *reportGenerator) parseExcludedFiles(pkgPath string, prog *progress.Progress) {
 	dir, ok := rg.pkgDirCache[pkgPath]
-	if !ok { return nil }
+	if !ok { return }
 
 	entries, err := rg.fsys.ReadDir(dir)
-	if err != nil { return err }
+	if err != nil {
+		fmt.Fprintf(rg.warn, "warning: cannot read directory %q: %v\n", dir, err)
+		return
+	}
 
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") { continue }
+		if entry.IsDir()                           ||
+		   !strings.HasSuffix(entry.Name(), ".go") ||
+		    strings.HasSuffix(entry.Name(), "_test.go") { continue }
 
-		fullPath := filepath.Join(dir, entry.Name())
-		data, err := rg.fsys.ReadFile(fullPath)
-		if err != nil { continue }
+		srcFile := filepath.Join(dir, entry.Name())
+		if _, exists := rg.globalASTs[srcFile]; exists { continue }
 
-		if _, exists := rg.globalASTs[fullPath]; exists { continue }
+		if !rg.parseAndCache(srcFile) { continue }
 
-		ast, err := parser.ParseFile(rg.globalFset, fullPath, data, parser.SkipObjectResolution)
-		if err != nil { continue }
-
-		f := rg.globalFset.File(ast.Pos())
-		rg.globalASTs[f.Name()] = ast
 		prog.AddTotal(1)
-		prog.Report(1, f.Name())
+		prog.Report(1, srcFile)
 	}
-	return nil
+}
+
+// parseAndCache reads, parses, and caches srcFile in globalASTs.
+// It emits a warning for a cache miss and for any read / parse
+// failure, and returns true on success, false on failure.
+func (rg *reportGenerator) parseAndCache(srcFile string) bool {
+	fmt.Fprintf(rg.warn, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
+
+	src, err := rg.fsys.ReadFile(srcFile)
+	if err != nil {
+		fmt.Fprintf(rg.warn, "warning: cannot read %q: %v\n", srcFile, err)
+		return false
+	}
+
+	fileAST, err := parser.ParseFile(rg.globalFset, srcFile, src, parser.SkipObjectResolution)
+	if err != nil {
+		fmt.Fprintf(rg.warn, "warning: cannot parse %q: %v\n", srcFile, err)
+		return false
+	}
+
+	rg.globalASTs[srcFile] = fileAST
+	return true
 }
 
 // parseBaseline reads a coverage profile file and returns per-file coverage statement counts.

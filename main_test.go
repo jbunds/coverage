@@ -246,8 +246,8 @@ func TestPrimeCaches(t *testing.T) {
 		wantASTFiles []string
 		wantErr      error
 	}{{
-		name:       "succeeds",
-		fsys:       &mockFS{FS: fstest.MapFS{
+		name: "succeeds",
+		fsys: &mockFS{FS: fstest.MapFS{
 			"github.com/foo/bar":     &fstest.MapFile{Mode: fs.ModeDir},
 			"github.com/foo/bar/boo": &fstest.MapFile{Mode: fs.ModeDir},
 		}},
@@ -257,7 +257,7 @@ func TestPrimeCaches(t *testing.T) {
 			{FileName: "github.com/foo/bar/baz.go"},
 			{FileName: "github.com/foo/bar/boo/bug.go"},
 		},
-		pkgLoader:  &mockPkgLoader{
+		pkgLoader: &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {pkgs: []*packages.Package{
 					{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
@@ -270,8 +270,8 @@ func TestPrimeCaches(t *testing.T) {
 			"github.com/foo/bar/boo": "github.com/foo/bar/boo",
 		},
 	}, {
-		name:       "multi-module accumulation",
-		fsys:       &mockFS{FS: fstest.MapFS{
+		name: "multi-module accumulation",
+		fsys: &mockFS{FS: fstest.MapFS{
 			"github.com/foo/bar": &fstest.MapFile{Mode: fs.ModeDir},
 			"github.com/foo/baz": &fstest.MapFile{Mode: fs.ModeDir},
 		}},
@@ -281,10 +281,14 @@ func TestPrimeCaches(t *testing.T) {
 			{FileName: "github.com/foo/bar/baz.go"},
 			{FileName: "github.com/foo/baz/boo.go"},
 		},
-		pkgLoader:  &mockPkgLoader{
+		pkgLoader: &mockPkgLoader{
 			results: map[string]loadResult{
-				".":     {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
-				"other": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}}}},
+				".":     {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+				}},
+				"other": {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}},
+				}},
 			},
 		},
 		want: map[string]string{
@@ -300,13 +304,15 @@ func TestPrimeCaches(t *testing.T) {
 		profiles:   []*cover.Profile{{FileName: "github.com/foo/bar/baz.go"}},
 		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
-				".": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
+				".": {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+				}},
 			},
 		},
 		want: map[string]string{"github.com/foo/bar": "github.com/foo/bar"},
 	}, {
-		name:       "nested workspace: longest module prefix wins",
-		fsys:       &mockFS{FS: fstest.MapFS{
+		name: "nested workspace: longest module prefix wins",
+		fsys: &mockFS{FS: fstest.MapFS{
 			"github.com/foo/bar":         &fstest.MapFile{Mode: fs.ModeDir},
 			"github.com/foo/bar/baz/pkg": &fstest.MapFile{Mode: fs.ModeDir},
 		}},
@@ -316,10 +322,14 @@ func TestPrimeCaches(t *testing.T) {
 			{FileName: "github.com/foo/bar/baz.go"},
 			{FileName: "github.com/foo/bar/baz/pkg/foo.go"},
 		},
-		pkgLoader:  &mockPkgLoader{
+		pkgLoader: &mockPkgLoader{
 			results: map[string]loadResult{
-				".":   {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar",         GoFiles: []string{"github.com/foo/bar/baz.go"}}}},
-				"baz": {pkgs: []*packages.Package{{PkgPath: "github.com/foo/bar/baz/pkg", GoFiles: []string{"github.com/foo/bar/baz/pkg/foo.go"}}}},
+				".":   {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/bar",         GoFiles: []string{"github.com/foo/bar/baz.go"}},
+				}},
+				"baz": {pkgs: []*packages.Package{
+					{PkgPath: "github.com/foo/bar/baz/pkg", GoFiles: []string{"github.com/foo/bar/baz/pkg/foo.go"}},
+				}},
 			},
 		},
 		want: map[string]string{
@@ -365,6 +375,7 @@ func TestPrimeCaches(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			rg := &reportGenerator{
+				warn:        io.Discard,
 				fsys:        &mockFS{FS: tt.fsys},
 				goModFiles:  tt.goModFiles,
 				modPaths:    tt.modPaths,

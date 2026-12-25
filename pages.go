@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"go/parser"
 	"html"
 	"html/template"
 	"io"
@@ -113,20 +112,11 @@ func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]s
 // that are missing from the AST cache (missed by primeCaches).
 func (rg *reportGenerator) seedMissingASTs(units []workUnit) {
 	for _, unit := range units {
-		srcFile := filepath.Join(rg.pkgDirCache[path.Dir(unit.profile.FileName)],  path.Base(unit.profile.FileName))
+		srcFile := filepath.Join(
+			rg.pkgDirCache[path.Dir( unit.profile.FileName)],
+			               path.Base(unit.profile.FileName))
 		if _, ok := rg.globalASTs[srcFile]; ok { continue }
-
-		fmt.Fprintf(rg.warn, "warning: source file %q not in AST cache; parsing for basic annotations\n", srcFile)
-		src, err := rg.fsys.ReadFile(srcFile)
-		if err != nil { continue }
-
-		fileAST, err := parser.ParseFile(rg.globalFset, srcFile, src, parser.SkipObjectResolution)
-		if err != nil {
-			fmt.Fprintf(rg.warn, "warning: cannot parse %q: %v\n", srcFile, err)
-			continue
-		}
-
-		rg.globalASTs[srcFile] = fileAST
+		rg.parseAndCache(srcFile)
 	}
 }
 
