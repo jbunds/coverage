@@ -28,24 +28,19 @@ func TestAnnotateSourceNilTypeInfo(t *testing.T) {
 
 	got  := annotateSource(fileAST, file, src, nil, profile)
 	want := []annotatedLine{{
-		text:    `<span class="kw">package</span> <span class="base">p</span>`,
+		text:    `<span class="kw">package</span> p`,
 		funcIdx: -1,
 	}, {
 		text:    "",
 		funcIdx: -1,
 	}, {
-		text:      `<span class="hit kw">func</span>`  +
-		           `<span class="hit"> </span>`        +
-		           `<span class="hit call">foo</span>` +
-		           `<span class="hit base">()</span>`  +
-		           `<span class="hit"> </span>`        +
-		           `<span class="hit base">int</span>` +
-		           `<span class="hit"> </span>`        +
-		           `<span class="hit base">{</span>`   +
-		           `<span class="hit"> </span>`        +
-		           `<span class="kw">return</span> `   +
-		           `<span class="number">0</span> `    +
-		           `<span class="base">}</span>`,
+		text:      `<span class="hit kw">func</span>`   +
+		           `<span class="hit"> </span>`         +
+		           `<span class="hit call">foo</span>`  +
+		           `<span class="hit">() int { </span>` +
+		           `<span class="kw">return</span> `    +
+		           `<span class="number">0</span> `     +
+		           `}`,
 		funcIdx:   0,
 		isFuncEnd: true,
 	}}

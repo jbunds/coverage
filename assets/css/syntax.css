@@ -22,7 +22,6 @@
   --syn-comment: #928374; /* gray         */
 }
 
-.base     { color: var(--text-color) }
 .kw       { color: var(--syn-kw    ) }
 .oper     { color: var(--syn-oper  ) }
 .call     { color: var(--syn-call  ) }

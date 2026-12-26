@@ -37,7 +37,7 @@ type funcSpan struct {
 type srcSpan struct {
 	fragment []byte // the source bytes for this span
 	absStart int    // absolute byte offset of the fragment's start in the source file
-	synClass string // syntax classification (e.g., "kw", "base", "call", "string")
+	synClass string // syntax classification (e.g., "kw", "call", "string")
 }
 
 // spanWriter accumulates buffered spans between coverage-class boundaries.
@@ -357,7 +357,7 @@ func splitImportSpans(src []byte, startOffset, endOffset int, lit string) []srcS
 		lastSlash := startOffset + idx
 		return []srcSpan{
 			{src[startOffset   : lastSlash + 1], startOffset,   "string"},
-			{src[lastSlash + 1 : endOffset - 1], lastSlash + 1, "base"  },
+			{src[lastSlash + 1 : endOffset - 1], lastSlash + 1, ""      },
 			{src[endOffset - 1 : endOffset    ], endOffset - 1, "string"},
 		}
 	}

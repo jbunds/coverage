@@ -66,7 +66,7 @@ func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos) string {
 		     token.LBRACE, token.RBRACE,
 		     token.PERIOD, token.COMMA,
 		     token.COLON,  token.SEMICOLON:
-			return "base"
+			return ""
 		default:
 			return "oper"
 		}
@@ -107,7 +107,7 @@ func (c *syntaxClassifier) classify(tok token.Token, pos token.Pos) string {
 
 	}
 
-	return "base"
+	return ""
 }
 
 func (c *syntaxClassifier) visitImportSpec(x *ast.ImportSpec) {

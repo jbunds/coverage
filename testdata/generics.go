@@ -24,7 +24,7 @@ func NewPair[A, B any](a A, b B) Pair[A, B] { return Pair[A, B]{a, b} }
 func (p Pair[A, B]) Swap() Pair[B, A] { return Pair[B, A]{p.Second, p.First} }
 
 func Instantiate() {
-	b  := NewBox[int](42)
+	b  := NewBox[int](0)
 	_   = b.Get()
 
 	p  := Pair[string, int]{"hello", 1}

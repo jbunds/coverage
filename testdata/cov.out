@@ -500,7 +500,7 @@ github.com/jbunds/coverage/syntax.go:52.3,52.14 1 1
 github.com/jbunds/coverage/syntax.go:55.2,55.8 1 1
 github.com/jbunds/coverage/syntax.go:62.2,62.22 1 1
 github.com/jbunds/coverage/syntax.go:63.3,63.14 1 1
-github.com/jbunds/coverage/syntax.go:69.4,69.17 1 1
+github.com/jbunds/coverage/syntax.go:69.4,69.13 1 1
 github.com/jbunds/coverage/syntax.go:71.4,71.17 1 1
 github.com/jbunds/coverage/syntax.go:75.2,75.13 1 1
 github.com/jbunds/coverage/syntax.go:83.3,83.14 1 1
@@ -514,7 +514,7 @@ github.com/jbunds/coverage/syntax.go:102.31,102.44 1 1
 github.com/jbunds/coverage/syntax.go:103.31,103.43 1 1
 github.com/jbunds/coverage/syntax.go:104.31,104.44 1 1
 github.com/jbunds/coverage/syntax.go:105.31,105.44 1 1
-github.com/jbunds/coverage/syntax.go:110.2,110.15 1 1
+github.com/jbunds/coverage/syntax.go:110.2,110.11 1 1
 github.com/jbunds/coverage/syntax.go:114.2,115.1 1 1
 github.com/jbunds/coverage/syntax.go:118.2,118.19 1 1
 github.com/jbunds/coverage/syntax.go:119.3,120.1 1 1

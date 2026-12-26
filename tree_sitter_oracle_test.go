@@ -38,22 +38,22 @@ func sortSpans(s []span) {
 	})
 }
 
-// permittedClasses maps a tree-sitter-go capture to the set of CSS classes
-// the classifier may emit for that span.
+// permittedClasses maps a tree-sitter-go capture to the set
+// of CSS classes the classifier may emit for that span.
 //
 // the grammar is syntactic and coarse (e.g., all identifiers are @variable),
 // while the classifier uses type info to distinguish sub-roles, so it may
 // emit a more specific class than the capture implies.
 func permittedClasses(capture string) []string {
 	switch capture {
-	case "variable":         return []string{"base", "call", "arg", "type", "field"} // classify() distinguishes these identifier sub-roles; tree-sitter-go does not
+	case "variable":         return []string{"", "call", "arg", "type", "field"} // classify() distinguishes these identifier sub-roles; tree-sitter-go does not
 	case "keyword":          return []string{"kw"}
-	case "property":         return []string{"base", "field", "call", "type"} // qualified type conversions (pkg.Type(x)) are syntactically identical to calls
+	case "property":         return []string{"", "field", "call", "type"} // qualified type conversions (pkg.Type(x)) are syntactically identical to calls
 	case "type":             return []string{"type", "call"} // generic function calls (NewBox[int]()) are syntactically identical to type instantiations (Pair[string])
 	case "operator":         return []string{"oper"}
 	case "string":           return []string{"string", "number"} // @string also covers rune_literal in gotreesitter's query version
 	case "number":           return []string{"number"}
-	case "constant.builtin": return []string{"base"}
+	case "constant.builtin": return []string{""}
 	case "comment":          return []string{"comment"}
 	default:                 return nil // unmapped -> skip
 	}
@@ -99,10 +99,8 @@ func scanSubjectSpans(fset *token.FileSet, file *ast.File, info *types.Info, src
 	classifier := buildSyntaxClassifier(file, info)
 	labelPos   := collectLabelPositions(file)
 
-	var (
-		spans []span
-		sc    scanner.Scanner
-	)
+	var spans []span
+	var sc    scanner.Scanner
 
 	sc.Init(toFile, src, nil, scanner.ScanComments)
 
@@ -110,12 +108,14 @@ func scanSubjectSpans(fset *token.FileSet, file *ast.File, info *types.Info, src
 		pos, tok, lit := sc.Scan()
 		if tok == token.EOF { break }
 		cls := classifier.classify(tok, pos)
-		if cls == "base" && tok != token.IDENT { continue }
-		if tok == token.IDENT && cls == "base" && pos == file.Name.Pos() { continue }
-		if tok == token.IDENT && cls == "base" && labelPos[pos] { continue }
+		if cls == "" && tok != token.IDENT                           { continue }
+		if cls == "" && tok == token.IDENT && pos == file.Name.Pos() { continue }
+		if cls == "" && tok == token.IDENT && labelPos[pos]          { continue }
 		text   := lit
 		if text == "" { text = tok.String() }
-		spans = append(spans, span{int(pos) - toFile.Base(), int(pos) - toFile.Base() + len(text), cls})
+		spans = append(spans, span{
+			int(pos) - toFile.Base(),
+			int(pos) - toFile.Base() + len(text), cls})
 	}
 
 	sortSpans(spans)
@@ -168,7 +168,8 @@ func compareSpans(oracle, spans []span) []error {
 		   oracle[i].end   == spans[j].end   {
 			allowed := permittedClasses(oracle[i].label)
 			if !slices.Contains(allowed, spans[j].label) {
-				errors = append(errors, fmt.Errorf("span at [%d %d] class mismatch (allowed %v):\n  oracle:  %v\n  subject: %v",
+				errors = append(errors, fmt.Errorf(
+					"span at [%d %d] class mismatch (allowed %v):\n  oracle:  %v\n  subject: %v",
 					oracle[i].start, oracle[i].end, allowed, oracle[i], spans[j]))
 			}
 			i++; j++
@@ -178,12 +179,11 @@ func compareSpans(oracle, spans []span) []error {
 		// subject has a span the oracle doesn't (e.g., package qualifier in a type expr
 		// or a similar unclassified identifier that tree-sitter silently skips)
 		//
-		// skip it if it's "base"; otherwise it's a genuine divergence
-		if spans[j].start < oracle[i].start {
-			if spans[j].label == "base" {
-				j++
-				continue
-			}
+		// skip it if it's ""; otherwise it's a genuine divergence
+		if spans[j].label == "" &&
+		   spans[j].start <  oracle[i].start {
+			j++
+			continue
 		}
 
 		// oracle string span covers multiple subject string spans
@@ -220,9 +220,11 @@ func compareSpans(oracle, spans []span) []error {
 	// one exhausted before the other
 	if !diverged {
 		if i < len(oracle) {
-			errors = append(errors, fmt.Errorf("oracle has %d extra span(s) starting at: %v", len(oracle) - i, oracle[i:min(len(oracle), i + 3)]))
+			errors = append(errors, fmt.Errorf(
+				"oracle has %d extra span(s) starting at: %v", len(oracle) - i, oracle[i:min(len(oracle), i + 3)]))
 		} else if j < len(spans) {
-			errors = append(errors, fmt.Errorf("subject has %d extra span(s) starting at: %v", len(spans) - j, spans[j:min(len(spans), j + 3)]))
+			errors = append(errors, fmt.Errorf(
+				"subject has %d extra span(s) starting at: %v", len(spans) - j, spans[j:min(len(spans), j + 3)]))
 		}
 	}
 
@@ -232,7 +234,7 @@ func compareSpans(oracle, spans []span) []error {
 func verifyFileMatchesOracle(t *testing.T, entry grammars.LangEntry, pkg *packages.Package, file *ast.File) {
 	t.Helper()
 
-	name := pkg.Fset.File(file.Pos()).Name()
+	name     := pkg.Fset.File(file.Pos()).Name()
 	src, err := os.ReadFile(name); if err != nil { t.Fatal(err) } // #nosec G304 - path comes from go/packages AST FileSet
 
 	oracle, err := extractOracleSpans(entry, src)

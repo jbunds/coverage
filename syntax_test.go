@@ -32,7 +32,7 @@ func TestClassifierIdentifierSubRoles(t *testing.T) {
 type MyInt int
 func f(x any) {
 	y := MyInt(1)
-	p := new(42)
+	p := new(0)
 	_ = len("hi")
 	_ = y
 	_ = p
@@ -44,13 +44,13 @@ func f(x any) {
 			{"f",     "call"},
 			{"x",     "arg" },
 			{"any",   "type"},
-			{"y",     "base"},
+			{"y",     ""    },
 			{"MyInt", "type"}, // type conversion, not a function call
-			{"p",     "base"},
+			{"p",     ""    },
 			{"new",   "call"}, // predeclared builtin
 			{"len",   "call"},
-			{"y",     "base"},
-			{"p",     "base"},
+			{"y",     ""    },
+			{"p",     ""    },
 			{"x",     "arg" },
 		},
 	}, {
@@ -62,7 +62,7 @@ func f() {
 }`,
 		want: []wantToken{
 			{"f",       "call"},
-			{"strings", "base"}, // package qualifier
+			{"strings", ""    }, // package qualifier
 			{"Count",   "call"}, // SelectorExpr resolving to Func
 		},
 	}, {
@@ -75,9 +75,9 @@ func f(d time.Duration) {
 		want: []wantToken{
 			{"f",        "call"},
 			{"d",        "arg" },
-			{"time",     "base"}, // package qualifier
+			{"time",     ""    }, // package qualifier
 			{"Duration", "type"},
-			{"time",     "base"},
+			{"time",     ""    },
 			{"Duration", "type"}, // SelectorExpr type conversion, not call
 		},
 	}, {
@@ -123,12 +123,12 @@ func f() {
 			{"c",       "arg"  },
 			{"n",       "field"},
 			{"f",       "call" },
-			{"c",       "base" },
+			{"c",       ""     },
 			{"Counter", "type" },
-			{"inc",     "base" },
-			{"c",       "base" },
+			{"inc",     ""     },
+			{"c",       ""     },
 			{"Inc",     "call" }, // method value selector -> call
-			{"inc",     "base" }, // invocation of func-typed variable -> base
+			{"inc",     ""     },
 		},
 	}, {
 		name: "iterators: range over func yield param",
@@ -143,14 +143,14 @@ func f() {
 }`,
 		want: []wantToken{
 			{"f",     "call"},
-			{"seq",   "base"},
+			{"seq",   ""    },
 			{"yield", "arg" }, // parameter declaration -> arg
 			{"int",   "type"},
 			{"bool",  "type"},
 			{"yield", "arg" }, // calling parameter variable -> arg (not call)
-			{"v",     "base"},
-			{"seq",   "base"},
-			{"v",     "base"},
+			{"v",     ""    },
+			{"seq",   ""    },
+			{"v",     ""    },
 		},
 	}, {
 		name: "indexing: named value index is not type",
@@ -173,7 +173,7 @@ func f(arr []int, i int) {
 type Box[T comparable] struct{ V T }
 func NewBox[T comparable](v T) Box[T] { return Box[T]{V: v} }
 func f() {
-	b := NewBox[int](42)
+	b := NewBox[int](0)
 	_ = b.V
 }`,
 		want: []wantToken{
@@ -194,10 +194,10 @@ func f() {
 			{"V",          "field"},
 			{"v",          "arg"  },
 			{"f",          "call" },
-			{"b",          "base" },
+			{"b",          ""     },
 			{"NewBox",     "call" }, // generic function call (IndexExpr)
 			{"int",        "type" },
-			{"b",          "base" }, // local variable
+			{"b",          ""     }, // local variable
 			{"V",          "field"}, // selector field access
 		},
 	}, {
@@ -223,11 +223,11 @@ func f() {
 			{"b",          "arg"  },
 			{"V",          "field"},
 			{"f",          "call" },
-			{"b",          "base" },
+			{"b",          ""     },
 			{"Box",        "type" },
 			{"int",        "type" },
 			{"V",          "field"},
-			{"b",          "base" },
+			{"b",          ""     },
 			{"Get",        "call" },
 		},
 	}, {
@@ -284,11 +284,11 @@ func foo(x int) *MyType { return &MyType{Field: x} }`,
 		wantNilInfo: []wantToken{
 			{"foo",    "call"},
 			{"x",      "arg" },
-			{"int",    "base"},
-			{"MyType", "base"},
-			{"MyType", "base"},
-			{"Field",  "base"},
-			{"x",      "base"},
+			{"int",    ""    },
+			{"MyType", ""    },
+			{"MyType", ""    },
+			{"Field",  ""    },
+			{"x",      ""    },
 		},
 	}}
 

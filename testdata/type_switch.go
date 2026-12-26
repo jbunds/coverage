@@ -20,6 +20,6 @@ func TypeAssert(x any) {
 	if s, ok := x.(string); ok {
 		_ = len(s)
 	}
-	p := new(42)
+	p := new(0)
 	_  = *p
 }
