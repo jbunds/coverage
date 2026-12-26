@@ -260,8 +260,8 @@ func TestPrimeCaches(t *testing.T) {
 		pkgLoader: &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
-					{PkgPath: "github.com/foo/bar/boo", GoFiles: []string{"github.com/foo/bar/boo/bug.go"}},
+					{PkgPath: "github.com/foo/bar",     Dir: "github.com/foo/bar",     GoFiles: []string{"github.com/foo/bar/baz.go"}},
+					{PkgPath: "github.com/foo/bar/boo", Dir: "github.com/foo/bar/boo", GoFiles: []string{"github.com/foo/bar/boo/bug.go"}},
 				}},
 			},
 		},
@@ -284,10 +284,10 @@ func TestPrimeCaches(t *testing.T) {
 		pkgLoader: &mockPkgLoader{
 			results: map[string]loadResult{
 				".":     {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+					{PkgPath: "github.com/foo/bar", Dir: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
 				}},
 				"other": {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}},
+					{PkgPath: "github.com/foo/baz", Dir: "github.com/foo/baz", GoFiles: []string{"github.com/foo/baz/boo.go"}},
 				}},
 			},
 		},
@@ -305,7 +305,7 @@ func TestPrimeCaches(t *testing.T) {
 		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+					{PkgPath: "github.com/foo/bar", Dir: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
 				}},
 			},
 		},
@@ -325,10 +325,10 @@ func TestPrimeCaches(t *testing.T) {
 		pkgLoader: &mockPkgLoader{
 			results: map[string]loadResult{
 				".":   {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar",         GoFiles: []string{"github.com/foo/bar/baz.go"}},
+					{PkgPath: "github.com/foo/bar",         Dir: "github.com/foo/bar",         GoFiles: []string{"github.com/foo/bar/baz.go"}},
 				}},
 				"baz": {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar/baz/pkg", GoFiles: []string{"github.com/foo/bar/baz/pkg/foo.go"}},
+					{PkgPath: "github.com/foo/bar/baz/pkg", Dir: "github.com/foo/bar/baz/pkg", GoFiles: []string{"github.com/foo/bar/baz/pkg/foo.go"}},
 				}},
 			},
 		},
@@ -353,7 +353,7 @@ func TestPrimeCaches(t *testing.T) {
 		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
 				".": {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
+					{PkgPath: "github.com/foo/bar", Dir: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
 				}},
 			},
 		},

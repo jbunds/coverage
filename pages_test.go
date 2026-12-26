@@ -207,10 +207,11 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				postamble}, "\n"),
 		},
 	}, {
-		name:     "source does not exist",
-		fsys:     fstest.MapFS{},
-		profiles: []*cover.Profile{{FileName: "foo.go"}},
-		wantErr:  errors.New(`cannot read "foo.go": open foo.go: file does not exist`),
+		name:        "source does not exist",
+		fsys:        fstest.MapFS{},
+		profiles:    []*cover.Profile{{FileName: "foo.go"}},
+		pkgDirCache: map[string]string{".": "."},
+		wantErr:     errors.New(`cannot read "foo.go": open foo.go: file does not exist`),
 	}, {
 		name:          "MkdirAll fails",
 		fsys:          fstest.MapFS{"foo.go": &fstest.MapFile{Data: []byte("package foo")}},
@@ -221,6 +222,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 		name:           "WriteFile fails",
 		fsys:           fstest.MapFS{"foo.go": &fstest.MapFile{Data: []byte("package foo")}},
 		profiles:       []*cover.Profile{{FileName: "foo.go"}},
+		pkgDirCache:    map[string]string{".": "."},
 		writeFileFails: true,
 		wantErr:        errors.New(`cannot write HTML file for "foo.go.html": WriteFile failed`),
 	}}
@@ -549,7 +551,7 @@ func TestSeedMissingASTs(t *testing.T) {
 					"pkg/foo.go": &fstest.MapFile{Data: tt.src}},
 				},
 			}
-			rg.seedMissingASTs([]workUnit{tt.workUnit})
+			rg.seedMissingASTs([]workUnit{tt.workUnit}, make(map[string]bool))
 			if diff := cmp.Diff(tt.wantStderr, buf.String()); diff != "" {
 				t.Errorf("warning mismatch (-want +got):\n%s", diff)
 			}

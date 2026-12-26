@@ -442,8 +442,8 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 	astsProg.Report(0, "indexing " + strconv.Itoa(totalASTFiles) + " source files...")
 
 	for _, pkg := range allPkgs {
-		if len(pkg.GoFiles) > 0 {
-			rg.pkgDirCache[pkg.PkgPath] = filepath.Dir(pkg.GoFiles[0])
+		if pkg.Dir != "" {
+			rg.pkgDirCache[pkg.PkgPath] = pkg.Dir
 		}
 
 		for _, syntaxFile := range pkg.Syntax {

@@ -78,7 +78,8 @@ func (rg *reportGenerator) writeCovHTMLFiles(ctx context.Context, progressWriter
 	rg.covState.cov = make(map[string]coverage, len(rg.profiles))
 	units, dirs := rg.buildWorkUnits()
 
-	rg.seedMissingASTs(units)
+	skippedPkgs := make(map[string]bool) // tracks packages that were not loaded by primeCaches to minimize the "package skipped" warnings emitted downstream
+	rg.seedMissingASTs(units, skippedPkgs)
 
 	if err := rg.createDirs(ctx, dirs, progressWriter); err != nil {
 		return err
@@ -110,12 +111,21 @@ func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]s
 
 // seedMissingASTs parses and caches any source files referenced by units
 // that are missing from the AST cache (missed by primeCaches).
-func (rg *reportGenerator) seedMissingASTs(units []workUnit) {
+func (rg *reportGenerator) seedMissingASTs(units []workUnit, skippedPkgs map[string]bool) {
 	for _, unit := range units {
-		srcFile := filepath.Join(
-			rg.pkgDirCache[path.Dir( unit.profile.FileName)],
-			               path.Base(unit.profile.FileName))
+		pkgPath := path.Dir(unit.profile.FileName)
+		dir, ok := rg.pkgDirCache[pkgPath]
+		if !ok {
+			if !skippedPkgs[pkgPath] { // warn just once per skipped package
+				fmt.Fprintf(rg.warn, "warning: package %q not loaded; skipping\n", pkgPath)
+				skippedPkgs[pkgPath] = true
+			}
+			continue
+		}
+
+		srcFile := filepath.Join(dir, path.Base(unit.profile.FileName))
 		if _, ok := rg.globalASTs[srcFile]; ok { continue }
+
 		rg.parseAndCache(srcFile)
 	}
 }
@@ -174,7 +184,17 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 
 	pkgPath  := path.Dir( unit.profile.FileName)
 	fileName := path.Base(unit.profile.FileName)
-	srcFile  := filepath.Join(rg.pkgDirCache[pkgPath], fileName)
+
+	dir, ok := rg.pkgDirCache[pkgPath]
+	if !ok {
+		prog.Report(float64(fileStatements), unit.profile.FileName)
+		rg.covState.totalCovered.Add(fileCovered)
+		rg.covState.totalStatements.Add(fileStatements)
+		*cov = coverage{covered: fileCovered, total: fileStatements}
+		return nil // no HTML file will be rendered
+	}
+
+	srcFile  := filepath.Join(dir, fileName)
 
 	src, err := rg.fsys.ReadFile(srcFile)
 	if err != nil { return fmt.Errorf("cannot read %q: %w", srcFile, err) }
