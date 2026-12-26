@@ -551,7 +551,7 @@ func TestSeedMissingASTs(t *testing.T) {
 					"pkg/foo.go": &fstest.MapFile{Data: tt.src}},
 				},
 			}
-			rg.seedMissingASTs([]workUnit{tt.workUnit}, make(map[string]bool))
+			rg.seedMissingASTs([]workUnit{tt.workUnit})
 			if diff := cmp.Diff(tt.wantStderr, buf.String()); diff != "" {
 				t.Errorf("warning mismatch (-want +got):\n%s", diff)
 			}

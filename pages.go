@@ -78,8 +78,7 @@ func (rg *reportGenerator) writeCovHTMLFiles(ctx context.Context, progressWriter
 	rg.covState.cov = make(map[string]coverage, len(rg.profiles))
 	units, dirs := rg.buildWorkUnits()
 
-	skippedPkgs := make(map[string]bool) // tracks packages that were not loaded by primeCaches to minimize the "package skipped" warnings emitted downstream
-	rg.seedMissingASTs(units, skippedPkgs)
+	rg.seedMissingASTs(units)
 
 	if err := rg.createDirs(ctx, dirs, progressWriter); err != nil {
 		return err
@@ -111,7 +110,10 @@ func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]s
 
 // seedMissingASTs parses and caches any source files referenced by units
 // that are missing from the AST cache (missed by primeCaches).
-func (rg *reportGenerator) seedMissingASTs(units []workUnit, skippedPkgs map[string]bool) {
+func (rg *reportGenerator) seedMissingASTs(units []workUnit) {
+	// skippedPkgs tracks packages that were not loaded by primeCaches
+	// to deduplicate the "package skipped" warnings emitted downstream
+	skippedPkgs := make(map[string]bool)
 	for _, unit := range units {
 		pkgPath := path.Dir(unit.profile.FileName)
 		dir, ok := rg.pkgDirCache[pkgPath]
