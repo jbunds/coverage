@@ -47,7 +47,7 @@ type coverageSummary struct {
 }
 
 // errorWriter tracks the first encountered I/O failure to allow multiple
-// sequential writes without repetitive inline error checking.
+// sequential string writes without repetitive inline error checking.
 type errorWriter struct {
 	w        io.Writer
 	e        error

@@ -18,13 +18,6 @@ import (
 	"golang.org/x/tools/cover"
 )
 
-// stickyWriter is a wrapper interface used to enable sequential
-// string writing with deferred error handling.
-type stickyWriter interface {
-	write(string)
-	err() error
-}
-
 // workUnit represents a unit of work to be performed: the generation
 // of an HTML file for a Go source file's coverage profile.
 type workUnit struct {
@@ -200,7 +193,7 @@ func (rg *reportGenerator) processUnit(ctx context.Context, prog *progress.Progr
 // renderCovHTML renders the HTML for a single *.go.html file,
 // wrapping each function in a collapsible <div class="func"> element,
 // and attaching data-line attributes for the line-number gutter.
-func renderCovHTML(ctx context.Context, ew stickyWriter, lines []annotatedLine) error {
+func renderCovHTML(ctx context.Context, ew *errorWriter, lines []annotatedLine) error {
 	if err := ctx.Err(); err != nil { return err }
 
 	prevFunc     := -1
@@ -258,7 +251,7 @@ func renderCovHTML(ctx context.Context, ew stickyWriter, lines []annotatedLine) 
 
 // writePreamble writes the preamble portion of the HTML
 // content common to every generated Go source HTML file.
-func writePreamble(ew stickyWriter, relPath, srcPath string) {
+func writePreamble(ew *errorWriter, relPath, srcPath string) {
 	ew.write("<!DOCTYPE html>\n")
 	ew.write("<html lang=\"en\">\n")
 	ew.write("<head>\n")
@@ -281,7 +274,7 @@ func writePreamble(ew stickyWriter, relPath, srcPath string) {
 
 // writePostamble writes the postamble portion of the HTML
 // content common to every generated Go source HTML file.
-func writePostamble(ew stickyWriter, childJSPath string) {
+func writePostamble(ew *errorWriter, childJSPath string) {
 	ew.write(`<script src="`)
 	ew.write(html.EscapeString(childJSPath)) // DOM-dependent
 	ew.write("\"></script>\n")
