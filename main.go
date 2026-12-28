@@ -152,6 +152,8 @@ func run() int {
 	if !isTerm(os.Stderr) { progressWriter = io.Discard }
 
 	fmt.Fprintf(os.Stderr, "processing %d source files...", len(rg.profiles))
+	// stdin is checked instead of stderr, which may be independently redirected;
+	// when stdin is an interactive TTY the progress bar can overwrite in-place via \r
 	if !isTerm(os.Stdin) { fmt.Fprintln(os.Stderr) }
 
 	if err := rg.registerModPaths(fv.goModFiles);                           err != nil { return fatal(4, "cannot determine module path: %v",     err) }
