@@ -25,44 +25,6 @@ type stickyWriter interface {
 	err() error
 }
 
-// errorWriter tracks the first encountered I/O failure to allow multiple
-// sequential writes without repetitive inline error checking.
-type errorWriter struct {
-	w        io.Writer
-	e        error
-	useColor bool
-}
-
-// write performs a sticky-error write.
-func (w *errorWriter) write(s string) {
-	if w.e != nil { return }
-	_, w.e = io.WriteString(w.w, s)
-}
-
-// writeColor performs a sticky-error write that optionally
-// wraps the provided string in ANSI color codes.
-func (w *errorWriter) writeColor(s, color string) {
-	if w.e != nil { return }
-	if !w.useColor {
-		w.write(s)
-		return
-	}
-	w.write(color)
-	w.write(s)
-	w.write("\033[0m") // reset attributes, styles, and colors to defaults
-}
-
-// err returns the first I/O failure encountered
-// during multiple sequential write operations.
-func (w *errorWriter) err() error { return w.e }
-
-func newErrorWriter(w io.Writer) *errorWriter {
-	return &errorWriter{
-		w:        w,
-		useColor: isTerm(w),
-	}
-}
-
 // workUnit represents a unit of work to be performed: the generation
 // of an HTML file for a Go source file's coverage profile.
 type workUnit struct {
@@ -76,7 +38,7 @@ func (rg *reportGenerator) writeCovHTMLFiles(ctx context.Context, progressWriter
 	if err := ctx.Err(); err != nil { return err }
 
 	rg.covState.cov = make(map[string]coverage, len(rg.profiles))
-	units, dirs := rg.buildWorkUnits()
+	units, dirs    := rg.buildWorkUnits()
 
 	rg.seedMissingASTs(units)
 
@@ -111,9 +73,7 @@ func (rg *reportGenerator) buildWorkUnits() (units []workUnit, dirs map[string]s
 // seedMissingASTs parses and caches any source files referenced by units
 // that are missing from the AST cache (missed by primeCaches).
 func (rg *reportGenerator) seedMissingASTs(units []workUnit) {
-	// skippedPkgs tracks packages that were not loaded by primeCaches
-	// to deduplicate the "package skipped" warnings emitted downstream
-	skippedPkgs := make(map[string]bool)
+	skippedPkgs := make(map[string]bool) // tracks packages not loaded by primeCaches; deduplicates "package skipped" warnings
 	for _, unit := range units {
 		pkgPath := path.Dir(unit.profile.FileName)
 		dir, ok := rg.pkgDirCache[pkgPath]
