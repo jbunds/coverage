@@ -43,6 +43,7 @@ const (
 	envCovBaseline       = "COVERAGE_BASELINE"
 	envCovBaselineSHASum = "COVERAGE_BASELINE_SHASUM"
 	envCovBaselineBranch = "COVERAGE_BASELINE_BRANCH"
+	envCovListenFD       = "_COVERAGE_LISTEN_FD" // internal: child wraps pre-bound fd 3 as a listener
 )
 
 //go:embed assets/*
@@ -83,6 +84,7 @@ func run() int {
 	signal.Ignore(syscall.SIGPIPE) // prevent SIGPIPE from killing the process; writes return EPIPE (handled below)
 
 	ln := inheritedListener()
+	_ = os.Unsetenv(envCovListenFD)
 
 	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]), ln != nil)
 	if err != nil {

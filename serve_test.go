@@ -122,6 +122,36 @@ func TestServeFiles_BadDir(t *testing.T) {
 	}
 }
 
+func TestInheritedListener(t *testing.T) {
+	tests := []struct {
+		name   string
+		envVal string
+		want   bool // true = non-nil listener returned
+	}{{
+		name:   "env var unset",
+		envVal: "",
+	}, {
+		name:   "invalid fd string",
+		envVal: "abc",
+	}, {
+		name:   "fd not 3",
+		envVal: "4",
+	}, {
+		name:   "fd 3 not a socket",
+		envVal: "3",
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// t.Setenv mutates process-global state and will panic if combined with t.Parallel
+			t.Setenv(envCovListenFD, tt.envVal)
+			ln := inheritedListener()
+			if got := ln != nil; got != tt.want {
+				t.Errorf("inheritedListener(%q) = %v, want non-nil = %v", tt.name, ln, tt.want)
+			}
+		})
+	}
+}
+
 func TestOpenBrowser(t *testing.T) {
 	t.Parallel()
 	tests := []struct{
