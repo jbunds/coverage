@@ -55,7 +55,7 @@ func launchHTTPServer(ctx context.Context, runner runner, outDir string) error {
 	exe, err := os.Executable()
 	if err != nil { return err }
 
-	cmd           := exec.CommandContext(ctx, exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
+	cmd           := exec.CommandContext(ctx, exe, "-outdir=" + outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
 	cmd.ExtraFiles = []*os.File{f}
 	cmd.Env        = append(os.Environ(), envCovListenFD + "=3")
 

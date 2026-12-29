@@ -52,11 +52,8 @@ func TestLaunchHTTPServer(t *testing.T) {
 			if !slices.Contains(cmd.Env, "_COVERAGE_LISTEN_FD=3") {
 				t.Error("cmd.Env missing _COVERAGE_LISTEN_FD=3")
 			}
-			if !slices.Contains(cmd.Args, "-outdir") {
-				t.Error("cmd.Args missing -outdir")
-			}
-			if !slices.Contains(cmd.Args, "foo") {
-				t.Error("cmd.Args missing outDir value")
+			if !slices.Contains(cmd.Args, "-outdir=foo") {
+				t.Error("cmd.Args missing -outdir=foo")
 			}
 		})
 	}
