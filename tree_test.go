@@ -5,6 +5,8 @@ import (
 	"io"
 	"io/fs"
 	"math"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -13,6 +15,49 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/jbunds/progress"
 )
+
+var (
+	itemIDRE   = regexp.MustCompile(`tree-item-\d+`)
+	uniqueIDRE = regexp.MustCompile(`(<li id=|<input type="checkbox" id=|<label for=)"([^"]+)"(/>|>)`)
+)
+
+func normalizeItemIDs(s string) string {
+	return itemIDRE.ReplaceAllString(s, "tree-item-*")
+}
+
+func assertUniqueItemIDs(t *testing.T, html string) {
+	t.Helper()
+
+	byID := make(map[string][]string)
+	for _, match := range uniqueIDRE.FindAllStringSubmatch(html, -1) {
+		id      := strings.TrimPrefix(match[2], "module-")
+		byID[id] = append(byID[id], match[1] + `"..."` + match[3])
+	}
+
+	for id, elements := range byID {
+		switch len(elements) {
+		case 3:
+			want := []string{
+				`<li id="...">`,
+				`<input type="checkbox" id="..."/>`,
+				`<label for="...">`,
+			}
+			if !slices.Equal(elements, want) {
+				t.Errorf("ID %q: unexpected triplet structure: %v", id, elements)
+			}
+		case 2:
+			want := []string{
+				`<input type="checkbox" id="..."/>`,
+				`<label for="...">`,
+			}
+			if !slices.Equal(elements, want) {
+				t.Errorf("ID %q: unexpected pair structure: %v", id, elements)
+			}
+		default:
+			t.Fatalf("ID %q appears %d times; want 3 (root) or 2 (child)", id, len(elements))
+		}
+	}
+}
 
 func TestBuildTree(t *testing.T) {
 	t.Parallel()
@@ -27,55 +72,88 @@ func TestBuildTree(t *testing.T) {
 	}{{
 		name: "succeeds",
 		fsys: fstest.MapFS{
-			"github.com/user/project/a.go.html":            &fstest.MapFile{},
-			"github.com/user/project/dir/b.go.html":        &fstest.MapFile{},
-			"github.com/user/project/dir/subdir/c.go.html": &fstest.MapFile{},
+			"github.com/user/project/a.go.html":                &fstest.MapFile{},
+			"github.com/user/project/dir_one/b.go.html":        &fstest.MapFile{},
+			"github.com/user/project/dir_two/c.go.html":        &fstest.MapFile{},
+			"github.com/user/project/dir/subdir_one/d.go.html": &fstest.MapFile{},
+			"github.com/user/project/dir/subdir_two/e.go.html": &fstest.MapFile{},
 		},
 		cov: map[string]coverage{
-			"github.com/user/project/a.go":            {covered: 10, total: 10},
-			"github.com/user/project/dir/b.go":        {covered:  5, total: 10},
-			"github.com/user/project/dir/subdir/c.go": {covered:  0, total: 10},
+			"github.com/user/project/a.go":                {covered: 10, total: 10},
+			"github.com/user/project/dir_one/b.go":        {covered:  7, total: 10},
+			"github.com/user/project/dir_two/c.go":        {covered:  5, total: 10},
+			"github.com/user/project/dir/subdir_one/d.go": {covered:  3, total: 10},
+			"github.com/user/project/dir/subdir_two/e.go": {covered:  1, total: 10},
 		},
 		want: strings.Join([]string{
 			`<ul class="tree">`,
-			`  <li id="tree-item-3">`,
-			`    <input type="checkbox" id="module-tree-item-3"/>`,
+			`  <li id="tree-item-1">`,
+			`    <input type="checkbox" id="module-tree-item-1"/>`,
 			`    <div class="tree-node">`,
-			`      <label for="module-tree-item-3"><span class="icon"></span>github.com</label>`,
+			`      <label for="module-tree-item-1"><span class="icon"></span>github.com</label>`,
 			`    </div>`,
 			`    <ul>`,
-			`      <li id="tree-item-4">`,
-			`        <input type="checkbox" id="module-tree-item-4"/>`,
+			`      <li id="tree-item-2">`,
+			`        <input type="checkbox" id="module-tree-item-2"/>`,
 			`        <div class="tree-node">`,
-			`          <label for="module-tree-item-4"><span class="icon"></span>user</label>`,
+			`          <label for="module-tree-item-2"><span class="icon"></span>user</label>`,
 			`        </div>`,
 			`        <ul>`,
 			`          <li id="github%2Ecom%2Fuser%2Fproject">`,
 			`            <input type="checkbox" id="module-github%2Ecom%2Fuser%2Fproject"/>`,
 			`            <div class="tree-node">`,
 			`              <label for="module-github%2Ecom%2Fuser%2Fproject"><span class="icon"></span>project</label>`,
-			`              <span class="cov">50.0%</span>`, // covered: 10 + 5 + 0 == 15; total: 10 + 10 + 10 == 30; 15 / 30 == 50.0%
+			`              <span class="cov">52.0%</span>`,
 			`            </div>`,
 			`            <ul>`,
-			`              <li><div class="tree-node"><span class="src"><a href="github.com/user/project/a.go.html">a.go</a></span> <span class="cov">100.0%</span></div></li>`, // covered: 10; total: 10; 10 / 10 == 100.0%
+			`              <li><div class="tree-node"><span class="src"><a href="github.com/user/project/a.go.html">a.go</a></span> <span class="cov">100.0%</span></div></li>`,
 			`              <li>`,
-			`                <input type="checkbox" id="tree-item-2"/>`,
+			`                <input type="checkbox" id="tree-item-3"/>`,
 			`                <div class="tree-node">`,
-			`                  <label for="tree-item-2"><span class="icon"></span>dir</label>`,
-			`                  <span class="cov">25.0%</span>`, // covered: 5 + 0 == 5; total: 10 + 10 == 20; 5 / 20 == 25.0%
+			`                  <label for="tree-item-3"><span class="icon"></span>dir</label>`,
+			`                  <span class="cov">20.0%</span>`,
 			`                </div>`,
 			`                <ul>`,
-			`                  <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir/b.go.html">b.go</a></span> <span class="cov">50.0%</span></div></li>`, // covered: 5; total: 10; 5 / 10 == 50.0%
 			`                  <li>`,
-			`                    <input type="checkbox" id="tree-item-1"/>`,
+			`                    <input type="checkbox" id="tree-item-4"/>`,
 			`                    <div class="tree-node">`,
-			`                      <label for="tree-item-1"><span class="icon"></span>subdir</label>`,
-			`                      <span class="cov">0.0%</span>`, // covered: 0; total: 10; 0 / 10 == 0.0%
+			`                      <label for="tree-item-4"><span class="icon"></span>subdir_one</label>`,
+			`                      <span class="cov">30.0%</span>`,
 			`                    </div>`,
 			`                    <ul>`,
-			`                      <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir/subdir/c.go.html">c.go</a></span> <span class="cov">0.0%</span></div></li>`, // covered: 0; total: 10; 0 / 10 == 0.0%
+			`                      <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir/subdir_one/d.go.html">d.go</a></span> <span class="cov">30.0%</span></div></li>`,
 			`                    </ul>`,
 			`                  </li>`,
+			`                  <li>`,
+			`                    <input type="checkbox" id="tree-item-5"/>`,
+			`                    <div class="tree-node">`,
+			`                      <label for="tree-item-5"><span class="icon"></span>subdir_two</label>`,
+			`                      <span class="cov">10.0%</span>`,
+			`                    </div>`,
+			`                    <ul>`,
+			`                      <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir/subdir_two/e.go.html">e.go</a></span> <span class="cov">10.0%</span></div></li>`,
+			`                    </ul>`,
+			`                  </li>`,
+			`                </ul>`,
+			`              </li>`,
+			`              <li>`,
+			`                <input type="checkbox" id="tree-item-6"/>`,
+			`                <div class="tree-node">`,
+			`                  <label for="tree-item-6"><span class="icon"></span>dir_one</label>`,
+			`                  <span class="cov">70.0%</span>`,
+			`                </div>`,
+			`                <ul>`,
+			`                  <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir_one/b.go.html">b.go</a></span> <span class="cov">70.0%</span></div></li>`,
+			`                </ul>`,
+			`              </li>`,
+			`              <li>`,
+			`                <input type="checkbox" id="tree-item-7"/>`,
+			`                <div class="tree-node">`,
+			`                  <label for="tree-item-7"><span class="icon"></span>dir_two</label>`,
+			`                  <span class="cov">50.0%</span>`,
+			`                </div>`,
+			`                <ul>`,
+			`                  <li><div class="tree-node"><span class="src"><a href="github.com/user/project/dir_two/c.go.html">c.go</a></span> <span class="cov">50.0%</span></div></li>`,
 			`                </ul>`,
 			`              </li>`,
 			`            </ul>`,
@@ -84,28 +162,25 @@ func TestBuildTree(t *testing.T) {
 			`      </li>`,
 			`    </ul>`,
 			`  </li>`,
-			`</ul>`}, "\n"),
+			`</ul>`,
+		}, "\n"),
 	}, {
-		name: "escapes HTML in module, directory, and file names",
-		fsys: fstest.MapFS{
-			`github.com/user/<proj>&"1"/<dir>/a&"b".go.html`: &fstest.MapFile{},
-		},
+		name:     "escapes HTML in module, directory, and file names",
+		fsys:     fstest.MapFS{`github.com/user/<proj>&"1"/<dir>/a&"b".go.html`: &fstest.MapFile{}},
 		modPaths: []string{`github.com/user/<proj>&"1"`},
-		cov: map[string]coverage{
-			`github.com/user/<proj>&"1"/<dir>/a&"b".go`: {covered: 1, total: 2},
-		},
-		want: strings.Join([]string{
+		cov:      map[string]coverage{`github.com/user/<proj>&"1"/<dir>/a&"b".go`: {covered: 1, total: 2}},
+		want:     strings.Join([]string{
 			`<ul class="tree">`,
-			`  <li id="tree-item-2">`,
-			`    <input type="checkbox" id="module-tree-item-2"/>`,
+			`  <li id="tree-item-1">`,
+			`    <input type="checkbox" id="module-tree-item-1"/>`,
 			`    <div class="tree-node">`,
-			`      <label for="module-tree-item-2"><span class="icon"></span>github.com</label>`,
+			`      <label for="module-tree-item-1"><span class="icon"></span>github.com</label>`,
 			`    </div>`,
 			`    <ul>`,
-			`      <li id="tree-item-3">`,
-			`        <input type="checkbox" id="module-tree-item-3"/>`,
+			`      <li id="tree-item-2">`,
+			`        <input type="checkbox" id="module-tree-item-2"/>`,
 			`        <div class="tree-node">`,
-			`          <label for="module-tree-item-3"><span class="icon"></span>user</label>`,
+			`          <label for="module-tree-item-2"><span class="icon"></span>user</label>`,
 			`        </div>`,
 			`        <ul>`,
 			`          <li id="github%2Ecom%2Fuser%2F&lt;proj&gt;&amp;&#34;1&#34;">`,
@@ -116,9 +191,9 @@ func TestBuildTree(t *testing.T) {
 			`            </div>`,
 			`            <ul>`,
 			`              <li>`,
-			`                <input type="checkbox" id="tree-item-1"/>`,
+			`                <input type="checkbox" id="tree-item-3"/>`,
 			`                <div class="tree-node">`,
-			`                  <label for="tree-item-1"><span class="icon"></span>&lt;dir&gt;</label>`,
+			`                  <label for="tree-item-3"><span class="icon"></span>&lt;dir&gt;</label>`,
 			`                  <span class="cov">50.0%</span>`,
 			`                </div>`,
 			`                <ul>`,
@@ -158,11 +233,9 @@ func TestBuildTree(t *testing.T) {
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("buildTree(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
-			wantLines := strings.Split(tt.want, "\n")
-			gotLines  := strings.Split(got, "\n")
-			var rep reporter
-			if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
-				t.Errorf("buildTree(%q) mismatch (-want +got):\n%s", tt.name, strings.Join(rep.diffs, "\n"))
+			assertUniqueItemIDs(t, got)
+			if diff := cmp.Diff(tt.want, got, cmp.Transformer("normalizeItemIDs", normalizeItemIDs)); diff != "" {
+				t.Errorf("buildTree(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
 	}
@@ -186,29 +259,45 @@ func TestProcessEntry(t *testing.T) {
 		entryName:  "foo",
 		mode:       fs.ModeDir,
 		modPaths:   []string{"github.com/user/project"},
-		fsys:       fstest.MapFS{"github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{}},
-		cov:        map[string]coverage{"github.com/user/project/foo/bar/baz.go": {covered: 17, total: 53}},
+		fsys:       fstest.MapFS{
+			"github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{},
+			"github.com/user/project/foo/boo/hoo.go.html": &fstest.MapFile{},
+		},
+		cov:        map[string]coverage{
+			"github.com/user/project/foo/bar/baz.go": {covered: 17, total: 53},
+			"github.com/user/project/foo/boo/hoo.go": {covered: 34, total: 61},
+		},
 		want:       &entryResult{
-			covered:     17,
-			total:       53,
+			covered:      51, // 17 + 34
+			total:       114, // 53 + 61
 			pkgPath:     "github.com/user/project/foo",
 			srcBasename: "foo",
 			html:         strings.Join([]string{
 				`<li>`,
-				`  <input type="checkbox" id="tree-item-2"/>`,
+				`  <input type="checkbox" id="tree-item-1"/>`,
 				`  <div class="tree-node">`,
-				`    <label for="tree-item-2"><span class="icon"></span>foo</label>`,
-				`    <span class="cov">32.1%</span>`,
+				`    <label for="tree-item-1"><span class="icon"></span>foo</label>`,
+				`    <span class="cov">44.7%</span>`,
 				`  </div>`,
 				`  <ul>`,
 				`    <li>`,
-				`      <input type="checkbox" id="tree-item-1"/>`,
+				`      <input type="checkbox" id="tree-item-2"/>`,
 				`      <div class="tree-node">`,
-				`        <label for="tree-item-1"><span class="icon"></span>bar</label>`,
+				`        <label for="tree-item-2"><span class="icon"></span>bar</label>`,
 				`        <span class="cov">32.1%</span>`,
 				`      </div>`,
 				`      <ul>`,
 				`        <li><div class="tree-node"><span class="src"><a href="github.com/user/project/foo/bar/baz.go.html">baz.go</a></span> <span class="cov">32.1%</span></div></li>`,
+				`      </ul>`,
+				`    </li>`,
+				`    <li>`,
+				`      <input type="checkbox" id="tree-item-3"/>`,
+				`      <div class="tree-node">`,
+				`        <label for="tree-item-3"><span class="icon"></span>boo</label>`,
+				`        <span class="cov">55.7%</span>`,
+				`      </div>`,
+				`      <ul>`,
+				`        <li><div class="tree-node"><span class="src"><a href="github.com/user/project/foo/boo/hoo.go.html">hoo.go</a></span> <span class="cov">55.7%</span></div></li>`,
 				`      </ul>`,
 				`    </li>`,
 				`  </ul>`,
@@ -259,8 +348,16 @@ func TestProcessEntry(t *testing.T) {
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("processEntry(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
-			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported(entryResult{})); diff != "" {
+			if got != nil {
+				assertUniqueItemIDs(t, got.html)
+			}
+			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported(entryResult{}), cmpopts.IgnoreFields(entryResult{}, "html")); diff != "" {
 				t.Errorf("processEntry(%q) mismatch (-want +got):\n%s", tt.name, diff)
+			}
+			if got != nil && tt.want != nil {
+				if diff := cmp.Diff(normalizeItemIDs(tt.want.html), normalizeItemIDs(got.html)); diff != "" {
+					t.Errorf("processEntry(%q) mismatch (-want +got):\n%s", tt.name, diff)
+				}
 			}
 		})
 	}

@@ -118,6 +118,7 @@ linters:
             - os/exec
             - path/filepath
             - reflect
+            - regexp
             - runtime
             - slices
             - strconv

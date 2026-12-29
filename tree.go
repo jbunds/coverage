@@ -209,6 +209,11 @@ func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, s
 		total:       dirStatements.Load(),
 	}
 
+	// itemID is unique but non-deterministic when a directory has >= 2 subdirectories
+	// (counter order depends on goroutine scheduling)
+	//
+	// checkbox / label pairing requires only uniqueness
+
 	itemID := "tree-item-" + strconv.FormatUint(tb.counter.Add(1), 10)
 	hb     := &htmlBuilder{indent: st.indent, itemID: itemID, subDir: srcBasename}
 	hb.renderSubDirHTML(res)
