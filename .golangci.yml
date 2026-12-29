@@ -118,6 +118,7 @@ linters:
             - reflect
             - runtime
             - slices
+            - strconv
             - strings
             - sync
             - testing
