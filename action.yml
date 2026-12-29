@@ -98,7 +98,10 @@ runs:
         COVER_PROFILE: ${{ inputs.cover-profile      }}
         THRESHOLD:     ${{ inputs.coverage-threshold }}
       run: |
-        COVERAGE=$(go tool cover -func="$COVER_PROFILE" | grep ^total: | awk '{print $3}' | tr -d '%')
+        set -euo pipefail
+        COVERAGE=$(go tool cover -func="$COVER_PROFILE" | grep ^total: | awk '{print $3}' | tr -d '%') || {
+          echo "::error::failed to parse coverage"; exit 1
+        }
         echo coverage-percent="$COVERAGE" >> "$GITHUB_OUTPUT"
         if [ "$THRESHOLD" != '0' ]; then
           if awk -v c="$COVERAGE" -v t="$THRESHOLD" 'BEGIN{exit !(c < t)}'; then
