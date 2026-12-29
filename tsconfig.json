@@ -6,8 +6,5 @@
 		"noEmit":                     true,
 		"types":                      ["bun"]
 	},
-	"include": [
-		"*.ts",
-		"tools/demo/*.ts"
-	]
+	"include": ["*.ts"]
 }

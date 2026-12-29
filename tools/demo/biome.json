@@ -1,0 +1,19 @@
+{
+	"extends": "//",
+	"files": {
+		"includes": [
+			"**/*.json",
+			"**/*.ts"
+		]
+	},
+	"overrides": [{
+		"includes": ["**/*.ts"],
+		"linter": {
+			"rules": {
+				"style": {
+					"noNonNullAssertion": "off"
+				}
+			}
+		}
+	}]
+}

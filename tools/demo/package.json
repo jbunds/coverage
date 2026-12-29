@@ -1,0 +1,9 @@
+{
+	"devDependencies": {
+		"ghost-cursor": "^1.4.4",
+		"puppeteer": "^26.3.0"
+	},
+	"name": "demo",
+	"private": true,
+	"type": "module"
+}

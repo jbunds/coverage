@@ -14,7 +14,8 @@
 			"**/*.css",
 			"**/*.js",
 			"**/*.json",
-			"**/*.ts"
+			"**/*.ts",
+			"**/*.toml"
 		]
 	},
 	"formatter": {
@@ -27,15 +28,5 @@
 	},
 	"linter": {
 		"enabled": true
-	},
-	"overrides": [{
-		"includes": ["tools/demo/**"],
-		"linter": {
-			"rules": {
-				"style": {
-					"noNonNullAssertion": "off"
-				}
-			}
-		}
-	}]
+	}
 }
