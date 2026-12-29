@@ -12,6 +12,7 @@
 	"files": {
 		"includes": [
 			"**/*.css",
+			"**/*.html",
 			"**/*.js",
 			"**/*.json",
 			"**/*.ts",
