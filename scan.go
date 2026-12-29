@@ -251,10 +251,13 @@ func computeLineOffsets(src []byte) []int {
 	return offsets
 }
 
-// computeBlockOffsets converts cover.ProfileBlock line/column positions to byte offsets.
+// computeBlockOffsets converts cover.ProfileBlock line / column positions to byte offsets.
 //
 // The first block on a given line starts at the line's beginning rather than at its
 // StartCol, since the `go tool cover` reports the column of the first token on the line.
+//
+// computeBlockOffsets panics if the profile references a line beyond
+// file.LineCount() (e.g., stale cov.out after source edit).
 func computeBlockOffsets(file *token.File, blocks []cover.ProfileBlock) []*profileBlock {
 	lineStarted := make(map[int]bool)
 	out         := make([]*profileBlock, 0, len(blocks))
