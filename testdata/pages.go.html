@@ -397,33 +397,6 @@
     <div class="line" data-line="345">}</div>
   </div>
 </div>
-<div class="line" data-line="346"></div>
-<div class="line" data-line="347"><span class="comment">// countStatements returns the total and covered statement counts.</span></div>
-<div class="line" data-line="348"><span class="comment">// A block is covered if its Count is greater than zero.</span></div>
-<div class="func"><input type="checkbox" id="func-11" checked/>
-  <label for="func-11" class="line" data-line="349"><span class="kw">func</span> <span class="call">countStatements</span>(<span class="arg">blocks</span> []cover.<span class="type">ProfileBlock</span>) (<span class="arg">total</span>, <span class="arg">covered</span> <span class="type">uint64</span>) {</label>
-  <div class="func-body">
-    <div class="line" data-line="350"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> _, b </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> </span><span class="hit arg">blocks</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="351"><span class="hit">		total </span><span class="hit oper">+=</span><span class="hit"> </span><span class="hit call">toUint64</span><span class="hit">(b.</span><span class="hit field">NumStmt</span><span class="hit">)</span></div>
-    <div class="line" data-line="352"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> b.</span><span class="hit field">Count</span><span class="hit"> </span><span class="hit oper">&gt;</span><span class="hit"> </span><span class="hit number">0</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="353"><span class="hit">			covered </span><span class="hit oper">+=</span><span class="hit"> </span><span class="hit call">toUint64</span><span class="hit">(b.</span><span class="hit field">NumStmt</span><span class="hit">)</span></div>
-    <div class="line" data-line="354">		}</div>
-    <div class="line" data-line="355">	}</div>
-    <div class="line" data-line="356"><span class="hit">	</span><span class="hit kw">return</span></div>
-    <div class="line" data-line="357">}</div>
-  </div>
-</div>
-<div class="line" data-line="358"></div>
-<div class="line" data-line="359"><span class="comment">// toUint64 safely casts an int to a uint64 by guarding</span></div>
-<div class="line" data-line="360"><span class="comment">// against overflow when n is negative.</span></div>
-<div class="func"><input type="checkbox" id="func-12" checked/>
-  <label for="func-12" class="line" data-line="361"><span class="kw">func</span> <span class="call">toUint64</span>(<span class="arg">n</span> <span class="type">int</span>) <span class="type">uint64</span> {</label>
-  <div class="func-body">
-    <div class="line" data-line="362"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">&lt;</span><span class="hit"> </span><span class="hit number">0</span><span class="hit"> </span>{<span class="miss"> </span><span class="miss kw">return</span><span class="miss"> </span><span class="miss number">0</span><span class="miss"> }</span> <span class="comment">// satisfy the gosec linter&#39;s overflow conversion check (G115)</span></div>
-    <div class="line" data-line="363"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit type">uint64</span><span class="hit">(</span><span class="hit arg">n</span><span class="hit">)</span></div>
-    <div class="line" data-line="364">}</div>
-  </div>
-</div>
 <script src="../../../child.js"></script>
 </body>
 </html>

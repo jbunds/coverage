@@ -148,12 +148,8 @@ func (r *reporter) Report(rs cmp.Result) {
 	if !rs.Equal() {
 		want,    got    := r.path.Last().Values()
 		wantStr, gotStr := "<missing>", "<missing>"
-		if want.IsValid() {
-			wantStr = fmt.Sprintf("%v", want.Interface())
-		}
-		if got.IsValid() {
-			gotStr = fmt.Sprintf("%v", got.Interface())
-		}
+		if want.IsValid() { wantStr = fmt.Sprintf("%v", want.Interface()) }
+		if  got.IsValid() {  gotStr = fmt.Sprintf("%v",  got.Interface()) }
 		r.diffs = append(r.diffs, fmt.Sprintf("- %s\n+ %s", wantStr, gotStr))
 	}
 }

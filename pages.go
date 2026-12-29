@@ -343,22 +343,3 @@ func (rg *reportGenerator) writeTemplateFile(file string, data any) error {
 
 	return nil
 }
-
-// countStatements returns the total and covered statement counts.
-// A block is covered if its Count is greater than zero.
-func countStatements(blocks []cover.ProfileBlock) (total, covered uint64) {
-	for _, b := range blocks {
-		total += toUint64(b.NumStmt)
-		if b.Count > 0 {
-			covered += toUint64(b.NumStmt)
-		}
-	}
-	return
-}
-
-// toUint64 safely casts an int to a uint64 by guarding
-// against overflow when n is negative.
-func toUint64(n int) uint64 {
-	if n < 0 { return 0 } // satisfy the gosec linter's overflow conversion check (G115)
-	return uint64(n)
-}
