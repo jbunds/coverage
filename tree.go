@@ -285,15 +285,6 @@ func (hb *htmlBuilder) renderSubDirHTML(res *entryResult) {
 	res.html = sb.String()
 }
 
-// formatCov returns covered/total as a one-decimal percentage
-// string (e.g. "12.3%", or "0.0%" if total is zero).
-func formatCov(covered, total uint64) string {
-	if total == 0 {
-		return "0.0%"
-	}
-	return strconv.FormatFloat(float64(covered) / float64(total) * 100, 'f', 1, 64) + "%"
-}
-
 // splitBudget divides a progress budget into n child allocations,
 // with the last child absorbing any remainder.
 func splitBudget(total float64, n int) []float64 {

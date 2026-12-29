@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"strconv"
 	"sync/atomic"
 
 	"golang.org/x/tools/cover"
@@ -59,6 +60,15 @@ func countStatements(blocks []cover.ProfileBlock) (total, covered uint64) {
 		}
 	}
 	return
+}
+
+// formatCov returns covered/total as a one-decimal percentage
+// string (e.g. "12.3%", or "0.0%" if total is zero).
+func formatCov(covered, total uint64) string {
+	if total == 0 {
+		return "0.0%"
+	}
+	return strconv.FormatFloat(float64(covered) / float64(total) * 100, 'f', 1, 64) + "%"
 }
 
 // toUint64 safely casts an int to a uint64 by guarding

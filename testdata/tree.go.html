@@ -319,33 +319,20 @@
   </div>
 </div>
 <div class="line" data-line="287"></div>
-<div class="line" data-line="288"><span class="comment">// formatCov returns covered/total as a one-decimal percentage</span></div>
-<div class="line" data-line="289"><span class="comment">// string (e.g. &#34;12.3%&#34;, or &#34;0.0%&#34; if total is zero).</span></div>
+<div class="line" data-line="288"><span class="comment">// splitBudget divides a progress budget into n child allocations,</span></div>
+<div class="line" data-line="289"><span class="comment">// with the last child absorbing any remainder.</span></div>
 <div class="func"><input type="checkbox" id="func-6" checked/>
-  <label for="func-6" class="line" data-line="290"><span class="kw">func</span> <span class="call">formatCov</span>(<span class="arg">covered</span>, <span class="arg">total</span> <span class="type">uint64</span>) <span class="type">string</span> {</label>
+  <label for="func-6" class="line" data-line="290"><span class="kw">func</span> <span class="call">splitBudget</span>(<span class="arg">total</span> <span class="type">float64</span>, <span class="arg">n</span> <span class="type">int</span>) []<span class="type">float64</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="291"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit arg">total</span><span class="hit"> </span><span class="hit oper">==</span><span class="hit"> </span><span class="hit number">0</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="292"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit string">&#34;0.0%&#34;</span></div>
-    <div class="line" data-line="293">	}</div>
-    <div class="line" data-line="294"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> strconv.</span><span class="hit call">FormatFloat</span><span class="hit">(</span><span class="hit type">float64</span><span class="hit">(</span><span class="hit arg">covered</span><span class="hit">) </span><span class="hit oper">/</span><span class="hit"> </span><span class="hit type">float64</span><span class="hit">(</span><span class="hit arg">total</span><span class="hit">) </span><span class="hit oper">*</span><span class="hit"> </span><span class="hit number">100</span><span class="hit">, </span><span class="hit number">&#39;f&#39;</span><span class="hit">, </span><span class="hit number">1</span><span class="hit">, </span><span class="hit number">64</span><span class="hit">) </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;%&#34;</span></div>
-    <div class="line" data-line="295">}</div>
-  </div>
-</div>
-<div class="line" data-line="296"></div>
-<div class="line" data-line="297"><span class="comment">// splitBudget divides a progress budget into n child allocations,</span></div>
-<div class="line" data-line="298"><span class="comment">// with the last child absorbing any remainder.</span></div>
-<div class="func"><input type="checkbox" id="func-7" checked/>
-  <label for="func-7" class="line" data-line="299"><span class="kw">func</span> <span class="call">splitBudget</span>(<span class="arg">total</span> <span class="type">float64</span>, <span class="arg">n</span> <span class="type">int</span>) []<span class="type">float64</span> {</label>
-  <div class="func-body">
-    <div class="line" data-line="300"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">&lt;=</span><span class="hit"> </span><span class="hit number">0</span><span class="hit"> </span>{<span class="hit"> </span><span class="hit kw">return</span><span class="hit"> []</span><span class="hit type">float64</span><span class="hit">{} }</span> <span class="comment">// defensive; callers are expected to pass n ≥ 1</span></div>
-    <div class="line" data-line="301"><span class="hit">	budgets </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit call">make</span><span class="hit">([]</span><span class="hit type">float64</span><span class="hit">, </span><span class="hit arg">n</span><span class="hit">)</span></div>
-    <div class="line" data-line="302"><span class="hit">	per     </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">total</span><span class="hit"> </span><span class="hit oper">/</span><span class="hit"> </span><span class="hit type">float64</span><span class="hit">(</span><span class="hit arg">n</span><span class="hit">)</span></div>
-    <div class="line" data-line="303"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> budgets </span>{</div>
-    <div class="line" data-line="304"><span class="hit">		budgets[i] </span><span class="hit oper">=</span><span class="hit"> per</span></div>
-    <div class="line" data-line="305">	}</div>
-    <div class="line" data-line="306"><span class="hit">	budgets[</span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">] </span><span class="hit oper">=</span><span class="hit"> math.</span><span class="hit call">FMA</span><span class="hit">(per, </span><span class="hit oper">-</span><span class="hit type">float64</span><span class="hit">(</span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">), </span><span class="hit arg">total</span><span class="hit">) </span><span class="hit comment">// last child absorbs any remainder</span></div>
-    <div class="line" data-line="307"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> budgets</span></div>
-    <div class="line" data-line="308">}</div>
+    <div class="line" data-line="291"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">&lt;=</span><span class="hit"> </span><span class="hit number">0</span><span class="hit"> </span>{<span class="hit"> </span><span class="hit kw">return</span><span class="hit"> []</span><span class="hit type">float64</span><span class="hit">{} }</span> <span class="comment">// defensive; callers are expected to pass n ≥ 1</span></div>
+    <div class="line" data-line="292"><span class="hit">	budgets </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit call">make</span><span class="hit">([]</span><span class="hit type">float64</span><span class="hit">, </span><span class="hit arg">n</span><span class="hit">)</span></div>
+    <div class="line" data-line="293"><span class="hit">	per     </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">total</span><span class="hit"> </span><span class="hit oper">/</span><span class="hit"> </span><span class="hit type">float64</span><span class="hit">(</span><span class="hit arg">n</span><span class="hit">)</span></div>
+    <div class="line" data-line="294"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> budgets </span>{</div>
+    <div class="line" data-line="295"><span class="hit">		budgets[i] </span><span class="hit oper">=</span><span class="hit"> per</span></div>
+    <div class="line" data-line="296">	}</div>
+    <div class="line" data-line="297"><span class="hit">	budgets[</span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">] </span><span class="hit oper">=</span><span class="hit"> math.</span><span class="hit call">FMA</span><span class="hit">(per, </span><span class="hit oper">-</span><span class="hit type">float64</span><span class="hit">(</span><span class="hit arg">n</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">), </span><span class="hit arg">total</span><span class="hit">) </span><span class="hit comment">// last child absorbs any remainder</span></div>
+    <div class="line" data-line="298"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> budgets</span></div>
+    <div class="line" data-line="299">}</div>
   </div>
 </div>
 <script src="../../../child.js"></script>
