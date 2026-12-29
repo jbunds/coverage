@@ -29,6 +29,7 @@ linters:
     - makezero                  # find slice declarations with non-zero initial length
     - modernize                 # a suite of analyzers that suggest simplifications to Go code, using modern language and library features
     - nilerr                    # detects code that returns nil even if it checks that the error is not nil
+    - nilnil                    # checks that there are no simultaneous returns of nil error and an invalid value
     - noctx                     # detects functions and methods with missing usage of context.Context
     - perfsprint                # checks that fmt.Sprintf can be replaced with a faster alternative
     - paralleltest              # detects missing calls to t.Parallel in tests

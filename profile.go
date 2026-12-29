@@ -24,15 +24,20 @@ type coverageState struct {
 	sort            func() []string     // returns file paths in the order they are printed to stdout
 }
 
+type errNoBaseline struct{}
+
+func (errNoBaseline) Error()          string {                                  return "no baseline exists" }
+func (errNoBaseline) Is(target error) bool   { _, ok := target.(errNoBaseline); return ok                   }
+
 // loadBaseline reads the baseline coverage file specified by the
 // COVERAGE_BASELINE environment variable (set by the CI workflow).
-// Returns nil if the variable is unset or the file does not exist.
+// Returns errNoBaseline if the variable is unset or the file does not exist.
 func loadBaseline() (map[string]coverage, error) {
 	path := os.Getenv(envCovBaseline)
-	if path == "" { return nil, nil }
+	if path == "" { return nil, errNoBaseline{} }
 	if _, err := os.Stat(path); err != nil { // #nosec G703 - path set by CI workflow per GITHUB_ENV
 		if !errors.Is(err, fs.ErrNotExist) { return nil, err }
-		return nil, nil
+		return nil, errNoBaseline{}
 	}
 	return parseBaseline(path)
 }

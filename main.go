@@ -139,7 +139,7 @@ func run() int {
 
 	if os.Getenv(envGitHubActions) == "true" {
 		baseline, err := loadBaseline()
-		if err != nil {
+		if err != nil && !errors.Is(err, errNoBaseline{}) {
 			return fatal(10, "parsing baseline: %v", err)
 		}
 		emitCov = func(w io.Writer) error { return rg.covState.printMarkdownSummary(w, baseline) }

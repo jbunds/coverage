@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -85,15 +86,17 @@ func TestLoadBaseline(t *testing.T) {
 		envVal  string
 		setup   func(t *testing.T, dir string)
 		want    map[string]coverage
-		wantErr bool
+		wantErr error
 	}{{
-		name:   "env var unset",
-		envVal: "",
-		want:   nil,
+		name:    "env var unset",
+		envVal:  "",
+		want:    nil,
+		wantErr: errNoBaseline{},
 	}, {
-		name:   "file does not exist",
-		envVal: "missing.out",
-		want:   nil,
+		name:    "file does not exist",
+		envVal:  "missing.out",
+		want:    nil,
+		wantErr: errNoBaseline{},
 	}, {
 		name:   "valid baseline file",
 		envVal: "baseline.out",
@@ -122,19 +125,29 @@ func TestLoadBaseline(t *testing.T) {
 			}
 
 			got, err := loadBaseline()
-			if tt.wantErr {
-				if err == nil {
-					t.Fatal("expected error, got nil")
-				}
-				return
+			if !errors.Is(err, tt.wantErr) {
+				t.Errorf("loadBaseline(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, err, tt.wantErr)
 			}
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
+			if tt.wantErr != nil {
+				return
 			}
 			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported(coverage{})); diff != "" {
 				t.Errorf("loadBaseline(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}
 		})
+	}
+}
+
+func TestErrNoBaseline_Is(t *testing.T) {
+	t.Parallel()
+	if !(errNoBaseline{}).Is(errNoBaseline{}) {
+		t.Error("Is: expected true for matching type")
+	}
+	if (errNoBaseline{}).Is(errors.New("other")) {
+		t.Error("Is: expected false for non-matching type")
+	}
+	if got, want := (errNoBaseline{}).Error(), "no baseline exists"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
 	}
 }
 
