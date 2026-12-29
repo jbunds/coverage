@@ -58,7 +58,7 @@ func f(x any) {
 		src:  `package p
 import "strings"
 func f() {
-    _ = strings.Count("a/b", "/")
+	_ = strings.Count("a/b", "/")
 }`,
 		want: []wantToken{
 			{"f",       "call"},
@@ -70,7 +70,7 @@ func f() {
 		src:  `package p
 import "time"
 func f(d time.Duration) {
-    _ = time.Duration(0)
+	_ = time.Duration(0)
 }`,
 		want: []wantToken{
 			{"f",        "call"},
@@ -84,10 +84,10 @@ func f(d time.Duration) {
 		name: "methods: interface method",
 		src:  `package p
 type Reader interface {
-    Read(p []byte) (n int, err error)
+	Read(p []byte) (n int, err error)
 }
 func f(r Reader) {
-    _ = r
+	_ = r
 }`,
 		want: []wantToken{
 			{"Reader", "type"},
@@ -156,7 +156,7 @@ func f() {
 		name: "indexing: named value index is not type",
 		src:  `package p
 func f(arr []int, i int) {
-    _ = arr[i]
+	_ = arr[i]
 }`,
 		want: []wantToken{
 			{"f",   "call"},
@@ -206,8 +206,8 @@ func f() {
 type Box[T comparable] struct{ V T }
 func (b Box[T]) Get() T { return b.V }
 func f() {
-    b := Box[int]{V: 1}
-    _ = b.Get()
+	b := Box[int]{V: 1}
+	_ = b.Get()
 }`,
 		want: []wantToken{
 			{"Box",        "type" },
