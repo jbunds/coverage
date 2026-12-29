@@ -67,9 +67,13 @@ jobs:
         run: |
           read -ra repos <<< "$REPOS"
           for repo in "${repos[@]}"; do
+            if [[ ! "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+              echo "::error::invalid repo path: $repo"
+              exit 1
+            fi
             name=$(basename "$repo")
             echo "checking out $repo -> ./$name"
-            git clone --depth 1 "https://github.com/$repo.git" "$name"
+            git clone --depth 1 -- "https://github.com/$repo.git" "$name"
           done
       - name: Go test coverage report
         uses: jbunds/coverage@v1
