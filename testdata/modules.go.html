@@ -126,9 +126,9 @@
     <div class="line" data-line="102"><span class="hit">			</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">modPaths</span><span class="hit">[</span><span class="hit number">0</span><span class="hit">]</span></div>
     <div class="line" data-line="103"><span class="hit">			</span><span class="hit kw">return</span></div>
     <div class="line" data-line="104">		}</div>
-    <div class="line" data-line="105"><span class="hit">		originURL </span><span class="hit oper">=</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit call">Hostname</span><span class="hit">() </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span></div>
+    <div class="line" data-line="105"><span class="hit">		originURL </span><span class="hit oper">=</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Host</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span><span class="hit">   </span><span class="hit comment">// preserve port (same protocol)</span></div>
     <div class="line" data-line="106"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit string">&#34;http&#34;</span><span class="hit"> </span><span class="hit oper">&amp;&amp;</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit string">&#34;https&#34;</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="107"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit call">Hostname</span><span class="hit">() </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span></div>
+    <div class="line" data-line="107"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit call">Hostname</span><span class="hit">() </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span><span class="hit"> </span><span class="hit comment">// drop port (different protocol)</span></div>
     <div class="line" data-line="108">		}</div>
     <div class="line" data-line="109">	} <span class="kw">else</span> { <span class="comment">// SCP-style: user@host:path (no scheme)</span></div>
     <div class="line" data-line="110"><span class="hit">		atIdx </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">LastIndex</span><span class="hit">(originURL, </span><span class="hit string">&#34;@&#34;</span><span class="hit">)</span></div>
@@ -138,25 +138,28 @@
     <div class="line" data-line="114"><span class="hit">		colonIdx </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Index</span><span class="hit">(originURL, </span><span class="hit string">&#34;:&#34;</span><span class="hit">)</span></div>
     <div class="line" data-line="115"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> colonIdx </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit number">1</span><span class="hit"> </span>{</div>
     <div class="line" data-line="116"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> originURL[:colonIdx] </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;/&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> originURL[colonIdx </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">:]</span></div>
-    <div class="line" data-line="117">		}</div>
-    <div class="line" data-line="118">	}</div>
-    <div class="line" data-line="119"></div>
-    <div class="line" data-line="120"><span class="hit">	</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(originURL, </span><span class="hit string">&#34;.git&#34;</span><span class="hit">), </span><span class="hit string">&#34;/&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="121">}</div>
+    <div class="line" data-line="117">		} <span class="kw">else</span> {</div>
+    <div class="line" data-line="118"><span class="hit">			</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">modPaths</span><span class="hit">[</span><span class="hit number">0</span><span class="hit">] </span><span class="hit comment">// local path (e.g., /srv/repos/foo) - not a valid URL</span></div>
+    <div class="line" data-line="119"><span class="hit">			</span><span class="hit kw">return</span></div>
+    <div class="line" data-line="120">		}</div>
+    <div class="line" data-line="121">	}</div>
+    <div class="line" data-line="122"></div>
+    <div class="line" data-line="123"><span class="hit">	</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(originURL, </span><span class="hit string">&#34;/&#34;</span><span class="hit">), </span><span class="hit string">&#34;.git&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="124">}</div>
   </div>
 </div>
-<div class="line" data-line="122"></div>
-<div class="line" data-line="123"><span class="comment">// splitGoModFiles splits the comma-delimited list of</span></div>
-<div class="line" data-line="124"><span class="comment">// user-specified go.mod files into a string slice.</span></div>
+<div class="line" data-line="125"></div>
+<div class="line" data-line="126"><span class="comment">// splitGoModFiles splits the comma-delimited list of</span></div>
+<div class="line" data-line="127"><span class="comment">// user-specified go.mod files into a string slice.</span></div>
 <div class="func"><input type="checkbox" id="func-4" checked/>
-  <label for="func-4" class="line" data-line="125"><span class="kw">func</span> <span class="call">splitGoModFiles</span>(<span class="arg">s</span> <span class="type">string</span>) []<span class="type">string</span> {</label>
+  <label for="func-4" class="line" data-line="128"><span class="kw">func</span> <span class="call">splitGoModFiles</span>(<span class="arg">s</span> <span class="type">string</span>) []<span class="type">string</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="126"><span class="hit">	files </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Split</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">, </span><span class="hit string">&#34;,&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="127"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, f </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> files </span>{</div>
-    <div class="line" data-line="128"><span class="hit">		files[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Clean</span><span class="hit">(f)</span></div>
-    <div class="line" data-line="129">	}</div>
-    <div class="line" data-line="130"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> files</span></div>
-    <div class="line" data-line="131">}</div>
+    <div class="line" data-line="129"><span class="hit">	files </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Split</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">, </span><span class="hit string">&#34;,&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="130"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, f </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> files </span>{</div>
+    <div class="line" data-line="131"><span class="hit">		files[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Clean</span><span class="hit">(f)</span></div>
+    <div class="line" data-line="132">	}</div>
+    <div class="line" data-line="133"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> files</span></div>
+    <div class="line" data-line="134">}</div>
   </div>
 </div>
 <script src="../../../child.js"></script>

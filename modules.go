@@ -102,9 +102,9 @@ func (rg *reportGenerator) resolveRepoURL(ctx context.Context, runner runner) {
 			rg.repoURL = "https://" + rg.modPaths[0]
 			return
 		}
-		originURL = u.Scheme + "://" + u.Hostname() + u.Path
+		originURL = u.Scheme + "://" + u.Host + u.Path   // preserve port (same protocol)
 		if u.Scheme != "http" && u.Scheme != "https" {
-			originURL = "https://" + u.Hostname() + u.Path
+			originURL = "https://" + u.Hostname() + u.Path // drop port (different protocol)
 		}
 	} else { // SCP-style: user@host:path (no scheme)
 		atIdx := strings.LastIndex(originURL, "@")
@@ -114,10 +114,13 @@ func (rg *reportGenerator) resolveRepoURL(ctx context.Context, runner runner) {
 		colonIdx := strings.Index(originURL, ":")
 		if colonIdx != -1 {
 			originURL = "https://" + originURL[:colonIdx] + "/" + originURL[colonIdx + 1:]
+		} else {
+			rg.repoURL = "https://" + rg.modPaths[0] // local path (e.g., /srv/repos/foo) - not a valid URL
+			return
 		}
 	}
 
-	rg.repoURL = strings.TrimSuffix(strings.TrimSuffix(originURL, ".git"), "/")
+	rg.repoURL = strings.TrimSuffix(strings.TrimSuffix(originURL, "/"), ".git")
 }
 
 // splitGoModFiles splits the comma-delimited list of
