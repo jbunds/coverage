@@ -156,12 +156,6 @@ func run() int {
 	return 0
 }
 
-// fatal logs a formatted message to stderr and returns the exit code.
-func fatal(code int, format string, args ...any) int {
-	fmt.Fprintf(os.Stderr, format + "\n", args...)
-	return code
-}
-
 func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	profiles, err := cover.ParseProfiles(fv.coverProfile) // TODO(jbunds): (maybe?) add an adapter to handle both legacy textfmt and binary coverage profiles
 	if err != nil {
@@ -211,6 +205,12 @@ func newReportGenerator(fv *flagVals) (*reportGenerator, error) {
 	}
 
 	return rg, nil
+}
+
+// fatal logs a formatted message to stderr and returns the exit code.
+func fatal(code int, format string, args ...any) int {
+	fmt.Fprintf(os.Stderr, format + "\n", args...)
+	return code
 }
 
 // isNullDevice reports whether path refers to the OS null device.
