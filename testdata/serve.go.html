@@ -27,7 +27,7 @@
 <div class="line" data-line="17"><span class="comment">// maybeOpenBrowser opens the generated index.html file in the</span></div>
 <div class="line" data-line="18"><span class="comment">// default browser when stdin is a TTY and -n is not set.</span></div>
 <div class="func"><input type="checkbox" id="func-0" checked/>
-  <label for="func-0" class="line" data-line="19"><span class="kw">func</span> (<span class="arg">rg</span> <span class="oper">*</span><span class="type">reportGenerator</span>) <span class="call">maybeOpenBrowser</span>(<span class="arg">fv</span> <span class="oper">*</span><span class="type">flagVals</span>, <span class="arg">runner</span> <span class="type">runner</span>) <span class="type">error</span> {</label>
+  <label for="func-0" class="line" data-line="19"><span class="kw">func</span> (<span class="arg">rg</span> <span class="oper">*</span><span class="type">reportGenerator</span>) <span class="call">maybeOpenBrowser</span>(<span class="arg">ctx</span> context.<span class="type">Context</span>, <span class="arg">fv</span> <span class="oper">*</span><span class="type">flagVals</span>, <span class="arg">runner</span> <span class="type">runner</span>) <span class="type">error</span> {</label>
   <div class="func-body">
     <div class="line" data-line="20"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> </span><span class="miss arg">fv</span><span class="miss">.</span><span class="miss field">noBrowser</span><span class="miss">      </span><span class="miss oper">||</span></div>
     <div class="line" data-line="21"><span class="miss">	   </span><span class="miss oper">!</span><span class="miss arg">rg</span><span class="miss">.</span><span class="miss field">write</span><span class="miss">         </span><span class="miss oper">||</span></div>
@@ -36,7 +36,7 @@
     <div class="line" data-line="24">	}</div>
     <div class="line" data-line="25"></div>
     <div class="line" data-line="26"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> </span><span class="miss arg">fv</span><span class="miss">.</span><span class="miss field">httpServer</span><span class="miss"> </span>{</div>
-    <div class="line" data-line="27"><span class="miss">		</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss call">launchHTTPServer</span><span class="miss">(</span><span class="miss arg">runner</span><span class="miss">, </span><span class="miss arg">rg</span><span class="miss">.</span><span class="miss field">outRoot</span><span class="miss">.</span><span class="miss call">Name</span><span class="miss">())</span></div>
+    <div class="line" data-line="27"><span class="miss">		</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss call">launchHTTPServer</span><span class="miss">(</span><span class="miss arg">ctx</span><span class="miss">, </span><span class="miss arg">runner</span><span class="miss">, </span><span class="miss arg">rg</span><span class="miss">.</span><span class="miss field">outRoot</span><span class="miss">.</span><span class="miss call">Name</span><span class="miss">())</span></div>
     <div class="line" data-line="28">	}</div>
     <div class="line" data-line="29"></div>
     <div class="line" data-line="30"><span class="miss">	absPath, err </span><span class="miss oper">:=</span><span class="miss"> filepath.</span><span class="miss call">Abs</span><span class="miss">(filepath.</span><span class="miss call">Join</span><span class="miss">(</span><span class="miss arg">rg</span><span class="miss">.</span><span class="miss field">outRoot</span><span class="miss">.</span><span class="miss call">Name</span><span class="miss">(), </span><span class="miss string">&#34;index.html&#34;</span><span class="miss">))</span></div>
@@ -46,122 +46,123 @@
     <div class="line" data-line="34"><span class="miss">		absPath </span><span class="miss oper">=</span><span class="miss"> </span><span class="miss string">&#34;file://&#34;</span><span class="miss"> </span><span class="miss oper">+</span><span class="miss"> absPath </span><span class="miss comment">// Linux requires explicit file:// scheme prefix</span></div>
     <div class="line" data-line="35">	}</div>
     <div class="line" data-line="36"></div>
-    <div class="line" data-line="37"><span class="miss">	</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss call">openBrowser</span><span class="miss">(</span><span class="miss arg">runner</span><span class="miss">, absPath)</span></div>
+    <div class="line" data-line="37"><span class="miss">	</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss call">openBrowser</span><span class="miss">(</span><span class="miss arg">ctx</span><span class="miss">, </span><span class="miss arg">runner</span><span class="miss">, absPath)</span></div>
     <div class="line" data-line="38">}</div>
   </div>
 </div>
 <div class="line" data-line="39"></div>
 <div class="line" data-line="40"><span class="comment">// launchHTTPServer launches an HTTP server when -s is set and -n is not set.</span></div>
 <div class="func"><input type="checkbox" id="func-1" checked/>
-  <label for="func-1" class="line" data-line="41"><span class="kw">func</span> <span class="call">launchHTTPServer</span>(<span class="arg">runner</span> <span class="type">runner</span>, <span class="arg">outDir</span> <span class="type">string</span>) <span class="type">error</span> {</label>
+  <label for="func-1" class="line" data-line="41"><span class="kw">func</span> <span class="call">launchHTTPServer</span>(<span class="arg">ctx</span> context.<span class="type">Context</span>, <span class="arg">runner</span> <span class="type">runner</span>, <span class="arg">outDir</span> <span class="type">string</span>) <span class="type">error</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="42"><span class="hit">	ln, err </span><span class="hit oper">:=</span><span class="hit"> net.</span><span class="hit call">Listen</span><span class="hit">(</span><span class="hit string">&#34;tcp&#34;</span><span class="hit">, </span><span class="hit string">&#34;127.0.0.1:0&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="43"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;cannot allocate ephemeral port: %w&#34;</span><span class="miss">, err) }</span></div>
-    <div class="line" data-line="44"></div>
-    <div class="line" data-line="45">	<span class="comment">// net.Listen(&#34;tcp&#34;, ...) returns a *net.TCPListener by contract; see pkg.go.dev/net#ListenTCP</span></div>
-    <div class="line" data-line="46">	<span class="comment">// (*TCPListener).Addr()  returns a *net.TCPAddr     by contract; see pkg.go.dev/net#TCPListener.Addr</span></div>
-    <div class="line" data-line="47"><span class="hit">	url </span><span class="hit oper">:=</span><span class="hit"> fmt.</span><span class="hit call">Sprintf</span><span class="hit">(</span><span class="hit string">&#34;http://localhost:%d&#34;</span><span class="hit">, ln.</span><span class="hit call">Addr</span><span class="hit">().(</span><span class="hit oper">*</span><span class="hit">net.</span><span class="hit type">TCPAddr</span><span class="hit">).</span><span class="hit field">Port</span><span class="hit">) </span><span class="hit comment">// nolint:forcetypeassert</span></div>
-    <div class="line" data-line="48"></div>
-    <div class="line" data-line="49"><span class="hit">	f, err </span><span class="hit oper">:=</span><span class="hit"> ln.(</span><span class="hit oper">*</span><span class="hit">net.</span><span class="hit type">TCPListener</span><span class="hit">).</span><span class="hit call">File</span><span class="hit">()                                   </span><span class="hit comment">// nolint:forcetypeassert</span></div>
-    <div class="line" data-line="50"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;cannot get listener fd: %w&#34;</span><span class="miss">, err) }</span></div>
-    <div class="line" data-line="51"><span class="hit">	</span><span class="hit kw">defer</span><span class="hit"> f.</span><span class="hit call">Close</span><span class="hit">()</span></div>
-    <div class="line" data-line="52"><span class="hit">	_ </span><span class="hit oper">=</span><span class="hit"> ln.</span><span class="hit call">Close</span><span class="hit">() </span><span class="hit comment">// close parent&#39;s copy; child holds its own dup</span></div>
-    <div class="line" data-line="53"></div>
-    <div class="line" data-line="54"><span class="hit">	exe, err </span><span class="hit oper">:=</span><span class="hit"> os.</span><span class="hit call">Executable</span><span class="hit">()</span></div>
-    <div class="line" data-line="55"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> err }</span></div>
-    <div class="line" data-line="56"></div>
-    <div class="line" data-line="57"><span class="hit">	cmd           </span><span class="hit oper">:=</span><span class="hit"> exec.</span><span class="hit call">Command</span><span class="hit">(exe, </span><span class="hit string">&#34;-outdir&#34;</span><span class="hit">, </span><span class="hit arg">outDir</span><span class="hit">) </span><span class="hit comment">// #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot</span></div>
-    <div class="line" data-line="58"><span class="hit">	cmd.</span><span class="hit field">ExtraFiles</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> []</span><span class="hit oper">*</span><span class="hit">os.</span><span class="hit type">File</span><span class="hit">{f}</span></div>
-    <div class="line" data-line="59"><span class="hit">	cmd.</span><span class="hit field">Env</span><span class="hit">        </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit call">append</span><span class="hit">(os.</span><span class="hit call">Environ</span><span class="hit">(), </span><span class="hit string">&#34;_COVERAGE_LISTEN_FD=3&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="60"></div>
-    <div class="line" data-line="61"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">runner</span><span class="hit">.</span><span class="hit call">Start</span><span class="hit">(cmd); err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{<span class="hit"> </span><span class="hit kw">return</span><span class="hit"> err }</span></div>
-    <div class="line" data-line="62"></div>
-    <div class="line" data-line="63"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit call">isTerm</span><span class="hit">(os.Stderr) </span>{</div>
-    <div class="line" data-line="64"><span class="miss">		fmt.</span><span class="miss call">Fprintf</span><span class="miss">(os.Stderr, </span><span class="miss string">&#34;HTTP server listening on %s (PID: %d)\n&#34;</span><span class="miss">, url, cmd.</span><span class="miss field">Process</span><span class="miss">.</span><span class="miss field">Pid</span><span class="miss">)</span></div>
-    <div class="line" data-line="65">	}</div>
-    <div class="line" data-line="66"></div>
-    <div class="line" data-line="67"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit call">openBrowser</span><span class="hit">(</span><span class="hit arg">runner</span><span class="hit">, url)</span></div>
-    <div class="line" data-line="68">}</div>
+    <div class="line" data-line="42"><span class="hit">	</span><span class="hit kw">var</span><span class="hit"> lc net.</span><span class="hit type">ListenConfig</span></div>
+    <div class="line" data-line="43"><span class="hit">	ln, err </span><span class="hit oper">:=</span><span class="hit"> lc.</span><span class="hit call">Listen</span><span class="hit">(</span><span class="hit arg">ctx</span><span class="hit">, </span><span class="hit string">&#34;tcp&#34;</span><span class="hit">, </span><span class="hit string">&#34;127.0.0.1:0&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="44"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;cannot allocate ephemeral port: %w&#34;</span><span class="miss">, err) }</span></div>
+    <div class="line" data-line="45"></div>
+    <div class="line" data-line="46">	<span class="comment">// net.Listen(&#34;tcp&#34;, ...) returns a *net.TCPListener by contract; see pkg.go.dev/net#ListenTCP</span></div>
+    <div class="line" data-line="47">	<span class="comment">// (*TCPListener).Addr()  returns a *net.TCPAddr     by contract; see pkg.go.dev/net#TCPListener.Addr</span></div>
+    <div class="line" data-line="48"><span class="hit">	url </span><span class="hit oper">:=</span><span class="hit"> fmt.</span><span class="hit call">Sprintf</span><span class="hit">(</span><span class="hit string">&#34;http://localhost:%d&#34;</span><span class="hit">, ln.</span><span class="hit call">Addr</span><span class="hit">().(</span><span class="hit oper">*</span><span class="hit">net.</span><span class="hit type">TCPAddr</span><span class="hit">).</span><span class="hit field">Port</span><span class="hit">) </span><span class="hit comment">// nolint:forcetypeassert</span></div>
+    <div class="line" data-line="49"></div>
+    <div class="line" data-line="50"><span class="hit">	f, err </span><span class="hit oper">:=</span><span class="hit"> ln.(</span><span class="hit oper">*</span><span class="hit">net.</span><span class="hit type">TCPListener</span><span class="hit">).</span><span class="hit call">File</span><span class="hit">()                                   </span><span class="hit comment">// nolint:forcetypeassert</span></div>
+    <div class="line" data-line="51"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;cannot get listener fd: %w&#34;</span><span class="miss">, err) }</span></div>
+    <div class="line" data-line="52"><span class="hit">	</span><span class="hit kw">defer</span><span class="hit"> f.</span><span class="hit call">Close</span><span class="hit">()</span></div>
+    <div class="line" data-line="53"><span class="hit">	_ </span><span class="hit oper">=</span><span class="hit"> ln.</span><span class="hit call">Close</span><span class="hit">() </span><span class="hit comment">// close parent&#39;s copy; child holds its own dup</span></div>
+    <div class="line" data-line="54"></div>
+    <div class="line" data-line="55"><span class="hit">	exe, err </span><span class="hit oper">:=</span><span class="hit"> os.</span><span class="hit call">Executable</span><span class="hit">()</span></div>
+    <div class="line" data-line="56"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> err }</span></div>
+    <div class="line" data-line="57"></div>
+    <div class="line" data-line="58"><span class="hit">	cmd           </span><span class="hit oper">:=</span><span class="hit"> exec.</span><span class="hit call">CommandContext</span><span class="hit">(</span><span class="hit arg">ctx</span><span class="hit">, exe, </span><span class="hit string">&#34;-outdir&#34;</span><span class="hit">, </span><span class="hit arg">outDir</span><span class="hit">) </span><span class="hit comment">// #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot</span></div>
+    <div class="line" data-line="59"><span class="hit">	cmd.</span><span class="hit field">ExtraFiles</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> []</span><span class="hit oper">*</span><span class="hit">os.</span><span class="hit type">File</span><span class="hit">{f}</span></div>
+    <div class="line" data-line="60"><span class="hit">	cmd.</span><span class="hit field">Env</span><span class="hit">        </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit call">append</span><span class="hit">(os.</span><span class="hit call">Environ</span><span class="hit">(), </span><span class="hit string">&#34;_COVERAGE_LISTEN_FD=3&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="61"></div>
+    <div class="line" data-line="62"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">runner</span><span class="hit">.</span><span class="hit call">Start</span><span class="hit">(cmd); err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{<span class="hit"> </span><span class="hit kw">return</span><span class="hit"> err }</span></div>
+    <div class="line" data-line="63"></div>
+    <div class="line" data-line="64"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit call">isTerm</span><span class="hit">(os.Stderr) </span>{</div>
+    <div class="line" data-line="65"><span class="miss">		fmt.</span><span class="miss call">Fprintf</span><span class="miss">(os.Stderr, </span><span class="miss string">&#34;HTTP server listening on %s (PID: %d)\n&#34;</span><span class="miss">, url, cmd.</span><span class="miss field">Process</span><span class="miss">.</span><span class="miss field">Pid</span><span class="miss">)</span></div>
+    <div class="line" data-line="66">	}</div>
+    <div class="line" data-line="67"></div>
+    <div class="line" data-line="68"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit call">openBrowser</span><span class="hit">(</span><span class="hit arg">ctx</span><span class="hit">, </span><span class="hit arg">runner</span><span class="hit">, url)</span></div>
+    <div class="line" data-line="69">}</div>
   </div>
 </div>
-<div class="line" data-line="69"></div>
-<div class="line" data-line="70"><span class="comment">// serveFiles serves the generated HTML files until the context is canceled.</span></div>
+<div class="line" data-line="70"></div>
+<div class="line" data-line="71"><span class="comment">// serveFiles serves the generated HTML files until the context is canceled.</span></div>
 <div class="func"><input type="checkbox" id="func-2" checked/>
-  <label for="func-2" class="line" data-line="71"><span class="kw">func</span> <span class="call">serveFiles</span>(<span class="arg">ctx</span> context.<span class="type">Context</span>, <span class="arg">ln</span> net.<span class="type">Listener</span>, <span class="arg">dir</span> <span class="type">string</span>) <span class="type">error</span> {</label>
+  <label for="func-2" class="line" data-line="72"><span class="kw">func</span> <span class="call">serveFiles</span>(<span class="arg">ctx</span> context.<span class="type">Context</span>, <span class="arg">ln</span> net.<span class="type">Listener</span>, <span class="arg">dir</span> <span class="type">string</span>) <span class="type">error</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="72"><span class="hit">	root, err </span><span class="hit oper">:=</span><span class="hit"> os.</span><span class="hit call">OpenRoot</span><span class="hit">(</span><span class="hit arg">dir</span><span class="hit">)</span></div>
-    <div class="line" data-line="73"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="74"><span class="hit">		_ </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit arg">ln</span><span class="hit">.</span><span class="hit call">Close</span><span class="hit">()</span></div>
-    <div class="line" data-line="75"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot open root %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">dir</span><span class="hit">, err)</span></div>
-    <div class="line" data-line="76">	}</div>
-    <div class="line" data-line="77"><span class="hit">	</span><span class="hit kw">defer</span><span class="hit"> </span><span class="hit kw">func</span><span class="hit">() </span>{<span class="hit"> _ </span><span class="hit oper">=</span><span class="hit"> root.</span><span class="hit call">Close</span><span class="hit">() }</span>()</div>
-    <div class="line" data-line="78"></div>
-    <div class="line" data-line="79"><span class="hit">	srv </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit oper">&amp;</span><span class="hit">http.</span><span class="hit type">Server</span><span class="hit">{</span></div>
-    <div class="line" data-line="80"><span class="hit">		</span><span class="hit field">Handler</span><span class="hit">:           http.</span><span class="hit call">FileServerFS</span><span class="hit">(root.</span><span class="hit call">FS</span><span class="hit">()),</span></div>
-    <div class="line" data-line="81"><span class="hit">		</span><span class="hit field">ReadHeaderTimeout</span><span class="hit">: </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second, </span><span class="hit comment">// satisfy GOSEC G112</span></div>
-    <div class="line" data-line="82"><span class="hit">		</span><span class="hit field">ReadTimeout</span><span class="hit">:       </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second,</span></div>
-    <div class="line" data-line="83"><span class="hit">		</span><span class="hit field">WriteTimeout</span><span class="hit">:      </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second,</span></div>
-    <div class="line" data-line="84"><span class="hit">		</span><span class="hit field">IdleTimeout</span><span class="hit">:       </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second,</span></div>
-    <div class="line" data-line="85">	}</div>
-    <div class="line" data-line="86"></div>
-    <div class="line" data-line="87"><span class="hit">	</span><span class="hit kw">go</span><span class="hit"> </span><span class="hit kw">func</span><span class="hit">() </span>{</div>
-    <div class="line" data-line="88"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">:=</span><span class="hit"> srv.</span><span class="hit call">Serve</span><span class="hit">(</span><span class="hit arg">ln</span><span class="hit">); err </span><span class="hit oper">!=</span><span class="hit"> nil </span><span class="hit oper">&amp;&amp;</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> http.ErrServerClosed </span>{</div>
-    <div class="line" data-line="89"><span class="miss">			fmt.</span><span class="miss call">Fprintf</span><span class="miss">(os.Stderr, </span><span class="miss string">&#34;server error: %v\n&#34;</span><span class="miss">, err)</span></div>
-    <div class="line" data-line="90">		}</div>
-    <div class="line" data-line="91">	}()</div>
-    <div class="line" data-line="92"></div>
-    <div class="line" data-line="93"><span class="hit">	</span><span class="hit oper">&lt;-</span><span class="hit arg">ctx</span><span class="hit">.</span><span class="hit call">Done</span><span class="hit">()</span></div>
-    <div class="line" data-line="94"></div>
-    <div class="line" data-line="95"><span class="hit">	shutdownCtx, cancel </span><span class="hit oper">:=</span><span class="hit"> context.</span><span class="hit call">WithTimeout</span><span class="hit">(context.</span><span class="hit call">WithoutCancel</span><span class="hit">(</span><span class="hit arg">ctx</span><span class="hit">), </span><span class="hit number">3</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second)</span></div>
-    <div class="line" data-line="96"><span class="hit">	</span><span class="hit kw">defer</span><span class="hit"> cancel()</span></div>
-    <div class="line" data-line="97"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">:=</span><span class="hit"> srv.</span><span class="hit call">Shutdown</span><span class="hit">(shutdownCtx); err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="98"><span class="miss">		fmt.</span><span class="miss call">Fprintf</span><span class="miss">(os.Stderr, </span><span class="miss string">&#34;shutdown error: %v\n&#34;</span><span class="miss">, err)</span></div>
-    <div class="line" data-line="99">	}</div>
-    <div class="line" data-line="100"></div>
-    <div class="line" data-line="101"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> nil</span></div>
-    <div class="line" data-line="102">}</div>
+    <div class="line" data-line="73"><span class="hit">	root, err </span><span class="hit oper">:=</span><span class="hit"> os.</span><span class="hit call">OpenRoot</span><span class="hit">(</span><span class="hit arg">dir</span><span class="hit">)</span></div>
+    <div class="line" data-line="74"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="75"><span class="hit">		_ </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit arg">ln</span><span class="hit">.</span><span class="hit call">Close</span><span class="hit">()</span></div>
+    <div class="line" data-line="76"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot open root %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">dir</span><span class="hit">, err)</span></div>
+    <div class="line" data-line="77">	}</div>
+    <div class="line" data-line="78"><span class="hit">	</span><span class="hit kw">defer</span><span class="hit"> </span><span class="hit kw">func</span><span class="hit">() </span>{<span class="hit"> _ </span><span class="hit oper">=</span><span class="hit"> root.</span><span class="hit call">Close</span><span class="hit">() }</span>()</div>
+    <div class="line" data-line="79"></div>
+    <div class="line" data-line="80"><span class="hit">	srv </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit oper">&amp;</span><span class="hit">http.</span><span class="hit type">Server</span><span class="hit">{</span></div>
+    <div class="line" data-line="81"><span class="hit">		</span><span class="hit field">Handler</span><span class="hit">:           http.</span><span class="hit call">FileServerFS</span><span class="hit">(root.</span><span class="hit call">FS</span><span class="hit">()),</span></div>
+    <div class="line" data-line="82"><span class="hit">		</span><span class="hit field">ReadHeaderTimeout</span><span class="hit">: </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second, </span><span class="hit comment">// satisfy GOSEC G112</span></div>
+    <div class="line" data-line="83"><span class="hit">		</span><span class="hit field">ReadTimeout</span><span class="hit">:       </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second,</span></div>
+    <div class="line" data-line="84"><span class="hit">		</span><span class="hit field">WriteTimeout</span><span class="hit">:      </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second,</span></div>
+    <div class="line" data-line="85"><span class="hit">		</span><span class="hit field">IdleTimeout</span><span class="hit">:       </span><span class="hit number">10</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second,</span></div>
+    <div class="line" data-line="86">	}</div>
+    <div class="line" data-line="87"></div>
+    <div class="line" data-line="88"><span class="hit">	</span><span class="hit kw">go</span><span class="hit"> </span><span class="hit kw">func</span><span class="hit">() </span>{</div>
+    <div class="line" data-line="89"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">:=</span><span class="hit"> srv.</span><span class="hit call">Serve</span><span class="hit">(</span><span class="hit arg">ln</span><span class="hit">); err </span><span class="hit oper">!=</span><span class="hit"> nil </span><span class="hit oper">&amp;&amp;</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> http.ErrServerClosed </span>{</div>
+    <div class="line" data-line="90"><span class="miss">			fmt.</span><span class="miss call">Fprintf</span><span class="miss">(os.Stderr, </span><span class="miss string">&#34;server error: %v\n&#34;</span><span class="miss">, err)</span></div>
+    <div class="line" data-line="91">		}</div>
+    <div class="line" data-line="92">	}()</div>
+    <div class="line" data-line="93"></div>
+    <div class="line" data-line="94"><span class="hit">	</span><span class="hit oper">&lt;-</span><span class="hit arg">ctx</span><span class="hit">.</span><span class="hit call">Done</span><span class="hit">()</span></div>
+    <div class="line" data-line="95"></div>
+    <div class="line" data-line="96"><span class="hit">	shutdownCtx, cancel </span><span class="hit oper">:=</span><span class="hit"> context.</span><span class="hit call">WithTimeout</span><span class="hit">(context.</span><span class="hit call">WithoutCancel</span><span class="hit">(</span><span class="hit arg">ctx</span><span class="hit">), </span><span class="hit number">3</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> time.Second)</span></div>
+    <div class="line" data-line="97"><span class="hit">	</span><span class="hit kw">defer</span><span class="hit"> cancel()</span></div>
+    <div class="line" data-line="98"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">:=</span><span class="hit"> srv.</span><span class="hit call">Shutdown</span><span class="hit">(shutdownCtx); err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="99"><span class="miss">		fmt.</span><span class="miss call">Fprintf</span><span class="miss">(os.Stderr, </span><span class="miss string">&#34;shutdown error: %v\n&#34;</span><span class="miss">, err)</span></div>
+    <div class="line" data-line="100">	}</div>
+    <div class="line" data-line="101"></div>
+    <div class="line" data-line="102"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> nil</span></div>
+    <div class="line" data-line="103">}</div>
   </div>
 </div>
-<div class="line" data-line="103"></div>
-<div class="line" data-line="104"><span class="comment">// inheritedListener checks if file descriptor 3 is an open socket</span></div>
-<div class="line" data-line="105"><span class="comment">// passed by a parent process, and assumes that fd 3 is exclusively</span></div>
-<div class="line" data-line="106"><span class="comment">// used for the child HTTP server&#39;s listening socket.</span></div>
+<div class="line" data-line="104"></div>
+<div class="line" data-line="105"><span class="comment">// inheritedListener checks if file descriptor 3 is an open socket</span></div>
+<div class="line" data-line="106"><span class="comment">// passed by a parent process, and assumes that fd 3 is exclusively</span></div>
+<div class="line" data-line="107"><span class="comment">// used for the child HTTP server&#39;s listening socket.</span></div>
 <div class="func"><input type="checkbox" id="func-3" checked/>
-  <label for="func-3" class="line" data-line="107"><span class="kw">func</span> <span class="call">inheritedListener</span>() net.<span class="type">Listener</span> {</label>
+  <label for="func-3" class="line" data-line="108"><span class="kw">func</span> <span class="call">inheritedListener</span>() net.<span class="type">Listener</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="108"><span class="miss">	fdStr </span><span class="miss oper">:=</span><span class="miss"> os.</span><span class="miss call">Getenv</span><span class="miss">(</span><span class="miss string">&#34;_COVERAGE_LISTEN_FD&#34;</span><span class="miss">)</span></div>
-    <div class="line" data-line="109"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> fdStr </span><span class="miss oper">==</span><span class="miss"> </span><span class="miss string">&#34;&#34;</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> nil }</span></div>
-    <div class="line" data-line="110"></div>
-    <div class="line" data-line="111"><span class="miss">	fd, _ </span><span class="miss oper">:=</span><span class="miss"> strconv.</span><span class="miss call">Atoi</span><span class="miss">(fdStr)</span></div>
-    <div class="line" data-line="112">	<span class="comment">// probe fd to confirm it&#39;s a socket before net.FileListener registers it with the runtime poller</span></div>
-    <div class="line" data-line="113"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> _, err </span><span class="miss oper">:=</span><span class="miss"> syscall.</span><span class="miss call">GetsockoptInt</span><span class="miss">(fd, syscall.SOL_SOCKET, syscall.SO_TYPE); err </span><span class="miss oper">!=</span><span class="miss"> nil </span>{<span class="miss"> </span><span class="miss kw">return</span><span class="miss"> nil }</span></div>
-    <div class="line" data-line="114"></div>
-    <div class="line" data-line="115"><span class="miss">	f </span><span class="miss oper">:=</span><span class="miss"> os.</span><span class="miss call">NewFile</span><span class="miss">(</span><span class="miss type">uintptr</span><span class="miss">(fd), </span><span class="miss string">&#34;listener&#34;</span><span class="miss">)</span></div>
-    <div class="line" data-line="116"><span class="miss">	</span><span class="miss kw">defer</span><span class="miss"> f.</span><span class="miss call">Close</span><span class="miss">()</span></div>
-    <div class="line" data-line="117"></div>
-    <div class="line" data-line="118"><span class="miss">	ln, err </span><span class="miss oper">:=</span><span class="miss"> net.</span><span class="miss call">FileListener</span><span class="miss">(f)</span></div>
-    <div class="line" data-line="119"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> err </span><span class="miss oper">!=</span><span class="miss"> nil { </span><span class="miss kw">return</span><span class="miss"> nil }</span></div>
-    <div class="line" data-line="120"></div>
-    <div class="line" data-line="121"><span class="miss">	</span><span class="miss kw">return</span><span class="miss"> ln</span></div>
-    <div class="line" data-line="122">}</div>
+    <div class="line" data-line="109"><span class="miss">	fdStr </span><span class="miss oper">:=</span><span class="miss"> os.</span><span class="miss call">Getenv</span><span class="miss">(</span><span class="miss string">&#34;_COVERAGE_LISTEN_FD&#34;</span><span class="miss">)</span></div>
+    <div class="line" data-line="110"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> fdStr </span><span class="miss oper">==</span><span class="miss"> </span><span class="miss string">&#34;&#34;</span><span class="miss"> { </span><span class="miss kw">return</span><span class="miss"> nil }</span></div>
+    <div class="line" data-line="111"></div>
+    <div class="line" data-line="112"><span class="miss">	fd, _ </span><span class="miss oper">:=</span><span class="miss"> strconv.</span><span class="miss call">Atoi</span><span class="miss">(fdStr)</span></div>
+    <div class="line" data-line="113">	<span class="comment">// probe fd to confirm it&#39;s a socket before net.FileListener registers it with the runtime poller</span></div>
+    <div class="line" data-line="114"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> _, err </span><span class="miss oper">:=</span><span class="miss"> syscall.</span><span class="miss call">GetsockoptInt</span><span class="miss">(fd, syscall.SOL_SOCKET, syscall.SO_TYPE); err </span><span class="miss oper">!=</span><span class="miss"> nil </span>{<span class="miss"> </span><span class="miss kw">return</span><span class="miss"> nil }</span></div>
+    <div class="line" data-line="115"></div>
+    <div class="line" data-line="116"><span class="miss">	f </span><span class="miss oper">:=</span><span class="miss"> os.</span><span class="miss call">NewFile</span><span class="miss">(</span><span class="miss type">uintptr</span><span class="miss">(fd), </span><span class="miss string">&#34;listener&#34;</span><span class="miss">)</span></div>
+    <div class="line" data-line="117"><span class="miss">	</span><span class="miss kw">defer</span><span class="miss"> f.</span><span class="miss call">Close</span><span class="miss">()</span></div>
+    <div class="line" data-line="118"></div>
+    <div class="line" data-line="119"><span class="miss">	ln, err </span><span class="miss oper">:=</span><span class="miss"> net.</span><span class="miss call">FileListener</span><span class="miss">(f)</span></div>
+    <div class="line" data-line="120"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> err </span><span class="miss oper">!=</span><span class="miss"> nil { </span><span class="miss kw">return</span><span class="miss"> nil }</span></div>
+    <div class="line" data-line="121"></div>
+    <div class="line" data-line="122"><span class="miss">	</span><span class="miss kw">return</span><span class="miss"> ln</span></div>
+    <div class="line" data-line="123">}</div>
   </div>
 </div>
-<div class="line" data-line="123"></div>
-<div class="line" data-line="124"><span class="comment">// openBrowser opens the default browser with the specified URL.</span></div>
+<div class="line" data-line="124"></div>
+<div class="line" data-line="125"><span class="comment">// openBrowser opens the default browser with the specified URL.</span></div>
 <div class="func"><input type="checkbox" id="func-4" checked/>
-  <label for="func-4" class="line" data-line="125"><span class="kw">func</span> <span class="call">openBrowser</span>(<span class="arg">runner</span> <span class="type">runner</span>, <span class="arg">url</span> <span class="type">string</span>) <span class="type">error</span> {</label>
+  <label for="func-4" class="line" data-line="126"><span class="kw">func</span> <span class="call">openBrowser</span>(<span class="arg">ctx</span> context.<span class="type">Context</span>, <span class="arg">runner</span> <span class="type">runner</span>, <span class="arg">url</span> <span class="type">string</span>) <span class="type">error</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="126"><span class="hit">	</span><span class="hit kw">var</span><span class="hit"> cmd </span><span class="hit oper">*</span><span class="hit">exec.</span><span class="hit type">Cmd</span></div>
-    <div class="line" data-line="127"></div>
-    <div class="line" data-line="128"><span class="hit">	</span><span class="hit kw">switch</span><span class="hit"> os </span><span class="hit oper">:=</span><span class="hit"> runtime.GOOS; os </span>{</div>
-    <div class="line" data-line="129"><span class="hit">	</span><span class="hit kw">case</span><span class="hit"> </span><span class="hit string">&#34;darwin&#34;</span><span class="hit">:  cmd </span><span class="hit oper">=</span><span class="hit"> exec.</span><span class="hit call">Command</span><span class="hit">(</span><span class="hit string">&#34;open&#34;</span><span class="hit">,         </span><span class="hit arg">url</span><span class="hit">)</span> <span class="comment">// #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)</span></div>
-    <div class="line" data-line="130"><span class="miss">	</span><span class="miss kw">case</span><span class="miss"> </span><span class="miss string">&#34;windows&#34;</span><span class="miss">: cmd </span><span class="miss oper">=</span><span class="miss"> exec.</span><span class="miss call">Command</span><span class="miss">(</span><span class="miss string">&#34;explorer.exe&#34;</span><span class="miss">, </span><span class="miss arg">url</span><span class="miss">)</span> <span class="comment">// #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)</span></div>
-    <div class="line" data-line="131"><span class="miss">	</span><span class="miss kw">case</span><span class="miss"> </span><span class="miss string">&#34;linux&#34;</span><span class="miss">:   cmd </span><span class="miss oper">=</span><span class="miss"> exec.</span><span class="miss call">Command</span><span class="miss">(</span><span class="miss string">&#34;xdg-open&#34;</span><span class="miss">,     </span><span class="miss arg">url</span><span class="miss">)</span> <span class="comment">// #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)</span></div>
-    <div class="line" data-line="132"><span class="miss">	</span><span class="miss kw">default</span><span class="miss">: </span><span class="miss kw">return</span><span class="miss"> fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;unrecognized OS: %s&#34;</span><span class="miss">, os)</span></div>
-    <div class="line" data-line="133">	}</div>
-    <div class="line" data-line="134"></div>
-    <div class="line" data-line="135"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit arg">runner</span><span class="hit">.</span><span class="hit call">Run</span><span class="hit">(cmd)</span></div>
-    <div class="line" data-line="136">}</div>
+    <div class="line" data-line="127"><span class="hit">	</span><span class="hit kw">var</span><span class="hit"> cmd </span><span class="hit oper">*</span><span class="hit">exec.</span><span class="hit type">Cmd</span></div>
+    <div class="line" data-line="128"></div>
+    <div class="line" data-line="129"><span class="hit">	</span><span class="hit kw">switch</span><span class="hit"> os </span><span class="hit oper">:=</span><span class="hit"> runtime.GOOS; os </span>{</div>
+    <div class="line" data-line="130"><span class="hit">	</span><span class="hit kw">case</span><span class="hit"> </span><span class="hit string">&#34;darwin&#34;</span><span class="hit">:  cmd </span><span class="hit oper">=</span><span class="hit"> exec.</span><span class="hit call">CommandContext</span><span class="hit">(</span><span class="hit arg">ctx</span><span class="hit">, </span><span class="hit string">&#34;open&#34;</span><span class="hit">,         </span><span class="hit arg">url</span><span class="hit">)</span> <span class="comment">// #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)</span></div>
+    <div class="line" data-line="131"><span class="miss">	</span><span class="miss kw">case</span><span class="miss"> </span><span class="miss string">&#34;windows&#34;</span><span class="miss">: cmd </span><span class="miss oper">=</span><span class="miss"> exec.</span><span class="miss call">CommandContext</span><span class="miss">(</span><span class="miss arg">ctx</span><span class="miss">, </span><span class="miss string">&#34;explorer.exe&#34;</span><span class="miss">, </span><span class="miss arg">url</span><span class="miss">)</span> <span class="comment">// #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)</span></div>
+    <div class="line" data-line="132"><span class="miss">	</span><span class="miss kw">case</span><span class="miss"> </span><span class="miss string">&#34;linux&#34;</span><span class="miss">:   cmd </span><span class="miss oper">=</span><span class="miss"> exec.</span><span class="miss call">CommandContext</span><span class="miss">(</span><span class="miss arg">ctx</span><span class="miss">, </span><span class="miss string">&#34;xdg-open&#34;</span><span class="miss">,     </span><span class="miss arg">url</span><span class="miss">)</span> <span class="comment">// #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)</span></div>
+    <div class="line" data-line="133"><span class="miss">	</span><span class="miss kw">default</span><span class="miss">: </span><span class="miss kw">return</span><span class="miss"> fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;unrecognized OS: %s&#34;</span><span class="miss">, os)</span></div>
+    <div class="line" data-line="134">	}</div>
+    <div class="line" data-line="135"></div>
+    <div class="line" data-line="136"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit arg">runner</span><span class="hit">.</span><span class="hit call">Run</span><span class="hit">(cmd)</span></div>
+    <div class="line" data-line="137">}</div>
   </div>
 </div>
 <script src="../../../child.js"></script>

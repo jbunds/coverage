@@ -35,7 +35,7 @@ func TestLaunchHTTPServer(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			err := launchHTTPServer(tt.runner, "foo")
+			err := launchHTTPServer(t.Context(), tt.runner, "foo")
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("launchHTTPServer(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}
@@ -69,7 +69,8 @@ func TestServeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil { t.Fatal(err) }
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -109,7 +110,8 @@ func TestServeFiles(t *testing.T) {
 
 func TestServeFiles_BadDir(t *testing.T) {
 	t.Parallel()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil { t.Fatal(err) }
 	err = serveFiles(t.Context(), ln, "/baddir")
 	if err == nil {
@@ -140,7 +142,7 @@ func TestOpenBrowser(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			err := openBrowser(tt.runner, tt.url)
+			err := openBrowser(t.Context(), tt.runner, tt.url)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
 				t.Errorf("openBrowser(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
 			}

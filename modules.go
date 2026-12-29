@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"os/exec"
@@ -79,9 +80,9 @@ func (rg *reportGenerator) registerModPath(goModFile string) error {
 // resolveRepoURL determines the repository URL for the Go module
 // by reading the git remote origin and normalizing it to an HTTP(S) URL,
 // falling back to the module path if no remote is configured.
-func (rg *reportGenerator) resolveRepoURL(runner runner) {
+func (rg *reportGenerator) resolveRepoURL(ctx context.Context, runner runner) {
 	if len(rg.modPaths) > 1 { return } // repoURL unused in multi-module mode
-	cmd      := exec.Command("git", "config", "--get", "remote.origin.url")
+	cmd      := exec.CommandContext(ctx, "git", "config", "--get", "remote.origin.url")
 	cmd.Dir   = filepath.Dir(rg.goModFiles[0])
 	out, err := runner.Output(cmd)
 	if err != nil {

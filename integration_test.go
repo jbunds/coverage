@@ -67,7 +67,7 @@ func TestIntegrationTest(t *testing.T) {
 			if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
 				t.Errorf("mismatch (-want +got):\n%s", strings.Join(rep.diffs, "\n"))
 				if term.IsTerminal(getFD(os.Stdout)) {
-					_ = exec.Command("meld", wantPath, gotPath).Run() // #nosec G204
+					_ = exec.CommandContext(t.Context(), "meld", wantPath, gotPath).Run() // #nosec G204
 				}
 			}
 		})

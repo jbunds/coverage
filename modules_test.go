@@ -184,7 +184,7 @@ func TestResolveRepoURL(t *testing.T) {
 				modPaths:   tt.modPaths,
 				goModFiles: []string{"go.mod"},
 			}
-			rg.resolveRepoURL(tt.runner)
+			rg.resolveRepoURL(t.Context(), tt.runner)
 			if diff := cmp.Diff(tt.want, rg.repoURL); diff != "" {
 				t.Errorf("resolveRepoURL(%q) mismatch (-want +got):\n%s", tt.name, diff)
 			}

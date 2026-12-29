@@ -16,7 +16,7 @@ import (
 
 // maybeOpenBrowser opens the generated index.html file in the
 // default browser when stdin is a TTY and -n is not set.
-func (rg *reportGenerator) maybeOpenBrowser(fv *flagVals, runner runner) error {
+func (rg *reportGenerator) maybeOpenBrowser(ctx context.Context, fv *flagVals, runner runner) error {
 	if fv.noBrowser      ||
 	   !rg.write         ||
 	   !isTerm(os.Stdin) {
@@ -24,7 +24,7 @@ func (rg *reportGenerator) maybeOpenBrowser(fv *flagVals, runner runner) error {
 	}
 
 	if fv.httpServer {
-		return launchHTTPServer(runner, rg.outRoot.Name())
+		return launchHTTPServer(ctx, runner, rg.outRoot.Name())
 	}
 
 	absPath, err := filepath.Abs(filepath.Join(rg.outRoot.Name(), "index.html"))
@@ -34,12 +34,13 @@ func (rg *reportGenerator) maybeOpenBrowser(fv *flagVals, runner runner) error {
 		absPath = "file://" + absPath // Linux requires explicit file:// scheme prefix
 	}
 
-	return openBrowser(runner, absPath)
+	return openBrowser(ctx, runner, absPath)
 }
 
 // launchHTTPServer launches an HTTP server when -s is set and -n is not set.
-func launchHTTPServer(runner runner, outDir string) error {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+func launchHTTPServer(ctx context.Context, runner runner, outDir string) error {
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil { return fmt.Errorf("cannot allocate ephemeral port: %w", err) }
 
 	// net.Listen("tcp", ...) returns a *net.TCPListener by contract; see pkg.go.dev/net#ListenTCP
@@ -54,7 +55,7 @@ func launchHTTPServer(runner runner, outDir string) error {
 	exe, err := os.Executable()
 	if err != nil { return err }
 
-	cmd           := exec.Command(exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
+	cmd           := exec.CommandContext(ctx, exe, "-outdir", outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
 	cmd.ExtraFiles = []*os.File{f}
 	cmd.Env        = append(os.Environ(), "_COVERAGE_LISTEN_FD=3")
 
@@ -64,7 +65,7 @@ func launchHTTPServer(runner runner, outDir string) error {
 		fmt.Fprintf(os.Stderr, "HTTP server listening on %s (PID: %d)\n", url, cmd.Process.Pid)
 	}
 
-	return openBrowser(runner, url)
+	return openBrowser(ctx, runner, url)
 }
 
 // serveFiles serves the generated HTML files until the context is canceled.
@@ -122,13 +123,13 @@ func inheritedListener() net.Listener {
 }
 
 // openBrowser opens the default browser with the specified URL.
-func openBrowser(runner runner, url string) error {
+func openBrowser(ctx context.Context, runner runner, url string) error {
 	var cmd *exec.Cmd
 
 	switch os := runtime.GOOS; os {
-	case "darwin":  cmd = exec.Command("open",         url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
-	case "windows": cmd = exec.Command("explorer.exe", url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
-	case "linux":   cmd = exec.Command("xdg-open",     url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
+	case "darwin":  cmd = exec.CommandContext(ctx, "open",         url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
+	case "windows": cmd = exec.CommandContext(ctx, "explorer.exe", url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
+	case "linux":   cmd = exec.CommandContext(ctx, "xdg-open",     url) // #nosec G204 G702 - no shell (no injection); url confined to outRoot (no path escape)
 	default: return fmt.Errorf("unrecognized OS: %s", os)
 	}
 
