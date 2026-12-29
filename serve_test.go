@@ -1,0 +1,149 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+)
+
+func TestLaunchHTTPServer(t *testing.T) {
+	t.Parallel()
+	tests := []struct{
+		name    string
+		runner  runner
+		wantErr error
+	}{{
+		name:   "succeeds",
+		runner: &mockRunner{outputs: []mockOutput{
+			{}, // Start: coverage -s -outdir ...
+			{}, // Run:   openBrowser
+		}},
+	}, {
+		name:   "Start fails",
+		runner: &mockRunner{outputs: []mockOutput{
+			{err: errors.New("Start failed")}, // Start: coverage -s -outdir ...
+		}},
+		wantErr: errors.New("Start failed"),
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			err := launchHTTPServer(tt.runner, "foo")
+			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
+				t.Errorf("launchHTTPServer(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
+			}
+			if tt.wantErr != nil { return }
+
+			mr, ok := tt.runner.(*mockRunner)
+			if !ok { t.Fatal("runner is not a *mockRunner") }
+			cmd := mr.cmd
+			if cmd == nil { t.Fatal("Start was not called") }
+
+			if len(cmd.ExtraFiles) != 1 {
+				t.Errorf("cmd.ExtraFiles has %d entries, want 1", len(cmd.ExtraFiles))
+			}
+			if !slices.Contains(cmd.Env, "_COVERAGE_LISTEN_FD=3") {
+				t.Error("cmd.Env missing _COVERAGE_LISTEN_FD=3")
+			}
+			if !slices.Contains(cmd.Args, "-outdir") {
+				t.Error("cmd.Args missing -outdir")
+			}
+			if !slices.Contains(cmd.Args, "foo") {
+				t.Error("cmd.Args missing outDir value")
+			}
+		})
+	}
+}
+
+func TestServeFiles(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "hello.txt"), []byte("howdy, partner"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil { t.Fatal(err) }
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan struct{})
+	go func() {
+		if err := serveFiles(ctx, ln, dir); err != nil {
+			t.Errorf("serveFiles returned an unexpected error: %v", err)
+		}
+		close(done)
+	}()
+
+	client   := &http.Client{Timeout: 5 * time.Second}
+	req, err := http.NewRequestWithContext(t.Context(),
+		http.MethodGet, "http://" + ln.Addr().String() + "/hello.txt", nil)
+	if err != nil { t.Fatal(err) }
+	resp, err := client.Do(req)
+	if err != nil { t.Fatal(err) }
+	defer resp.Body.Close() // nolint: errcheck
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("reading body: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "howdy, partner" {
+		t.Fatalf("got %d %q, want 200 \"howdy, partner\"", resp.StatusCode, body)
+	}
+
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("serveFiles did not return after ctx cancel")
+	}
+}
+
+func TestServeFiles_BadDir(t *testing.T) {
+	t.Parallel()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil { t.Fatal(err) }
+	err = serveFiles(t.Context(), ln, "/baddir")
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestOpenBrowser(t *testing.T) {
+	t.Parallel()
+	tests := []struct{
+		name    string
+		runner  runner
+		url     string
+		wantErr error
+	}{{
+		name:   "succeeds",
+		runner: &mockRunner{outputs: []mockOutput{{}}},
+		url:    "bar",
+	}, {
+		name:    "fails",
+		runner:  &mockRunner{outputs: []mockOutput{{err: errors.New("Run failed")}}},
+		url:     "baz",
+		wantErr: errors.New("Run failed"),
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			err := openBrowser(tt.runner, tt.url)
+			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
+				t.Errorf("openBrowser(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, gotErr, wantErr)
+			}
+		})
+	}
+}
