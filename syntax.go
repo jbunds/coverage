@@ -137,8 +137,8 @@ func (c *syntaxClassifier) visitCompositeLit(x *ast.CompositeLit) {
 
 	if c.typeInfo != nil {
 		if tv, ok := c.typeInfo.Types[x]; ok {
-			if u := tv.Type.Underlying(); u != nil {
-				_, isStruct = u.(*types.Struct)
+			if tv.Type != nil {
+				_, isStruct = tv.Type.Underlying().(*types.Struct)
 			}
 		}
 	}
