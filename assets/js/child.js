@@ -9,4 +9,4 @@ window.addEventListener('message', (event) => {
   }
 })
 
-window.parent.postMessage({ type: 'READY' }, '*')
+window.parent.postMessage({ type: 'READY' }, location.protocol === 'file:' ? '*' : location.origin)
