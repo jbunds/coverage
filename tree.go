@@ -19,21 +19,21 @@ import (
 
 // treeBuilder renders the source tree HTML fragment.
 type treeBuilder struct {
-	modPaths []string       // module paths; https://go.dev/ref/mod#glos-module-path
-	outRoot  rootHandle     // output root for the generated HTML files, per -outdir
-	covState *coverageState // accumulated coverage data
-	counter  atomic.Uint64  // ID for each subdirectory node (<input type="checkbox"> and its <label>)
+	modPaths []string           // module paths; https://go.dev/ref/mod#glos-module-path
+	outRoot  rootHandle         // output root for the generated HTML files, per -outdir
+	covState *coverageState     // accumulated coverage data
+	counter  atomic.Uint64      // ID for each subdirectory node (<input type="checkbox"> and its <label>)
+	prog     *progress.Progress // incremental progress tracker
 }
 
 // scanState holds per-iteration state during recursive
 // directory traversal and incremental progress tracking.
 type scanState struct {
-	parentPath string             // package prefix for the current branch
-	modPath    string             // module currently being walked
-	entry      fs.DirEntry        // directory entry currently being processed
-	indent     int                // <ul> nesting depth (2 spaces per level)
-	prog       *progress.Progress // incremental progress tracker
-	budget     float64            // progress budget allocated for this branch
+	parentPath string      // package prefix for the current branch
+	modPath    string      // module currently being walked
+	entry      fs.DirEntry // directory entry currently being processed
+	indent     int         // <ul> nesting depth (2 spaces per level)
+	budget     float64     // progress budget allocated for this branch
 }
 
 // entryResult stores the results of processing a directory
@@ -59,16 +59,17 @@ type htmlBuilder struct {
 func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) (string, error) {
 	if err := ctx.Err(); err != nil { return "", err }
 
-	prog := progress.New(ctx, 0, progressWriter)
-	defer prog.Close()
+	tb.prog = progress.New(ctx, 0, progressWriter)
+	defer tb.prog.Close()
 
-	rootNode := &trieNode{children: make(map[string]*trieNode)}
+	modBudgets := splitBudget(tb.prog.InitialBudget(), len(tb.modPaths))
+	rootNode   := &trieNode{children: make(map[string]*trieNode)}
 
-	for _, modPath := range tb.modPaths {
+	for i, modPath := range tb.modPaths {
 		entries, err := tb.outRoot.ReadDir(modPath)
 		if err != nil { return "", err }
 
-		results, err := tb.scanEntries(ctx, prog, modPath, entries)
+		results, err := tb.scanEntries(ctx, modPath, entries, modBudgets[i])
 		if err != nil { return "", err }
 
 		var modCovered, modTotal uint64
@@ -88,11 +89,11 @@ func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) 
 
 // scanEntries processes each entry in a directory, collecting the resulting
 // tree nodes and aggregating their statement and coverage counts.
-func (tb *treeBuilder) scanEntries(ctx context.Context, prog *progress.Progress, modPath string, entries []fs.DirEntry) ([]*entryResult, error ) {
+func (tb *treeBuilder) scanEntries(ctx context.Context, modPath string, entries []fs.DirEntry, budget float64) ([]*entryResult, error ) {
 	if err := ctx.Err(); err != nil { return nil, err }
 
 	results    := make([]*entryResult, len(entries))
-	budgets    := splitBudget(prog.InitialBudget(), len(entries))
+	budgets    := splitBudget(budget,  len(entries))
 	baseIndent := 2 * strings.Count(modPath, "/") + 3 // initial nesting depth: root <ul>, current subdir <li>, and inner <ul> wrapping source file <li> elements
 
 	group, gCtx := errgroup.WithContext(ctx)
@@ -106,7 +107,6 @@ func (tb *treeBuilder) scanEntries(ctx context.Context, prog *progress.Progress,
 				modPath:    modPath,
 				entry:      entry,
 				indent:     baseIndent,
-				prog:       prog,
 				budget:     budgets[i],
 			}
 			res, err := tb.processEntry(gCtx, st)
@@ -133,7 +133,7 @@ func (tb *treeBuilder) processEntry(ctx context.Context, st *scanState) (*entryR
 	isTargetFile := !isDir && strings.HasSuffix(st.entry.Name(), ".go.html")
 
 	if !isDir && !isTargetFile {
-		st.prog.Report(st.budget, st.entry.Name())
+		tb.prog.Report(st.budget, st.entry.Name())
 		return &entryResult{}, nil
 	}
 
@@ -143,7 +143,7 @@ func (tb *treeBuilder) processEntry(ctx context.Context, st *scanState) (*entryR
 	if isDir {
 		for _, otherMod := range tb.modPaths {
 			if otherMod != st.modPath && pkgPath == otherMod {
-				st.prog.Report(st.budget, st.entry.Name())
+				tb.prog.Report(st.budget, st.entry.Name())
 				return &entryResult{}, nil
 			}
 		}
@@ -179,7 +179,6 @@ func (tb *treeBuilder) processDir(ctx context.Context, st *scanState, pkgPath, s
 					modPath:    st.modPath,
 					entry:      subDirEntry,
 					indent:     st.indent + 2,
-					prog:       st.prog,
 					budget:     budgets[i],
 				}
 				res, err := tb.processEntry(gCtx, childState)
@@ -238,7 +237,7 @@ func (tb *treeBuilder) processFile(st *scanState, pkgPath, srcBasename string) (
 	sb.WriteString(percent)
 	sb.WriteString("</span></div></li>\n")
 
-	st.prog.Report(st.budget, pkgPath)
+	tb.prog.Report(st.budget, pkgPath)
 
 	return &entryResult{
 		pkgPath:     pkgPath,

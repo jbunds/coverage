@@ -337,12 +337,12 @@ func TestProcessEntry(t *testing.T) {
 				outRoot:  mfs,
 				modPaths: tt.modPaths,
 				covState: &coverageState{cov: tt.cov},
+				prog:     prog,
 			}
 			st := &scanState{
 				parentPath: tt.modPaths[0], // walking the first module
 				modPath:    tt.modPaths[0], // walking the first module
 				entry:      fs.FileInfoToDirEntry(&mockFileInfo{name: tt.entryName, mode: tt.mode}),
-				prog:       prog,
 			}
 			got, err := tb.processEntry(t.Context(), st)
 			if gotErr, wantErr := errStr(err), errStr(tt.wantErr); gotErr != wantErr {
@@ -365,11 +365,13 @@ func TestProcessEntry(t *testing.T) {
 
 func TestProcessFile(t *testing.T) {
 	t.Parallel()
-	tb      := &treeBuilder{covState: &coverageState{}}
 	prog    := progress.New(t.Context(), 0, io.Discard); t.Cleanup(func() { prog.Close() })
+	tb      := &treeBuilder{
+		covState: &coverageState{},
+		prog:     prog,
+	}
 	pkgPath := "some/package/path/foo"
 	st      := &scanState{
-		prog:       prog,
 		parentPath: "foo",
 		entry:      fs.FileInfoToDirEntry(&mockFileInfo{name: "bar.go"}),
 	}
