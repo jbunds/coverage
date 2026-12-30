@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"html"
 	"io"
 	"io/fs"
@@ -67,7 +68,12 @@ func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) 
 
 	for i, modPath := range tb.modPaths {
 		entries, err := tb.outRoot.ReadDir(modPath)
-		if err != nil { return "", err }
+		if err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				return "", err
+			}
+			continue // skip modules with no coverage entries (e.g., doc / tools / meta modules referenced in a go.work file)
+		}
 
 		results, err := tb.scanEntries(ctx, modPath, entries, modBudgets[i])
 		if err != nil { return "", err }
