@@ -1,8 +1,7 @@
-// Package main writes HTML files for each Go source file listed in the user-specified Go coverage profile file.
+// Package main writes HTML files for each Go source file listed in the user-specified Go coverage profile file,
+// and generates an HTML directory tree within a <div id="tree"> in the rendered index HTML file.
 //
-// This module also generates a directory tree HTML file rendered within an iframe hosted by the rendered index HTML file.
-//
-// The header portion of the index HTML file will also render five buttons when JavaScript is enabled in the browser:
+// The header portion of the index HTML file also renders five buttons (functional when JavaScript is enabled in the browser):
 //
 //   "tree"                   - toggles showing or hiding the source tree pane
 //   "expand" (or "collapse") - toggles opening (or closing) all subdirectories of the source tree
