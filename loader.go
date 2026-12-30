@@ -123,8 +123,6 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			rg.globalASTs [f.Name()] = syntaxFile
 			astsProg.Report(1, f.Name())
 		}
-
-		rg.parseExcludedFiles(pkg.PkgPath, astsProg)
 	}
 
 	return nil
@@ -188,34 +186,6 @@ func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []
 			n := int(time.Since(lp.elapsed) / lp.tickInterval) % len(lp.spinner)
 			lp.prog.Report(0, string(lp.spinner[n]) + " type-checking " + strconv.Itoa(totalPkgs) + " package(s)")
 		}
-	}
-}
-
-// parseExcludedFiles parses .go files in the package directory
-// excluded by build constraints (e.g., //go:build test)
-// and not returned by packages.Load.
-func (rg *reportGenerator) parseExcludedFiles(pkgPath string, prog *progress.Progress) {
-	dir, ok := rg.pkgDirCache[pkgPath]
-	if !ok { return }
-
-	entries, err := rg.fsys.ReadDir(dir)
-	if err != nil {
-		fmt.Fprintf(rg.warn, "warning: cannot read directory %q: %v\n", dir, err)
-		return
-	}
-
-	for _, entry := range entries {
-		if entry.IsDir()                           ||
-		   !strings.HasSuffix(entry.Name(), ".go") ||
-		    strings.HasSuffix(entry.Name(), "_test.go") { continue }
-
-		srcFile := filepath.Join(dir, entry.Name())
-		if _, exists := rg.globalASTs[srcFile]; exists { continue }
-
-		if !rg.parseAndCache(srcFile) { continue }
-
-		prog.AddTotal(1)
-		prog.Report(1, srcFile)
 	}
 }
 

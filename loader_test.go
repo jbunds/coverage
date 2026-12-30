@@ -158,25 +158,6 @@ func TestPrimeCaches(t *testing.T) {
 			"baz": {"github.com/foo/bar/baz/pkg"},
 		},
 	}, {
-		name: "build-constraint-excluded file parsed via ReadDir",
-		fsys: &mockFS{FS: fstest.MapFS{
-			"github.com/foo/bar":             &fstest.MapFile{Mode: fs.ModeDir},
-			"github.com/foo/bar/baz.go":      &fstest.MapFile{Data: []byte("package bar")},
-			"github.com/foo/bar/excluded.go": &fstest.MapFile{Data: []byte("package bar")},
-		}},
-		goModFiles: []string{"go.mod"},
-		modPaths:   []string{"github.com/foo/bar"},
-		profiles:   []*cover.Profile{{FileName: "github.com/foo/bar/baz.go"}},
-		pkgLoader:  &mockPkgLoader{
-			results: map[string]loadResult{
-				".": {pkgs: []*packages.Package{
-					{PkgPath: "github.com/foo/bar", Dir: "github.com/foo/bar", GoFiles: []string{"github.com/foo/bar/baz.go"}},
-				}},
-			},
-		},
-		want:         map[string]string{"github.com/foo/bar": "github.com/foo/bar"},
-		wantASTFiles: []string{"github.com/foo/bar/baz.go", "github.com/foo/bar/excluded.go"},
-	}, {
 		name:       "packages.Load fails",
 		goModFiles: []string{"go.mod"},
 		modPaths:   []string{"this/will/fail"},
