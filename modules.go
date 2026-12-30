@@ -27,6 +27,10 @@ func (rg *reportGenerator) registerModPaths(goModFiles string) error {
 		}
 	}
 
+	if len(resolvedGoModFiles) == 0 {
+		return fmt.Errorf("cannot resolve %q", goModFiles)
+	}
+
 	rg.goModFiles = resolvedGoModFiles
 	return nil
 }
