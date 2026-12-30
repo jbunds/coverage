@@ -2,7 +2,7 @@
 
 # useful for validating doc/structure.md, and dirty workspace checks:
 #
-#   diff <(tools/untree.sh) <(git ls-tree -r --name-only HEAD | grep -Ev '^\.(?:github/|golangci\.yml|pre-commit-config\.yaml)')
+#   diff <(tools/untree.sh) <(git ls-tree -r --name-only HEAD | grep -Ev '^\.(?:gitignore|github/|golangci\.yml|pre-commit-config\.yaml)')
 #   diff <(tools/untree.sh) <(tools/untree.sh | xargs git ls-files)
 
 set -euo pipefail
