@@ -17,10 +17,10 @@
 <div class="line" data-line="7">	<span class="string">&#34;go/</span>scanner<span class="string">&#34;</span></div>
 <div class="line" data-line="8">	<span class="string">&#34;go/</span>token<span class="string">&#34;</span></div>
 <div class="line" data-line="9">	<span class="string">&#34;go/</span>types<span class="string">&#34;</span></div>
-<div class="line" data-line="10">	<span class="string">&#34;slices&#34;</span></div>
-<div class="line" data-line="11">	<span class="string">&#34;sort&#34;</span></div>
-<div class="line" data-line="12">	<span class="string">&#34;strings&#34;</span></div>
-<div class="line" data-line="13">	<span class="string">&#34;text/</span>template<span class="string">&#34;</span></div>
+<div class="line" data-line="10">	<span class="string">&#34;html&#34;</span></div>
+<div class="line" data-line="11">	<span class="string">&#34;slices&#34;</span></div>
+<div class="line" data-line="12">	<span class="string">&#34;sort&#34;</span></div>
+<div class="line" data-line="13">	<span class="string">&#34;strings&#34;</span></div>
 <div class="line" data-line="14"></div>
 <div class="line" data-line="15">	<span class="string">&#34;golang.org/x/tools/</span>cover<span class="string">&#34;</span></div>
 <div class="line" data-line="16">)</div>
@@ -273,7 +273,7 @@
     <div class="line" data-line="233"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> </span><span class="hit call">len</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">) </span>{</div>
     <div class="line" data-line="234"><span class="hit">		</span><span class="hit kw">switch</span><span class="hit"> </span><span class="hit arg">s</span><span class="hit">[i] </span>{</div>
     <div class="line" data-line="235">		<span class="kw">case</span> <span class="number">&#39;&lt;&#39;</span>, <span class="number">&#39;&gt;&#39;</span>, <span class="number">&#39;&amp;&#39;</span>, <span class="number">&#39;&#34;&#39;</span>, <span class="number">&#39;\&#39;&#39;</span>:</div>
-    <div class="line" data-line="236"><span class="hit">			template.</span><span class="hit call">HTMLEscape</span><span class="hit">(</span><span class="hit arg">buf</span><span class="hit">, </span><span class="hit arg">s</span><span class="hit">)</span></div>
+    <div class="line" data-line="236"><span class="hit">			</span><span class="hit arg">buf</span><span class="hit">.</span><span class="hit call">WriteString</span><span class="hit">(html.</span><span class="hit call">EscapeString</span><span class="hit">(</span><span class="hit type">string</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">)))</span></div>
     <div class="line" data-line="237"><span class="hit">			</span><span class="hit kw">return</span></div>
     <div class="line" data-line="238">		}</div>
     <div class="line" data-line="239">	}</div>

@@ -7,10 +7,10 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"html"
 	"slices"
 	"sort"
 	"strings"
-	"text/template"
 
 	"golang.org/x/tools/cover"
 )
@@ -233,7 +233,7 @@ func writeEscaped(buf *strings.Builder, s []byte) {
 	for i := range len(s) {
 		switch s[i] {
 		case '<', '>', '&', '"', '\'':
-			template.HTMLEscape(buf, s)
+			buf.WriteString(html.EscapeString(string(s)))
 			return
 		}
 	}

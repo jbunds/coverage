@@ -82,7 +82,6 @@ linters:
             - sync/atomic
             - syscall
             - testing
-            - text/template
             - time
             - github.com/jbunds/progress
             - golang.org/x/mod/modfile
