@@ -63,8 +63,9 @@ func loadPackage(t *testing.T, dir string) *packages.Package {
 	t.Helper()
 
 	pkgs, err := packages.Load(&packages.Config{
-		Mode: packages.NeedSyntax | packages.NeedTypesInfo,
-		Dir:  dir,
+		Context: t.Context(),
+		Mode:    packages.NeedSyntax | packages.NeedTypesInfo,
+		Dir:     dir,
 	}, ".")
 	if err != nil { t.Fatal(err) }
 
