@@ -19,7 +19,7 @@ repos:
       - id:             biome-ci
         name:           biome ci
         entry:          biome ci
-        files:          \.(?:css|js|ts)$
+        files:          \.(?:css|js|json|ts)$
         language:       system
         pass_filenames: false
         args:           [--error-on-warnings]
@@ -28,7 +28,7 @@ repos:
       - id:             typecheck
         name:           typecheck
         entry:          bun check --no-script # assumes `bun install` has been invoked
-        files:          \.ts$
+        files:          \.(?:json|ts)$
         language:       system
         pass_filenames: false
   - repo: https://github.com/golangci/golangci-lint # https://github.com/golangci/golangci-lint/blob/main/.pre-commit-hooks.yaml
