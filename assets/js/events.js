@@ -9,13 +9,13 @@ const targetOrigin = location.protocol === 'file:' ? '*' : location.origin
 const applyTheme = (theme) => {
   document.documentElement.setAttribute('theme', theme)
   store.set('theme', theme)
-  codeFrame.contentWindow.postMessage({ theme, type: 'TOGGLE_THEME' }, targetOrigin)
+  codeFrame.contentWindow?.postMessage({ theme, type: 'TOGGLE_THEME' }, targetOrigin)
 }
 
 const applyLineNumbers = (on) => {
   document.documentElement.setAttribute('line-numbers', on ? '1' : '0')
   store.set('line-numbers', on ? '1' : '0')
-  codeFrame.contentWindow.postMessage({ lineNumbers: on, type: 'TOGGLE_LINE_NUMBERS' }, targetOrigin)
+  codeFrame.contentWindow?.postMessage({ lineNumbers: on, type: 'TOGGLE_LINE_NUMBERS' }, targetOrigin)
 }
 
 // initial page load
@@ -53,7 +53,7 @@ document.querySelector('.dropdown-menu')?.addEventListener('click', (e) => {
   const targetID = e.target.closest('.dropdown-link')?.getAttribute('data-for')
   if (!targetID) return
   document.querySelectorAll('.tree input[type="checkbox"]').forEach(cb => { cb.checked = false }) // uncheck all checkboxes, then re-check target + ancestors
-  let el = document.getElementById(targetID).closest('li')
+  let el = document.getElementById(targetID)?.closest('li')
   while (el) {
     el.querySelector(':scope > input').checked = true
     el = el.parentElement?.closest('li')
@@ -85,5 +85,5 @@ document.getElementById('lines').addEventListener('click', () => {
 })
 
 document.getElementById('funcs').addEventListener('click', () => {
-  codeFrame.contentWindow.postMessage({ type: 'TOGGLE_FUNCS' }, targetOrigin)
+  codeFrame.contentWindow?.postMessage({ type: 'TOGGLE_FUNCS' }, targetOrigin)
 })
