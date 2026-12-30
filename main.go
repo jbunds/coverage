@@ -119,9 +119,10 @@ func run() int {
 	if !isTerm(os.Stdin) { fmt.Fprintln(os.Stderr) }
 
 	if err := rg.registerModPaths(fv.goModFiles);                           err != nil { return fatal(4, "cannot determine module path: %v",     err) }
+	if err := rg.filterModPaths();                                          err != nil { return fatal(5, "cannot filter modules: %v",            err) }
 	rg.resolveRepoURL(ctx, &realRunner{})
-	if err := rg.primeCaches(ctx, fv.tags, stdPkgLoader{}, progressWriter); err != nil { return fatal(5, "cannot index assets: %v",              err) }
-	if err := rg.writeCovHTMLFiles(ctx, progressWriter);                    err != nil { return fatal(6, "cannot write HTML coverage files: %v", err) }
+	if err := rg.primeCaches(ctx, fv.tags, stdPkgLoader{}, progressWriter); err != nil { return fatal(6, "cannot index assets: %v",              err) }
+	if err := rg.writeCovHTMLFiles(ctx, progressWriter);                    err != nil { return fatal(7, "cannot write HTML coverage files: %v", err) }
 
 	tb := &treeBuilder{
 		modPaths: rg.modPaths,
@@ -131,9 +132,9 @@ func run() int {
 
 	if rg.write {
 		var treeHTML string
-		if  treeHTML, err  = tb.buildTree(ctx, progressWriter); err != nil { return fatal(7, "cannot build tree HTML: %v",    err) }
-		if            err := rg.writeIndexHTMLFile(treeHTML);   err != nil { return fatal(8, "cannot write index.html: %v",   err) }
-		if            err := rg.writeStaticFiles();             err != nil { return fatal(9, "cannot write static files: %v", err) }
+		if  treeHTML, err  = tb.buildTree(ctx, progressWriter); err != nil { return fatal( 8, "cannot build tree HTML: %v",    err) }
+		if            err := rg.writeIndexHTMLFile(treeHTML);   err != nil { return fatal( 9, "cannot write index.html: %v",   err) }
+		if            err := rg.writeStaticFiles();             err != nil { return fatal(10, "cannot write static files: %v", err) }
 	}
 
 	emitCov := rg.covState.printCoverage
@@ -141,18 +142,18 @@ func run() int {
 	if os.Getenv(envGitHubActions) == "true" {
 		baseline, err := loadBaseline()
 		if err != nil && !errors.Is(err, errNoBaseline{}) {
-			return fatal(10, "parsing baseline: %v", err)
+			return fatal(11, "parsing baseline: %v", err)
 		}
 		emitCov = func(w io.Writer) error { return rg.covState.printMarkdownSummary(w, baseline) }
 	}
 
 	if err := emitCov(os.Stdout); err != nil {
 		if !errors.Is(err, syscall.EPIPE) { // syscall.EPIPE indicates the downstream pipe closed; not an error
-			return fatal(11, "cannot print coverage: %v", err)
+			return fatal(12, "cannot print coverage: %v", err)
 		}
 	}
 
-	if err := rg.maybeOpenBrowser(ctx, fv, &realRunner{}); err != nil { return fatal(12, "cannot open browser: %v", err) }
+	if err := rg.maybeOpenBrowser(ctx, fv, &realRunner{}); err != nil { return fatal(13, "cannot open browser: %v", err) }
 
 	return 0
 }

@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/google/go-cmp/cmp"
+	"golang.org/x/tools/cover"
 )
 
 func TestRegisterModPaths(t *testing.T) {
@@ -94,6 +95,74 @@ func TestRegisterModPaths(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.wantGoModFiles, rg.goModFiles); diff != "" {
 				t.Errorf("registerModPaths(%q) goModFiles mismatch (-want +got):\n%s", tt.name, diff)
+			}
+		})
+	}
+}
+
+func TestFilterModPaths(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name     string
+		modPaths []string
+		profiles []*cover.Profile
+		wantMod  []string
+		wantErr  string
+	}{{
+		name:     "single module with coverage",
+		modPaths: []string{"github.com/foo/bar"},
+		profiles: []*cover.Profile{{FileName: "github.com/foo/bar/pkg/file.go"}},
+		wantMod:  []string{"github.com/foo/bar"},
+	}, {
+		name:     "multi-module, one has no coverage",
+		modPaths: []string{"github.com/foo/bar", "github.com/foo/tools"},
+		profiles: []*cover.Profile{{FileName: "github.com/foo/bar/pkg/file.go"}},
+		wantMod:  []string{"github.com/foo/bar"},
+	}, {
+		name:     "nested modules, longest prefix wins",
+		modPaths: []string{"github.com/foo/bar", "github.com/foo/bar/cmd/server"},
+		profiles: []*cover.Profile{
+			{FileName: "github.com/foo/bar/pkg/file.go"},
+			{FileName: "github.com/foo/bar/cmd/server/main.go"},
+		},
+		wantMod: []string{"github.com/foo/bar", "github.com/foo/bar/cmd/server"},
+	}, {
+		name:     "nested modules, inner only",
+		modPaths: []string{"github.com/foo/bar", "github.com/foo/bar/cmd/server"},
+		profiles: []*cover.Profile{{FileName: "github.com/foo/bar/cmd/server/main.go"}},
+		wantMod:  []string{"github.com/foo/bar/cmd/server"},
+	}, {
+		name:     "no profiles",
+		modPaths: []string{"github.com/foo/bar"},
+		profiles: nil,
+		wantErr:  "no coverage profiles found",
+	}, {
+		name:     "profiles match no module",
+		modPaths: []string{"github.com/foo/bar"},
+		profiles: []*cover.Profile{{FileName: "github.com/other/baz/pkg/file.go"}},
+		wantErr:  "no module has coverage entries",
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			rg := &reportGenerator{
+				modPaths: tt.modPaths,
+				profiles: tt.profiles,
+			}
+
+			err := rg.filterModPaths()
+
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Errorf("filterModPaths(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Errorf("filterModPaths(%q) unexpected error: %v", tt.name, err)
+			}
+			if diff := cmp.Diff(tt.wantMod, rg.modPaths); diff != "" {
+				t.Errorf("modPaths mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

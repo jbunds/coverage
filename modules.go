@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"os/exec"
@@ -78,6 +79,37 @@ func (rg *reportGenerator) registerModPath(goModFile string) error {
 	}
 
 	rg.modPaths = append(rg.modPaths, goMod.Module.Mod.Path)
+	return nil
+}
+
+// filterModPaths removes modules from modPaths that contain no
+// coverage entries, which can occur when a go.work file references
+// a module with no testable packages (e.g., a doc or tools module).
+//
+// It returns an error if no profiles exist or if no module has coverage entries.
+func (rg *reportGenerator) filterModPaths() error {
+	if len(rg.profiles) == 0 {
+		return errors.New("no coverage profiles found")
+	}
+
+	pkgToMod := rg.assignPkgsToMods(rg.pkgPaths())
+	covered  := make(map[int]struct{}, len(pkgToMod))
+	for _, idx := range pkgToMod {
+		covered[idx] = struct{}{}
+	}
+
+	filtered := make([]string, 0, len(rg.modPaths))
+	for i, modPath := range rg.modPaths {
+		if _, ok := covered[i]; ok {
+			filtered = append(filtered, modPath)
+		}
+	}
+	rg.modPaths = filtered
+
+	if len(rg.modPaths) == 0 {
+		return errors.New("no module has coverage entries")
+	}
+
 	return nil
 }
 
