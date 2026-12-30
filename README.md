@@ -114,6 +114,7 @@ to incorporate the `coverage` module within [GitHub workflows][workflows]:
 
    ```yaml
    - uses: jbunds/coverage@v1
+     id:   coverage_report
      with:
        go-mod:                 'go.mod'            # optional; default is 'go.mod'
        test-args:              '-race -timeout=5m' # optional; default is ''      (space-delimited)
