@@ -4,6 +4,8 @@
 		"module":                     "preserve",
 		"moduleResolution":           "bundler",
 		"noEmit":                     true,
+		"noUncheckedIndexedAccess":   true,
+		"strict":                     true,
 		"types":                      ["bun"]
 	},
 	"include": ["*.ts"]

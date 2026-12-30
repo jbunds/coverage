@@ -16,6 +16,7 @@ const OUTPUT     = 'demo.mp4'
 
 const browser = await launchChrome()
 const [page]  = await browser.pages()
+if (!page) { throw new Error("expected at least one page") }
 
 await page.waitForNavigation({ waitUntil: 'domcontentloaded' })
 await installMousePointer(page)
