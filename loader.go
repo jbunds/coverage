@@ -173,7 +173,7 @@ func loadPackages(ctx context.Context, lp loadParams, totalPkgs int) (allPkgs []
 		select {
 		case res := <-lp.loadCh:
 			if res.err != nil { err = res.err; return }
-			allPkgs = append(allPkgs, res.pkgs...)
+			allPkgs = res.pkgs
 			lp.prog.Report(float64(len(res.pkgs)), "loaded " + strconv.Itoa(len(allPkgs)) + " packages")
 			for _, pkg := range res.pkgs {
 				totalASTFiles += len(pkg.Syntax)
