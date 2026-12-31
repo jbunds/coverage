@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
-import { Browser           } from "happy-dom"
+import { Browser } from "happy-dom"
 
 declare global {
 	interface Window {

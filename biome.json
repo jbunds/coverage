@@ -3,23 +3,22 @@
 	"assist": {
 		"actions": {
 			"source": {
-				"organizeImports":     "on",
-				"useSortedKeys":       "on",
+				"organizeImports": "on",
+				"useSortedKeys": "on",
 				"useSortedProperties": "on"
 			}
 		}
 	},
-	"files": {
-		"includes": [
-			"**/*.css",
-			"**/*.html",
-			"**/*.js",
-			"**/*.json",
-			"**/*.ts"
-		]
-	},
 	"formatter": {
-		"enabled": false
+		"includes": [
+			"**",
+			"!**/*.md",
+			"!**/*.yml",
+			"!**/*.yaml",
+			"!assets/css/**",
+			"!assets/js/**",
+			"!tools/demo/**"
+		]
 	},
 	"javascript": {
 		"formatter": {

@@ -8,5 +8,7 @@
 	"name": "coverage",
 	"private": true,
 	"type": "module",
-	"workspaces": ["tools/demo"]
+	"workspaces": [
+		"tools/demo"
+	]
 }
