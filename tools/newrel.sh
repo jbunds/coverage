@@ -2,12 +2,17 @@
 
 set -euo pipefail
 
+if [[ $(git branch --show-current) != main ]]; then
+  echo "current branch is not main" >&2
+	exit 1
+fi
+
 latest_tag=$(git tag -l --sort=-v:refname | head -1)
 
 semver='^v?[0-9]+\.[0-9]+\.[0-9]+$'
 
 if [[ ! $latest_tag =~ $semver ]]; then
-  echo "$latest_tag is not a valid semver tag"
+  echo "$latest_tag is not a valid semver tag" >&2
 	exit 1
 fi
 
