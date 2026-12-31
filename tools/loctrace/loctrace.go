@@ -88,7 +88,7 @@ func main() {
 		if fn.loc < 2 {
 			lineOrLines = "line "
 		}
-		fmt.Printf(fmt.Sprintf("%%-%ds  ", longest) + "%-6s %4d %s  %s:%d\n", fn.name, fn.kind, fn.loc, lineOrLines, fn.filename, fn.startLine)
+		fmt.Printf("%-*s  %-6s %4d %s  %s:%d\n", longest, fn.name, fn.kind, fn.loc, lineOrLines, fn.filename, fn.startLine)
 	}
 }
 
