@@ -60,9 +60,14 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: resolve go-version-file
+        id:   resolve-go-version-file
+        env:
+          GO_MOD: ${{ inputs.go-mod }}
+        run: echo "go_version_file=${GO_MOD%% *}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: ${{ inputs.go-mod || 'go.mod' }}
+          go-version-file: ${{ steps.resolve-go-version-file.outputs.go_version_file }}
       - name: checkout workspace repos
         if:   inputs.workspace-repos != ''
         env:
