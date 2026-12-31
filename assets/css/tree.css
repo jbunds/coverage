@@ -83,9 +83,32 @@ body.hidden #footer { display: none }
 .tree                            .icon::before { content: "\1F4C1" } /* closed folder */
 .tree input:checked ~ .tree-node .icon::before { content: "\1F4C2" } /* open folder   */
 
-/* https://issues.chromium.org/issues/40045219
-   https://issues.chromium.org/issues/40131567
-   https://issues.chromium.org/issues/40461560 */
+/* Chromium renders color emoji in ::before ~25% larger than the
+   surrounding text, breaking alignment in a monospace context
+
+   the @supports at-rule below targets only WebKit-based browsers
+   (Chromium, Safari) and reduces the emoji font-size to compensate
+
+   remove this block once Chromium fixes the emoji font metrics
+   in pseudo-elements:
+
+     issues.chromium.org/issues/40045219
+     issues.chromium.org/issues/40131567
+     issues.chromium.org/issues/40461560
+
+   fingerprint rationale:
+
+     - hanging-punctuation: first:
+         supported in WebKit (Safari, Chromium); not implemented in Firefox
+
+     - font:                -apple-system-body:
+         Apple system font keyword; only valid in WebKit and rejected as invalid elsewhere
+
+     - -webkit-appearance:  none:
+         -webkit- prefix; unrecognized in Firefox (which uses unprefixed `appearance`)
+
+   all three must evaluate to true for the rule to apply,
+   and Firefox fails all three, so the block is inert there */
 
 @supports (hanging-punctuation: first) and (font: -apple-system-body) and (-webkit-appearance: none) { .tree .icon::before { font-size: 0.8em } }
 
