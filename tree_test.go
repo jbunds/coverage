@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"math"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -25,38 +24,62 @@ func normalizeItemIDs(s string) string {
 	return itemIDRE.ReplaceAllString(s, "tree-item-*")
 }
 
+type element struct {
+	tag string // "li", "input", "label"
+	id  string // raw value from capturing group 2
+}
+
 func assertUniqueItemIDs(t *testing.T, html string) {
 	t.Helper()
 
-	byID := make(map[string][]string)
+	byKey := make(map[string][]element)
 	for _, match := range uniqueIDRE.FindAllStringSubmatch(html, -1) {
-		id      := strings.TrimPrefix(match[2], "module-")
-		byID[id] = append(byID[id], match[1] + `"..."` + match[3])
+		var tag string
+		switch match[1] {
+		case `<li id=`:                    tag = "li"
+		case `<input type="checkbox" id=`: tag = "input"
+		case `<label for=`:                tag = "label"
+		}
+		key       := strings.TrimPrefix(match[2], "module-")
+		byKey[key] = append(byKey[key], element{tag: tag, id: match[2]})
 	}
 
-	for id, elements := range byID {
+	for key, elements := range byKey {
 		switch len(elements) {
 		case 3:
-			want := []string{
-				`<li id="...">`,
-				`<input type="checkbox" id="..."/>`,
-				`<label for="...">`,
+			if elements[0].tag != "li"    ||
+			   elements[1].tag != "input" ||
+			   elements[2].tag != "label" {
+				t.Errorf("ID %q: unexpected tag order: %v", key, tagList(elements))
+				continue
 			}
-			if !slices.Equal(elements, want) {
-				t.Errorf("ID %q: unexpected triplet structure: %v", id, elements)
+			if elements[1].id != "module-" + elements[0].id {
+				t.Errorf(`ID %q: input id %q != "module-"+li id %q`, key, elements[1].id, elements[0].id)
+			}
+			if elements[2].id != elements[1].id {
+				t.Errorf("ID %q: label for %q != input id %q", key, elements[2].id, elements[1].id)
 			}
 		case 2:
-			want := []string{
-				`<input type="checkbox" id="..."/>`,
-				`<label for="...">`,
+			if elements[0].tag != "input" ||
+			   elements[1].tag != "label" {
+				t.Errorf("ID %q: unexpected tag order: %v", key, tagList(elements))
+				continue
 			}
-			if !slices.Equal(elements, want) {
-				t.Errorf("ID %q: unexpected pair structure: %v", id, elements)
+			if elements[1].id != elements[0].id {
+				t.Errorf("ID %q: label for %q != input id %q", key, elements[1].id, elements[0].id)
 			}
 		default:
-			t.Fatalf("ID %q appears %d times; want 3 (root) or 2 (child)", id, len(elements))
+			t.Fatalf("ID %q appears %d times; want 3 (root) or 2 (child)", key, len(elements))
 		}
 	}
+}
+
+func tagList(elements []element) []string {
+	out := make([]string, len(elements))
+	for i, e := range elements {
+		out[i] = e.tag
+	}
+	return out
 }
 
 func TestBuildTree(t *testing.T) {
