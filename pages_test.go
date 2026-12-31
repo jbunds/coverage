@@ -311,7 +311,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		wantFiles: map[string]string{
 			"index.html": strings.Join([]string{
 				"title:      Go test coverage // github.com/foo/bar",
-				`headerHTML: <code><a target="_blank" href="https://github.com/foo/bar">github.com/foo/bar</a></code>`,
+				`headerHTML: <code><a target="_blank" rel="noopener noreferrer" href="https://github.com/foo/bar">github.com/foo/bar</a></code>`,
 				`treeHTML:   foo`}, "\n",
 			),
 		},
@@ -359,7 +359,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		wantFiles: map[string]string{
 			"index.html": strings.Join([]string{
 				`<title>Go test coverage // github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</title>`,
-				`<code><a target="_blank" href="https://github.com/foo/bar?a=1&amp;b=&#34;2&#34;">github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</a></code>`,
+				`<code><a target="_blank" rel="noopener noreferrer" href="https://github.com/foo/bar?a=1&amp;b=&#34;2&#34;">github.com/foo/&lt;bar&gt;&amp;&#34;baz&#34;</a></code>`,
 				`<ul></ul>`}, "\n",
 			),
 		},
