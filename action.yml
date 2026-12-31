@@ -1,13 +1,12 @@
-# https://docs.github.com/actions/reference/workflows-and-actions/metadata-syntax
-
 # reusable composite action which does the following:
 #
 #   1. expects callers to call actions/setup-go@v7 in a preceding step
 #
 #   2. runs `go test` to create a Go test coverage profile file
 #
-#   3. runs `go run github.com/jbunds/coverage@v1` to generate a Go
-#      test coverage HTML report from the generated coverage profile
+#   3. runs the jbunds/coverage CLI from the action's own source
+#      to generate a Go test coverage HTML report
+#      from the generated coverage profile
 
 name:        Go test coverage HTML report
 description: Go test coverage HTML report generator
@@ -128,7 +127,7 @@ runs:
         read -ra go_mod <<< "$GO_MOD"
         go_mod_paths=$(IFS=,; echo "${go_mod[*]}")
         [ -f go.work ] && go_mod_paths=go.work
-        go run github.com/jbunds/coverage@v1 \
+        go run "$GITHUB_ACTION_PATH" \
           -n \
           -gomod="$go_mod_paths" \
           -coverprofile="$COVER_PROFILE" \
