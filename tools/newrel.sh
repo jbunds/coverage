@@ -13,7 +13,7 @@ fi
 
 echo "latest tag: $latest_tag"
 
-IFS=. read -r major minor patch <<< ${latest_tag#v}
+IFS=. read -r major minor patch <<< "${latest_tag#v}"
 
 new_patch=$((patch + 1))
 new_tag=v${major}.${minor}.${new_patch}
@@ -28,13 +28,14 @@ else
 	exit 1
 fi
 
-git tag $new_tag
+git tag "$new_tag"
 
-git push origin $new_tag
+git push origin "$new_tag"
 
-if git rev-parse --verify v1 >/dev/null 2>&1; then
-  git tag -fa v1 $new_tag -m "update v1 to point to $new_tag"
+# assumes a v1 tag exists
+if [[ $(git rev-parse --verify 'v1^{commit}') != "$(git rev-parse "$new_tag^{commit}")" ]]; then
+  git tag -fa v1 "$new_tag" -m "update v1 to point to $new_tag"
   git push origin v1 --force
 fi
 
-gh release create $new_tag --generate-notes
+gh release create "$new_tag" --generate-notes
