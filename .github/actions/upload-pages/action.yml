@@ -16,10 +16,10 @@ runs:
   steps:
     - name: configure GitHub Pages
       id:   configure_pages
-      uses: actions/configure-pages@v6
+      uses: actions/configure-pages@v6.0.0
 
     - name: upload GitHub Pages artifact
       id:   upload_pages_artifact
-      uses: actions/upload-pages-artifact@v5
+      uses: actions/upload-pages-artifact@v5.0.1
       with:
         path: ${{ inputs.coverage-report-outdir }}
