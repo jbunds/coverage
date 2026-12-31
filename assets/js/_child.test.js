@@ -1,3 +1,7 @@
+// this name of this file is prefixed with an underscore
+// to exclude it from being embedded in the executable:
+//
+//   pkg.go.dev/embed#hdr-Directives
 import { beforeEach, describe, expect, it, vi } from 'bun:test'
 
 let messageHandlers = []
