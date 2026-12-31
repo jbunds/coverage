@@ -127,7 +127,7 @@ runs:
         read -ra go_mod <<< "$GO_MOD"
         go_mod_paths=$(IFS=,; echo "${go_mod[*]}")
         [ -f go.work ] && go_mod_paths=go.work
-        go run "$GITHUB_ACTION_PATH" \
+        go run "github.com/jbunds/coverage@$(basename "$GITHUB_ACTION_PATH")" \
           -n \
           -gomod="$go_mod_paths" \
           -coverprofile="$COVER_PROFILE" \
