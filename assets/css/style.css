@@ -7,8 +7,6 @@
   --btn-bg:          dimgrey;
   --btn-hover-color: black;
   --btn-hover-bg:    lightgrey;
-  --cov-hit:         limegreen;
-  --cov-miss:        red;
   --cov-hit-bg:      darkgreen;
   --cov-miss-bg:     firebrick;
   color-scheme:      dark;
@@ -23,8 +21,6 @@
   --btn-bg:          dimgrey;
   --btn-hover-color: var(--text-color);
   --btn-hover-bg:    navajowhite;
-  --cov-hit:         green;
-  --cov-miss:        red;
   --cov-hit-bg:      darkolivegreen;
   --cov-miss-bg:     firebrick;
   color-scheme:      light;
