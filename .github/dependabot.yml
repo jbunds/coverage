@@ -6,6 +6,8 @@ updates:
     directory: '/'                      # location of the go.mod file
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7
     groups:
       go-dependencies:
         patterns:
@@ -14,6 +16,8 @@ updates:
     directory: '/'                      # https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference#directories-or-directory--
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns:
@@ -22,6 +26,8 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7
     groups:
       npm-dependencies:
         patterns:
