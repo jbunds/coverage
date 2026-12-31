@@ -43,5 +43,5 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2.2.0
-      - run:  bun ci
+      - run:  bun ci --filter '!./tools/demo'
       - run:  bun check --no-script
