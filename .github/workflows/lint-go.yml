@@ -35,7 +35,7 @@ jobs:
       - name: golangci-lint # github.com/golangci/golangci-lint/blob/HEAD/.golangci.reference.yml
         env:
           GOWORK: off
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: latest
           args:    --verbose
