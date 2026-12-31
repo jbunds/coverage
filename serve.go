@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"syscall"
 	"time"
 )
@@ -45,9 +44,9 @@ func launchHTTPServer(ctx context.Context, runner runner, outDir string) error {
 
 	// net.Listen("tcp", ...) returns a *net.TCPListener by contract; see pkg.go.dev/net#ListenTCP
 	// (*TCPListener).Addr()  returns a *net.TCPAddr     by contract; see pkg.go.dev/net#TCPListener.Addr
-	url := fmt.Sprintf("http://localhost:%d", ln.Addr().(*net.TCPAddr).Port) // nolint:forcetypeassert
+	url := fmt.Sprintf("http://localhost:%d", ln.Addr().(*net.TCPAddr).Port) // nolint: forcetypeassert
 
-	f, err := ln.(*net.TCPListener).File()                                   // nolint:forcetypeassert
+	f, err := ln.(*net.TCPListener).File()                                   // nolint: forcetypeassert
 	if err != nil { return fmt.Errorf("cannot get listener fd: %w", err) }
 	defer f.Close()
 	_ = ln.Close() // close parent's copy; child holds its own dup
@@ -55,9 +54,11 @@ func launchHTTPServer(ctx context.Context, runner runner, outDir string) error {
 	exe, err := os.Executable()
 	if err != nil { return err }
 
-	cmd           := exec.CommandContext(ctx, exe, "-outdir=" + outDir) // #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
-	cmd.ExtraFiles = []*os.File{f}
-	cmd.Env        = append(os.Environ(), envCovListenFD + "=3")
+	// #nosec G204 G702 - exe is os.Executable() (abspath); outDir is confined to outRoot
+	cmd            := exec.Command(exe, "-outdir=" + outDir) // nolint: noctx // child is detached; parent ctx must not kill it
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}     // new session: child survives parent exit without SIGHUP
+	cmd.ExtraFiles  = []*os.File{f}
+	cmd.Env         = append(os.Environ(), envCovListenFD + "=3")
 
 	if err := runner.Start(cmd); err != nil { return err }
 
@@ -106,15 +107,12 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 // passed by a parent process, and assumes that fd 3 is exclusively
 // used for the child HTTP server's listening socket.
 func inheritedListener() net.Listener {
-	fdStr := os.Getenv(envCovListenFD)
-	if fdStr == "" { return nil }
+	if os.Getenv(envCovListenFD) != "3" { return nil }
 
-	fd, err := strconv.Atoi(fdStr)
-	if err != nil || fd != 3 { return nil }
 	// probe fd to confirm it's a socket before net.FileListener registers it with the runtime poller
-	if _, err := syscall.GetsockoptInt(fd, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil { return nil }
+	if _, err := syscall.GetsockoptInt(3, syscall.SOL_SOCKET, syscall.SO_TYPE); err != nil { return nil }
 
-	f := os.NewFile(uintptr(fd), "listener")
+	f := os.NewFile(uintptr(3), "listener")
 	defer f.Close()
 
 	ln, err := net.FileListener(f)
