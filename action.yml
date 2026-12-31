@@ -112,7 +112,7 @@ runs:
 
     - name: upload coverage artifact
       id:   upload_coverage_artifact
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: code-coverage
         path: ${{ inputs.cover-profile }}

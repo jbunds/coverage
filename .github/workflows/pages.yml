@@ -56,10 +56,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: ${{ inputs.go-mod || 'go.mod' }}
       - name: checkout workspace repos
@@ -78,7 +78,7 @@ jobs:
             git clone --depth 1 -- "https://github.com/$repo.git" "$name"
           done
       - name: Go test coverage report
-        uses: jbunds/coverage@v1
+        uses: jbunds/coverage@v1.1.18
         with:
           go-mod:                 ${{ inputs.go-mod                 || 'go.mod'          }}
           test-args:              ${{ inputs.test-args                                   }}
@@ -89,7 +89,7 @@ jobs:
           workspace-repos:        ${{ inputs.workspace-repos                             }}
 
       - name: upload to GitHub Pages
-        uses: jbunds/coverage/.github/actions/upload-pages@v1
+        uses: jbunds/coverage/.github/actions/upload-pages@v1.1.18
         with:
           coverage-report-outdir: ${{ inputs.coverage-report-outdir || 'coverage_report' }}
 
@@ -106,4 +106,4 @@ jobs:
     steps:
       - name: deploy to GitHub Pages
         id:   deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v5.0.1
