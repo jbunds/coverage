@@ -60,7 +60,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 		}
 		if len(modPkgPaths) == 0 { continue }
 		var buildFlags []string
-		if tags != "" {
+		if strings.TrimSpace(tags) != "" {
 			buildFlags = []string{"-tags", strings.TrimSpace(tags)}
 		}
 		cfg := &packages.Config{
