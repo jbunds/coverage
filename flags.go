@@ -52,7 +52,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		return nil, errors.New("no value specified for -outdir")
 	}
 
-	if httpServer && isNullDevice(outDir) {
+	if httpServer && isNullDevice(filepath.Clean(outDir)) {
 		fs.Usage()
 		return nil, errors.New("-s cannot be used when -outdir is not a regular directory")
 	}
@@ -64,7 +64,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 	fv := &flagVals{
 		modFiles:     modFiles,
 		coverProfile: coverProfile,
-		outDir:       outDir,
+		outDir:       filepath.Clean(outDir),
 		tags:         tags,
 		noBrowser:    noBrowser,
 		httpServer:   httpServer,

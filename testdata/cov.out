@@ -15,7 +15,7 @@ github.com/jbunds/coverage/flags.go:45.2,45.36 1 1
 github.com/jbunds/coverage/flags.go:46.3,48.1 2 1
 github.com/jbunds/coverage/flags.go:50.2,50.18 1 1
 github.com/jbunds/coverage/flags.go:51.3,53.1 2 1
-github.com/jbunds/coverage/flags.go:55.2,55.40 1 1
+github.com/jbunds/coverage/flags.go:55.2,55.56 1 1
 github.com/jbunds/coverage/flags.go:56.3,58.1 2 1
 github.com/jbunds/coverage/flags.go:60.2,60.24 1 1
 github.com/jbunds/coverage/flags.go:61.3,62.1 1 1

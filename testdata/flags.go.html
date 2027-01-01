@@ -64,7 +64,7 @@
     <div class="line" data-line="52"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> nil, errors.</span><span class="hit call">New</span><span class="hit">(</span><span class="hit string">&#34;no value specified for -outdir&#34;</span><span class="hit">)</span></div>
     <div class="line" data-line="53">	}</div>
     <div class="line" data-line="54"></div>
-    <div class="line" data-line="55"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> httpServer </span><span class="hit oper">&amp;&amp;</span><span class="hit"> </span><span class="hit call">isNullDevice</span><span class="hit">(outDir) </span>{</div>
+    <div class="line" data-line="55"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> httpServer </span><span class="hit oper">&amp;&amp;</span><span class="hit"> </span><span class="hit call">isNullDevice</span><span class="hit">(filepath.</span><span class="hit call">Clean</span><span class="hit">(outDir)) </span>{</div>
     <div class="line" data-line="56"><span class="hit">		</span><span class="hit arg">fs</span><span class="hit">.</span><span class="hit field">Usage</span><span class="hit">()</span></div>
     <div class="line" data-line="57"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> nil, errors.</span><span class="hit call">New</span><span class="hit">(</span><span class="hit string">&#34;-s cannot be used when -outdir is not a regular directory&#34;</span><span class="hit">)</span></div>
     <div class="line" data-line="58">	}</div>
@@ -76,7 +76,7 @@
     <div class="line" data-line="64"><span class="hit">	fv </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit oper">&amp;</span><span class="hit type">flagVals</span><span class="hit">{</span></div>
     <div class="line" data-line="65"><span class="hit">		</span><span class="hit field">modFiles</span><span class="hit">:     modFiles,</span></div>
     <div class="line" data-line="66"><span class="hit">		</span><span class="hit field">coverProfile</span><span class="hit">: coverProfile,</span></div>
-    <div class="line" data-line="67"><span class="hit">		</span><span class="hit field">outDir</span><span class="hit">:       outDir,</span></div>
+    <div class="line" data-line="67"><span class="hit">		</span><span class="hit field">outDir</span><span class="hit">:       filepath.</span><span class="hit call">Clean</span><span class="hit">(outDir),</span></div>
     <div class="line" data-line="68"><span class="hit">		</span><span class="hit field">tags</span><span class="hit">:         tags,</span></div>
     <div class="line" data-line="69"><span class="hit">		</span><span class="hit field">noBrowser</span><span class="hit">:    noBrowser,</span></div>
     <div class="line" data-line="70"><span class="hit">		</span><span class="hit field">httpServer</span><span class="hit">:   httpServer,</span></div>
