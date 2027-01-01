@@ -107,7 +107,7 @@
     <div class="line" data-line="91">	}</div>
     <div class="line" data-line="92"></div>
     <div class="line" data-line="93"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> ln </span><span class="miss oper">!=</span><span class="miss"> nil </span>{</div>
-    <div class="line" data-line="94"><span class="miss">		</span><span class="miss kw">if</span><span class="miss"> err </span><span class="miss oper">:=</span><span class="miss"> </span><span class="miss call">serveFiles</span><span class="miss">(ctx, ln, fv.</span><span class="miss field">outDir</span><span class="miss">); err </span><span class="miss oper">!=</span><span class="miss"> nil </span>{</div>
+    <div class="line" data-line="94"><span class="miss">		</span><span class="miss kw">if</span><span class="miss"> err </span><span class="miss oper">:=</span><span class="miss"> </span><span class="miss call">serveFiles</span><span class="miss">(ctx, ln, fv.</span><span class="miss field">outDir</span><span class="miss">, os.Stderr); err </span><span class="miss oper">!=</span><span class="miss"> nil </span>{</div>
     <div class="line" data-line="95"><span class="miss">			</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss call">fatal</span><span class="miss">(</span><span class="miss number">2</span><span class="miss">, </span><span class="miss string">&#34;HTTP server failed: %v&#34;</span><span class="miss">, err)</span></div>
     <div class="line" data-line="96">		}</div>
     <div class="line" data-line="97"><span class="miss">		</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss number">0</span></div>

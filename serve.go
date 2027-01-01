@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -70,7 +72,7 @@ func launchHTTPServer(ctx context.Context, runner runner, outDir string) error {
 }
 
 // serveFiles serves the generated HTML files until the context is canceled.
-func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
+func serveFiles(ctx context.Context, ln net.Listener, dir string, warn io.Writer) error {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		_ = ln.Close()
@@ -86,21 +88,26 @@ func serveFiles(ctx context.Context, ln net.Listener, dir string) error {
 		IdleTimeout:       10 * time.Second,
 	}
 
+	serveErr := make(chan error, 1) // cap 1: goroutine never blocks
 	go func() {
-		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
-			fmt.Fprintf(os.Stderr, "server error: %v\n", err)
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			fmt.Fprintf(warn, "server error: %v\n", err)
+			serveErr <- err
 		}
 	}()
 
-	<-ctx.Done()
-
-	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3 * time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		fmt.Fprintf(os.Stderr, "shutdown error: %v\n", err)
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3 * time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			fmt.Fprintf(warn, "shutdown error: %v\n", err)
+		}
+		return nil
+	case err := <-serveErr:
+		_ = ln.Close()
+		return err
 	}
-
-	return nil
 }
 
 // inheritedListener checks if file descriptor 3 is an open socket

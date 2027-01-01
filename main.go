@@ -91,7 +91,7 @@ func run() int {
 	}
 
 	if ln != nil {
-		if err := serveFiles(ctx, ln, fv.outDir); err != nil {
+		if err := serveFiles(ctx, ln, fv.outDir, os.Stderr); err != nil {
 			return fatal(2, "HTTP server failed: %v", err)
 		}
 		return 0

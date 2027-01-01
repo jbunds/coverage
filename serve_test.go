@@ -75,7 +75,7 @@ func TestServeFiles(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		if err := serveFiles(ctx, ln, dir); err != nil {
+		if err := serveFiles(ctx, ln, dir, io.Discard); err != nil {
 			t.Errorf("serveFiles returned an unexpected error: %v", err)
 		}
 		close(done)
@@ -105,17 +105,41 @@ func TestServeFiles(t *testing.T) {
 	}
 }
 
-func TestServeFiles_BadDir(t *testing.T) {
+func TestServeFilesFails(t *testing.T) {
 	t.Parallel()
-	var lc net.ListenConfig
-	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil { t.Fatal(err) }
-	err = serveFiles(t.Context(), ln, "/baddir")
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("unexpected error: %v", err)
+	tests := []struct {
+		name          string
+		dir           string
+		closeListener bool
+		wantErr       error
+	}{{
+		name:    "bad dir",
+		dir:     "/bad_dir",
+		wantErr: os.ErrNotExist,
+	}, {
+		name:          "closed listener",
+		closeListener: true,
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var lc net.ListenConfig
+			ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
+			if err != nil { t.Fatal(err) }
+			dir := tt.dir
+			if tt.closeListener {
+				_ = ln.Close()
+				dir = t.TempDir()
+			}
+			err = serveFiles(t.Context(), ln, dir, io.Discard)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Errorf("serveFiles(%q) returned unexpected error:\ngot:  %v\nwant: %v", tt.name, err, tt.wantErr)
+				}
+			} else if err == nil {
+				t.Fatal("expected error")
+			}
+		})
 	}
 }
 
