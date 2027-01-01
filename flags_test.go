@@ -27,7 +27,7 @@ func TestFlags(t *testing.T) {
 			"-outdir",       "baz",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    lex,
@@ -39,7 +39,7 @@ func TestFlags(t *testing.T) {
 			"-outdir",       "bar",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "go.mod",
+			modFiles:     "go.mod",
 			coverProfile: "foo",
 			outDir:       "bar",
 			sortOrder:    lex,
@@ -70,7 +70,7 @@ func TestFlags(t *testing.T) {
 			"-n",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    lex,
@@ -85,7 +85,7 @@ func TestFlags(t *testing.T) {
 			"-s",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    lex,
@@ -105,7 +105,7 @@ func TestFlags(t *testing.T) {
 		isChild: true,
 		args:    []string{"-outdir", "foo"},
 		wantFV:  &flagVals{
-			goModFiles: "go.mod",
+			modFiles:   "go.mod",
 			outDir:     "foo",
 			sortOrder:  lex,
 		},
@@ -118,7 +118,7 @@ func TestFlags(t *testing.T) {
 			"-tags",         "integration,unit",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			tags:         "integration,unit",
@@ -138,7 +138,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "lex",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    lex,
@@ -152,7 +152,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "shallowest",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    shallowest,
@@ -166,7 +166,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "deepest",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    deepest,
@@ -180,7 +180,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "lowest",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    lowest,
@@ -194,7 +194,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "highest",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    highest,
@@ -208,7 +208,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "shortest",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    shortest,
@@ -222,7 +222,7 @@ func TestFlags(t *testing.T) {
 			"-order",        "longest",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    longest,
@@ -248,7 +248,7 @@ func TestFlags(t *testing.T) {
 			"boo",
 		},
 		wantFV: &flagVals{
-			goModFiles:   "foo",
+			modFiles:     "foo",
 			coverProfile: "bar",
 			outDir:       "baz",
 			sortOrder:    lex,

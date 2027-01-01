@@ -20,7 +20,7 @@ import (
 
 // treeBuilder renders the source tree HTML fragment.
 type treeBuilder struct {
-	modPaths []string           // module paths; https://go.dev/ref/mod#glos-module-path
+	modules  []modSpec          // resolved module specs: go.mod file (go.dev/ref/mod#glos-go-mod-file) + module path (go.dev/ref/mod#glos-module-path)
 	outRoot  rootHandle         // output root for the generated HTML files, per -outdir
 	covState *coverageState     // accumulated coverage data
 	counter  atomic.Uint64      // ID for each subdirectory node (<input type="checkbox"> and its <label>)
@@ -63,11 +63,11 @@ func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) 
 	tb.prog = progress.New(ctx, 0, progressWriter)
 	defer tb.prog.Close()
 
-	modBudgets := splitBudget(tb.prog.InitialBudget(), len(tb.modPaths))
+	modBudgets := splitBudget(tb.prog.InitialBudget(), len(tb.modules))
 	rootNode   := &trieNode{children: make(map[string]*trieNode)}
 
-	for i, modPath := range tb.modPaths {
-		entries, err := tb.outRoot.ReadDir(modPath)
+	for i, mod := range tb.modules {
+		entries, err := tb.outRoot.ReadDir(mod.path)
 		if err != nil {
 			if !errors.Is(err, fs.ErrNotExist) {
 				return "", err
@@ -75,7 +75,7 @@ func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) 
 			continue // skip modules with no coverage entries (e.g., doc / tools / meta modules referenced in a go.work file)
 		}
 
-		results, err := tb.scanEntries(ctx, modPath, entries, modBudgets[i])
+		results, err := tb.scanEntries(ctx, mod.path, entries, modBudgets[i])
 		if err != nil { return "", err }
 
 		var modCovered, modTotal uint64
@@ -87,7 +87,7 @@ func (tb *treeBuilder) buildTree(ctx context.Context, progressWriter io.Writer) 
 			modTotal   += res.total
 		}
 
-		rootNode.insert(modPath, sb.String(), modCovered, modTotal)
+		rootNode.insert(mod.path, sb.String(), modCovered, modTotal)
 	}
 
 	return rootNode.renderHTML(&tb.counter), nil
@@ -147,14 +147,18 @@ func (tb *treeBuilder) processEntry(ctx context.Context, st *scanState) (*entryR
 	pkgPath     := path.Join(st.parentPath, srcBasename)
 
 	if isDir {
-		for _, otherMod := range tb.modPaths {
-			if otherMod != st.modPath && pkgPath == otherMod {
+		// skip if this directory is the root of a sibling module:
+		// each module's tree is rendered independently, so descending
+		// would duplicate entries that belong to the other module
+		for _, otherMod := range tb.modules {
+			if otherMod.path != st.modPath && pkgPath == otherMod.path {
 				tb.prog.Report(st.budget, st.entry.Name())
 				return &entryResult{}, nil
 			}
 		}
 		return tb.processDir(ctx, st, pkgPath, srcBasename)
 	}
+
 	return tb.processFile(st, pkgPath, srcBasename)
 }
 

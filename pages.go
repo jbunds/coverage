@@ -288,26 +288,26 @@ func writePostamble(ew *errorWriter, childJSPath string) {
 func (rg *reportGenerator) writeIndexHTMLFile(treeHTML string) error {
 	title := "Go test coverage"
 	var sb strings.Builder
-	if len(rg.modPaths) > 1 {
+	if len(rg.modules) > 1 {
 		sb.WriteString("  <div class=\"dropdown-wrapper\">\n")
 		sb.WriteString("    <input type=\"checkbox\" id=\"modules-menu\"/>\n")
 		sb.WriteString("    <label for=\"modules-menu\" class=\"dropdown-toggle\">modules</label>\n")
 		sb.WriteString("    <div class=\"dropdown-menu\">\n")
-		for _, mod := range rg.modPaths {
+		for _, mod := range rg.modules {
 			sb.WriteString(`      <span data-for="module-`)
-			sb.WriteString(html.EscapeString(normalizeModID(mod)))
+			sb.WriteString(html.EscapeString(normalizeModID(mod.path)))
 			sb.WriteString(`" class="dropdown-link">`)
-			sb.WriteString(html.EscapeString(mod))
+			sb.WriteString(html.EscapeString(mod.path))
 			sb.WriteString("</span>\n")
 		}
 		sb.WriteString("    </div>\n")
 		sb.WriteString("  </div>")
 	} else {
-		title += " // " + rg.modPaths[0]
+		title += " // " + rg.modules[0].path
 		sb.WriteString(`<code><a target="_blank" rel="noopener noreferrer" href="`)
 		sb.WriteString(html.EscapeString(rg.repoURL))
 		sb.WriteString(`">`)
-		sb.WriteString(html.EscapeString(rg.modPaths[0]))
+		sb.WriteString(html.EscapeString(rg.modules[0].path))
 		sb.WriteString(`</a></code>`)
 	}
 

@@ -51,7 +51,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 	const tickInterval = 60 * time.Millisecond
 	elapsed := time.Now()
 
-	for i, goModFile := range rg.goModFiles {
+	for i, mod := range rg.modules {
 		var modPkgPaths []string
 		for p, modIdx := range pkgToMod {
 			if modIdx == i {
@@ -66,7 +66,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 		cfg := &packages.Config{
 			Context:    ctx,
 			Fset:       rg.globalFset,
-			Dir:        filepath.Dir(goModFile),
+			Dir:        filepath.Dir(mod.modFile),
 			BuildFlags: buildFlags,
 			Mode:       packages.NeedName     | // Name, PkgPath
 			            packages.NeedFiles    | // GoFiles, OtherFiles
@@ -148,7 +148,8 @@ func (rg *reportGenerator) assignPkgsToMods(pkgPaths []string) map[string]int {
 	pkgToMod := make(map[string]int, len(pkgPaths))
 	for _, p := range pkgPaths {
 		bestIdx, bestLen := -1, -1
-		for i, modPath := range rg.modPaths {
+		for i, mod := range rg.modules {
+			modPath := mod.path
 			if p == modPath || strings.HasPrefix(p, modPath + "/") {
 				if len(modPath) > bestLen {
 					bestIdx, bestLen = i, len(modPath)

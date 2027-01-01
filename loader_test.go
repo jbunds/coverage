@@ -54,8 +54,7 @@ func TestPrimeCaches(t *testing.T) {
 		name         string
 		tags         string
 		fsys         fs.FS
-		goModFiles   []string
-		modPaths     []string
+		modules      []modSpec
 		profiles     []*cover.Profile
 		pkgLoader    pkgLoader
 		want         map[string]string
@@ -68,8 +67,10 @@ func TestPrimeCaches(t *testing.T) {
 			"github.com/foo/bar":     &fstest.MapFile{Mode: fs.ModeDir},
 			"github.com/foo/bar/boo": &fstest.MapFile{Mode: fs.ModeDir},
 		}},
-		goModFiles: []string{"go.mod"},
-		modPaths:   []string{"github.com/foo/bar"},
+		modules:    []modSpec{{
+			modFile: "go.mod",
+			path:    "github.com/foo/bar",
+		}},
 		profiles:   []*cover.Profile{
 			{FileName: "github.com/foo/bar/baz.go"},
 			{FileName: "github.com/foo/bar/boo/bug.go"},
@@ -92,8 +93,13 @@ func TestPrimeCaches(t *testing.T) {
 			"github.com/foo/bar": &fstest.MapFile{Mode: fs.ModeDir},
 			"github.com/foo/baz": &fstest.MapFile{Mode: fs.ModeDir},
 		}},
-		goModFiles: []string{"go.mod", "other/go.mod"},
-		modPaths:   []string{"github.com/foo/bar", "github.com/foo/baz"},
+		modules:    []modSpec{{
+			modFile: "go.mod",
+			path:    "github.com/foo/bar",
+		}, {
+			modFile: "other/go.mod",
+			path:    "github.com/foo/baz",
+		}},
 		profiles:   []*cover.Profile{
 			{FileName: "github.com/foo/bar/baz.go"},
 			{FileName: "github.com/foo/baz/boo.go"},
@@ -116,8 +122,10 @@ func TestPrimeCaches(t *testing.T) {
 		name:       "build flags propagated when tags set",
 		fsys:       &mockFS{FS: fstest.MapFS{"github.com/foo/bar": &fstest.MapFile{Mode: fs.ModeDir}}},
 		tags:       "integration",
-		goModFiles: []string{"go.mod"},
-		modPaths:   []string{"github.com/foo/bar"},
+		modules:    []modSpec{{
+			modFile: "go.mod",
+			path:    "github.com/foo/bar",
+		}},
 		profiles:   []*cover.Profile{{FileName: "github.com/foo/bar/baz.go"}},
 		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
@@ -133,8 +141,13 @@ func TestPrimeCaches(t *testing.T) {
 			"github.com/foo/bar":         &fstest.MapFile{Mode: fs.ModeDir},
 			"github.com/foo/bar/baz/pkg": &fstest.MapFile{Mode: fs.ModeDir},
 		}},
-		goModFiles: []string{"go.mod", "baz/go.mod"},
-		modPaths:   []string{"github.com/foo/bar", "github.com/foo/bar/baz"},
+		modules:    []modSpec{{
+			modFile: "go.mod",
+			path:    "github.com/foo/bar",
+		}, {
+			modFile: "baz/go.mod",
+			path:    "github.com/foo/bar/baz",
+		}},
 		profiles:   []*cover.Profile{
 			{FileName: "github.com/foo/bar/baz.go"},
 			{FileName: "github.com/foo/bar/baz/pkg/foo.go"},
@@ -159,8 +172,10 @@ func TestPrimeCaches(t *testing.T) {
 		},
 	}, {
 		name:       "packages.Load fails",
-		goModFiles: []string{"go.mod"},
-		modPaths:   []string{"this/will/fail"},
+		modules:    []modSpec{{
+			modFile: "go.mod",
+			path:    "this/will/fail",
+		}},
 		profiles:   []*cover.Profile{{FileName: "this/will/fail/foo.go"}},
 		pkgLoader:  &mockPkgLoader{
 			results: map[string]loadResult{
@@ -175,8 +190,7 @@ func TestPrimeCaches(t *testing.T) {
 			rg := &reportGenerator{
 				warn:        io.Discard,
 				fsys:        &mockFS{FS: tt.fsys},
-				goModFiles:  tt.goModFiles,
-				modPaths:    tt.modPaths,
+				modules:     tt.modules,
 				profiles:    tt.profiles,
 				pkgDirCache: make(map[string]string),
 				globalTypes: make(map[string]*types.Info),

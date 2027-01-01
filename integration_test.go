@@ -26,20 +26,20 @@ func TestIntegrationTest(t *testing.T) {
 	}
 
 	fv := &flagVals{
-		goModFiles:   "go.mod",
+		modFiles:     "go.mod",
 		coverProfile: "testdata/cov.out",
 		outDir:       t.TempDir(),
 	}
 
 	rg, err := newReportGenerator(fv);                                  if  err != nil { t.Fatal(err) }
-	if  err := rg.registerModPaths(fv.goModFiles);                          err != nil { t.Fatal(err) }
+	if  err := rg.registerModPaths(fv.modFiles);                            err != nil { t.Fatal(err) }
 	if  err := rg.primeCaches(t.Context(), "", stdPkgLoader{}, io.Discard); err != nil { t.Fatal(err) }
 	if  err := rg.writeCovHTMLFiles(t.Context(), io.Discard);               err != nil { t.Fatal(err) }
 
-	rg.repoURL = "https://" + rg.modPaths[0] // required by writeIndexHTMLFile
+	rg.repoURL = "https://" + rg.modules[0].path // required by writeIndexHTMLFile
 
 	tb := &treeBuilder{
-		modPaths: rg.modPaths,
+		modules:  rg.modules,
 		outRoot:  rg.outRoot,
 		covState: rg.covState,
 	}
@@ -54,8 +54,8 @@ func TestIntegrationTest(t *testing.T) {
 
 			goldenFile := tt.name + ".html"
 
-			wantPath   := filepath.Join("testdata",     goldenFile)
-			gotPath    := filepath.Join(rg.modPaths[0], goldenFile)
+			wantPath   := filepath.Join("testdata",         goldenFile)
+			gotPath    := filepath.Join(rg.modules[0].path, goldenFile)
 
 			want, err  :=         os.ReadFile(wantPath); if err != nil { t.Fatal(err) } // #nosec G304
 			got,  err  := rg.outRoot.ReadFile( gotPath); if err != nil { t.Fatal(err) }

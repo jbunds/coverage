@@ -9,7 +9,7 @@ import (
 )
 
 type flagVals struct {
-	goModFiles   string
+	modFiles     string
 	coverProfile string
 	outDir       string
 	tags         string
@@ -26,11 +26,11 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 		fmt.Fprintln(fs.Output())
 	}
 
-	var goModFiles, coverProfile, outDir, tags string
-	var noBrowser,  httpServer                 bool
-	var sortOrder                              sortOrder
+	var modFiles,  coverProfile, outDir, tags string
+	var noBrowser, httpServer                 bool
+	var sortOrder                             sortOrder
 
-	fs.StringVar(&goModFiles,   "gomod",        "go.mod", "path to a go.work file or a comma-delimited list of go.mod paths")
+	fs.StringVar(&modFiles,     "gomod",        "go.mod", "path to a go.work file or a comma-delimited list of go.mod paths")
 	fs.StringVar(&coverProfile, "coverprofile", "",       "path to the coverage profile file")
 	fs.StringVar(&outDir,       "outdir",       "",       "path where HTML files will be written")
 	fs.StringVar(&tags,         "tags",         "",       "comma-delimited list of build tags active when the coverage profile was generated")
@@ -62,7 +62,7 @@ func flags(fs *flag.FlagSet, args []string, isChild bool) (*flagVals, error) {
 	}
 
 	fv := &flagVals{
-		goModFiles:   goModFiles,
+		modFiles:     modFiles,
 		coverProfile: coverProfile,
 		outDir:       outDir,
 		tags:         tags,

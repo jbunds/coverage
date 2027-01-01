@@ -289,7 +289,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 	tests := []struct{
 		name          string
 		embeddedFiles fs.FS
-		modPaths      []string
+		modules       []modSpec
 		repoURL       string
 		treeHTML      string
 		wantFiles     map[string]string
@@ -303,7 +303,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"treeHTML:   {{ .TreeHTML   }}"}, "\n"),
 			),
 		}},
-		modPaths:  []string{"github.com/foo/bar"},
+		modules:   []modSpec{{path: "github.com/foo/bar"}},
 		repoURL:   "https://github.com/foo/bar",
 		treeHTML:  "foo",
 		wantFiles: map[string]string{
@@ -322,7 +322,11 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"<div id=\"tree\">\n{{ .TreeHTML }}\n</div>",
 			}, "\n")),
 		}},
-		modPaths:  []string{"github.com/foo/bar", "github.com/baz/boo"},
+		modules: []modSpec{{
+			path: "github.com/foo/bar",
+		}, {
+			path: "github.com/baz/boo",
+		}},
 		treeHTML:  "tree HTML",
 		wantFiles: map[string]string{
 			"index.html": strings.Join([]string{
@@ -351,7 +355,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"{{ .TreeHTML }}"}, "\n"),
 			),
 		}},
-		modPaths:  []string{`github.com/foo/<bar>&"baz"`},
+		modules:   []modSpec{{path: `github.com/foo/<bar>&"baz"`}},
 		repoURL:   `https://github.com/foo/bar?a=1&b="2"`,
 		treeHTML:  "<ul></ul>",
 		wantFiles: map[string]string{
@@ -370,7 +374,11 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 				"{{ .TreeHTML }}",
 			}, "\n")),
 		}},
-		modPaths:  []string{`github.com/foo/<bar>`, `github.com/baz/"boo"&qux`},
+		modules: []modSpec{{
+			path: `github.com/foo/<bar>`,
+		}, {
+			path: `github.com/baz/"boo"&qux`,
+		}},
 		treeHTML:  "<ul></ul>",
 		wantFiles: map[string]string{
 			"index.html": strings.Join([]string{
@@ -388,7 +396,11 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 		},
 	}, {
 		name:          "template.ParseFS fails because index file does not exist",
-		modPaths:      []string{"github.com/foo/bar", "github.com/baz/boo"},
+		modules:      []modSpec{{
+			path: "github.com/foo/bar",
+		}, {
+			path: "github.com/baz/boo",
+		}},
 		embeddedFiles: fstest.MapFS{},
 		wantErr:       fmt.Errorf("cannot parse %q: template: pattern matches no files: `%s`", indexHTML, indexHTML),
 	}}
@@ -401,7 +413,7 @@ func TestWriteIndexHTMLFile(t *testing.T) {
 			rg := &reportGenerator{
 				fsys:          mfs,
 				outRoot:       mfs,
-				modPaths:      tt.modPaths,
+				modules:       tt.modules,
 				repoURL:       tt.repoURL,
 				embeddedFiles: tt.embeddedFiles,
 			}

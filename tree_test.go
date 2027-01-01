@@ -87,7 +87,7 @@ func TestBuildTree(t *testing.T) {
 	tests := []struct{
 		name         string
 		fsys         fs.FS
-		modPaths     []string
+		modules      []modSpec
 		cov          map[string]coverage
 		readDirFails bool
 		want         string
@@ -101,7 +101,8 @@ func TestBuildTree(t *testing.T) {
 			"github.com/user/project/dir/subdir_one/d.go.html": &fstest.MapFile{},
 			"github.com/user/project/dir/subdir_two/e.go.html": &fstest.MapFile{},
 		},
-		cov: map[string]coverage{
+		modules: []modSpec{{path: "github.com/user/project"}},
+		cov:     map[string]coverage{
 			"github.com/user/project/a.go":                {covered: 10, total: 10},
 			"github.com/user/project/dir_one/b.go":        {covered:  7, total: 10},
 			"github.com/user/project/dir_two/c.go":        {covered:  5, total: 10},
@@ -188,11 +189,11 @@ func TestBuildTree(t *testing.T) {
 			`</ul>`,
 		}, "\n"),
 	}, {
-		name:     "escapes HTML in module, directory, and file names",
-		fsys:     fstest.MapFS{`github.com/user/<proj>&"1"/<dir>/a&"b".go.html`: &fstest.MapFile{}},
-		modPaths: []string{`github.com/user/<proj>&"1"`},
-		cov:      map[string]coverage{`github.com/user/<proj>&"1"/<dir>/a&"b".go`: {covered: 1, total: 2}},
-		want:     strings.Join([]string{
+		name:    "escapes HTML in module, directory, and file names",
+		fsys:    fstest.MapFS{`github.com/user/<proj>&"1"/<dir>/a&"b".go.html`: &fstest.MapFile{}},
+		modules: []modSpec{{path: `github.com/user/<proj>&"1"`}},
+		cov:     map[string]coverage{`github.com/user/<proj>&"1"/<dir>/a&"b".go`: {covered: 1, total: 2}},
+		want:    strings.Join([]string{
 			`<ul class="tree">`,
 			`  <li id="tree-item-1">`,
 			`    <input type="checkbox" id="module-tree-item-1"/>`,
@@ -233,6 +234,7 @@ func TestBuildTree(t *testing.T) {
 	}, {
 		name:         "ReadDir fails",
 		fsys:         fstest.MapFS{},
+		modules:      []modSpec{{path: "github.com/user/project"}},
 		readDirFails: true,
 		wantErr:      errors.New("ReadDir failed"),
 	}}
@@ -243,13 +245,9 @@ func TestBuildTree(t *testing.T) {
 				FS:           tt.fsys,
 				readDirFails: tt.readDirFails,
 			}
-			modPaths := tt.modPaths
-			if modPaths == nil {
-				modPaths = []string{"github.com/user/project"}
-			}
 			tb := &treeBuilder{
 				outRoot:  mfs,
-				modPaths: modPaths,
+				modules:  tt.modules,
 				covState: &coverageState{cov: tt.cov},
 			}
 			got, err := tb.buildTree(t.Context(), io.Discard)
@@ -271,7 +269,7 @@ func TestProcessEntry(t *testing.T) {
 		name         string
 		entryName    string
 		mode         fs.FileMode
-		modPaths     []string
+		modules      []modSpec
 		fsys         fs.FS
 		cov          map[string]coverage
 		readDirFails bool
@@ -281,7 +279,7 @@ func TestProcessEntry(t *testing.T) {
 		name:       "succeeds",
 		entryName:  "foo",
 		mode:       fs.ModeDir,
-		modPaths:   []string{"github.com/user/project"},
+		modules:    []modSpec{{path: "github.com/user/project"}},
 		fsys:       fstest.MapFS{
 			"github.com/user/project/foo/bar/baz.go.html": &fstest.MapFile{},
 			"github.com/user/project/foo/boo/hoo.go.html": &fstest.MapFile{},
@@ -331,20 +329,24 @@ func TestProcessEntry(t *testing.T) {
 		name:       "directory is a module boundary: skip without recursing",
 		entryName:  "bar",
 		mode:       fs.ModeDir,
-		modPaths:   []string{"github.com/foo", "github.com/foo/bar"},
+		modules:    []modSpec{{
+			path: "github.com/foo",
+		}, {
+			path: "github.com/foo/bar",
+		}},
 		fsys:       fstest.MapFS{"github.com/foo/bar/pkg/foo.go.html": &fstest.MapFile{}},
 		want:       &entryResult{},
 	}, {
 		name:      "entry is neither DirEntry nor *.go.html file",
 		entryName: "file",
-		modPaths:  []string{"file"},
+		modules:   []modSpec{{path: "file"}},
 		fsys:      fstest.MapFS{"file": &fstest.MapFile{}},
 		want:      &entryResult{},
 	}, {
 		name:         "entry is DirEntry but ReadDir fails",
 		entryName:    "dir",
 		mode:         fs.ModeDir,
-		modPaths:     []string{"dir"},
+		modules:      []modSpec{{path: "dir"}},
 		fsys:         fstest.MapFS{"dir": &fstest.MapFile{Mode: fs.ModeDir}},
 		readDirFails: true,
 		wantErr:      errors.New("ReadDir failed"),
@@ -358,13 +360,13 @@ func TestProcessEntry(t *testing.T) {
 			}
 			tb := &treeBuilder{
 				outRoot:  mfs,
-				modPaths: tt.modPaths,
+				modules:  tt.modules,
 				covState: &coverageState{cov: tt.cov},
 				prog:     prog,
 			}
 			st := &scanState{
-				parentPath: tt.modPaths[0], // walking the first module
-				modPath:    tt.modPaths[0], // walking the first module
+				parentPath: tt.modules[0].path, // walking the first module
+				modPath:    tt.modules[0].path, // walking the first module
 				entry:      fs.FileInfoToDirEntry(&mockFileInfo{name: tt.entryName, mode: tt.mode}),
 			}
 			got, err := tb.processEntry(t.Context(), st)
