@@ -160,7 +160,7 @@ func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 			`<span class="hit"> </span>`          +
 			`<span class="hit call">Outer</span>` +
 			`<span class="hit">()</span>`         + ` ` +
-			`<span class="comment">// mutual recursion: overlapping coverage blocks</span>`}, "\n"),
+			`<span class="comment">// mutual recursion with Outer</span>`}, "\n"),
 	}, {
 		funcIdx:   1,
 		isFuncEnd: true,

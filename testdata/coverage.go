@@ -7,7 +7,7 @@ func Outer() int {
 
 func Inner() int {
 	if false { return 1 }
-	return Outer() // mutual recursion: overlapping coverage blocks
+	return Outer() // mutual recursion with Outer
 }
 
 func init() {
