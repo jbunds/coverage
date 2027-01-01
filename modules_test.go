@@ -328,3 +328,77 @@ func TestResolveRepoURL(t *testing.T) {
 		})
 	}
 }
+
+func TestSplitModFiles(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		in   string
+		want []string
+	}{{
+		name: "single entry",
+		in:   "go.mod",
+		want: []string{"go.mod"},
+	}, {
+		name: "multiple entries",
+		in:   "go.mod,sub/go.mod",
+		want: []string{"go.mod", "sub/go.mod"},
+	}, {
+		name: "whitespace after comma",
+		in:   "go.mod, sub/go.mod",
+		want: []string{"go.mod", "sub/go.mod"},
+	}, {
+		name: "whitespace before comma",
+		in:   "go.mod ,sub/go.mod",
+		want: []string{"go.mod", "sub/go.mod"},
+	}, {
+		name: "whitespace around entry",
+		in:   "  go.mod  ",
+		want: []string{"go.mod"},
+	}, {
+		name: "empty string",
+		in:   "",
+		want: []string{},
+	}, {
+		name: "only commas",
+		in:   ",",
+		want: []string{},
+	}, {
+		name: "only whitespace",
+		in:   "   ",
+		want: []string{},
+	}, {
+		name: "double comma",
+		in:   "go.mod,,sub/go.mod",
+		want: []string{"go.mod", "sub/go.mod"},
+	}, {
+		name: "leading comma",
+		in:   ",go.mod",
+		want: []string{"go.mod"},
+	}, {
+		name: "trailing comma",
+		in:   "go.mod,",
+		want: []string{"go.mod"},
+	}, {
+		name: "redundant dot segment",
+		in:   "./go.mod",
+		want: []string{"go.mod"},
+	}, {
+		name: "redundant separator",
+		in:   "sub//go.mod",
+		want: []string{"sub/go.mod"},
+	}, {
+		name: "trailing slash",
+		in:   "sub/go.mod/",
+		want: []string{"sub/go.mod"},
+	}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := splitModFiles(tt.in)
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("splitModFiles(%q) mismatch (-want +got):\n%s", tt.in, diff)
+			}
+		})
+	}
+}

@@ -200,17 +200,21 @@
   </div>
 </div>
 <div class="line" data-line="172"></div>
-<div class="line" data-line="173"><span class="comment">// splitModFiles splits the comma-delimited list of</span></div>
-<div class="line" data-line="174"><span class="comment">// user-specified go.mod files into a string slice.</span></div>
+<div class="line" data-line="173"><span class="comment">// splitModFiles splits the comma-delimited list of user-specified</span></div>
+<div class="line" data-line="174"><span class="comment">// go.mod files, trims whitespace from each entry, drops empty</span></div>
+<div class="line" data-line="175"><span class="comment">// entries, and returns the cleaned paths.</span></div>
 <div class="func"><input type="checkbox" id="func-5" checked/>
-  <label for="func-5" class="line" data-line="175"><span class="kw">func</span> <span class="call">splitModFiles</span>(<span class="arg">s</span> <span class="type">string</span>) []<span class="type">string</span> {</label>
+  <label for="func-5" class="line" data-line="176"><span class="kw">func</span> <span class="call">splitModFiles</span>(<span class="arg">s</span> <span class="type">string</span>) []<span class="type">string</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="176"><span class="hit">	files </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Split</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">, </span><span class="hit string">&#34;,&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="177"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, f </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> files </span>{</div>
-    <div class="line" data-line="178"><span class="hit">		files[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Clean</span><span class="hit">(f)</span></div>
-    <div class="line" data-line="179">	}</div>
-    <div class="line" data-line="180"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> files</span></div>
-    <div class="line" data-line="181">}</div>
+    <div class="line" data-line="177"><span class="hit">	parts </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Split</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">, </span><span class="hit string">&#34;,&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="178"><span class="hit">	files </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit call">make</span><span class="hit">([]</span><span class="hit type">string</span><span class="hit">, </span><span class="hit number">0</span><span class="hit">, </span><span class="hit call">len</span><span class="hit">(parts))</span></div>
+    <div class="line" data-line="179"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> _, f </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> parts </span>{</div>
+    <div class="line" data-line="180"><span class="hit">		f </span><span class="hit oper">=</span><span class="hit"> strings.</span><span class="hit call">TrimSpace</span><span class="hit">(f)</span></div>
+    <div class="line" data-line="181"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> f </span><span class="hit oper">==</span><span class="hit"> </span><span class="hit string">&#34;&#34;</span><span class="hit"> { </span><span class="hit kw">continue</span> }</div>
+    <div class="line" data-line="182"><span class="hit">		files </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit call">append</span><span class="hit">(files, filepath.</span><span class="hit call">Clean</span><span class="hit">(f))</span></div>
+    <div class="line" data-line="183">	}</div>
+    <div class="line" data-line="184"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> files</span></div>
+    <div class="line" data-line="185">}</div>
   </div>
 </div>
 <script src="../../../child.js"></script>

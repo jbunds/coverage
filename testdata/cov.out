@@ -227,9 +227,11 @@ github.com/jbunds/coverage/modules.go:163.3,164.1 1 1
 github.com/jbunds/coverage/modules.go:166.2,166.25 1 1
 github.com/jbunds/coverage/modules.go:167.3,168.1 1 0
 github.com/jbunds/coverage/modules.go:170.2,170.35 1 1
-github.com/jbunds/coverage/modules.go:176.2,177.26 2 1
-github.com/jbunds/coverage/modules.go:178.3,179.1 1 1
-github.com/jbunds/coverage/modules.go:180.2,180.14 1 1
+github.com/jbunds/coverage/modules.go:177.2,179.26 3 1
+github.com/jbunds/coverage/modules.go:180.3,181.14 2 1
+github.com/jbunds/coverage/modules.go:181.16,181.24 1 1
+github.com/jbunds/coverage/modules.go:182.3,182.43 1 1
+github.com/jbunds/coverage/modules.go:184.2,184.14 1 1
 github.com/jbunds/coverage/pages.go:31.2,31.34 1 1
 github.com/jbunds/coverage/pages.go:31.36,31.48 1 0
 github.com/jbunds/coverage/pages.go:33.2,35.1 2 1

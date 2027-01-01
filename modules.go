@@ -170,12 +170,16 @@ func (rg *reportGenerator) readModPath(modFile string) (string, error) {
 	return goMod.Module.Mod.Path, nil
 }
 
-// splitModFiles splits the comma-delimited list of
-// user-specified go.mod files into a string slice.
+// splitModFiles splits the comma-delimited list of user-specified
+// go.mod files, trims whitespace from each entry, drops empty
+// entries, and returns the cleaned paths.
 func splitModFiles(s string) []string {
-	files := strings.Split(s, ",")
-	for i, f := range files {
-		files[i] = filepath.Clean(f)
+	parts := strings.Split(s, ",")
+	files := make([]string, 0, len(parts))
+	for _, f := range parts {
+		f = strings.TrimSpace(f)
+		if f == "" { continue }
+		files = append(files, filepath.Clean(f))
 	}
 	return files
 }
