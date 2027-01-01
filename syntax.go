@@ -252,8 +252,7 @@ func (c *syntaxClassifier) visitInterfaceType(x *ast.InterfaceType) {
 	}
 }
 
-// registerFieldList indexes parameter/receiver names
-// and type expressions from a FieldList.
+// registerFieldList indexes parameter and receiver names from a FieldList.
 //
 // If trackActive is true, declared variables are also recorded
 // in activeParams for classifying variable references.
