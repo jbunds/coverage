@@ -98,6 +98,10 @@ func (rg *reportGenerator) resolveRepoURL(ctx context.Context, runner runner) {
 		}
 		originURL = u.Scheme + "://" + u.Host + u.Path   // preserve port (same protocol)
 		if u.Scheme != "http" && u.Scheme != "https" {
+			if u.Scheme == "file" || u.Hostname() == "" {
+				rg.repoURL = "https://" + rg.modules[0].path
+				return
+			}
 			originURL = "https://" + u.Hostname() + u.Path // drop port (different protocol)
 		}
 	} else { // SCP-style: user@host:path (no scheme)

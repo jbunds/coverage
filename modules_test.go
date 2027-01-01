@@ -231,6 +231,11 @@ func TestResolveRepoURL(t *testing.T) {
 		runner:  &mockRunner{outputs: []mockOutput{{stdout: "github.com:foo/bar.git"}}},
 		want:    "https://github.com/foo/bar",
 	}, {
+		name:    "scp: vanity import path",
+		modules: []modSpec{{modFile: "go.mod", path: "k8s.io/kubernetes"}},
+		runner:  &mockRunner{outputs: []mockOutput{{stdout: "git@github.com:kubernetes/kubernetes.git"}}},
+		want:    "https://github.com/kubernetes/kubernetes",
+	}, {
 		name:    "scp: local path",
 		modules: []modSpec{{modFile: "go.mod", path: "github.com/foo/bar"}},
 		runner:  &mockRunner{outputs: []mockOutput{{stdout: "/srv/repos/foo"}}},
@@ -258,6 +263,11 @@ func TestResolveRepoURL(t *testing.T) {
 		runner:  &mockRunner{outputs: []mockOutput{{stdout: "https://git.internal:8443/org/repo.git"}}},
 		want:    "https://git.internal:8443/org/repo",
 	}, {
+		name:    "https: vanity import path",
+		modules: []modSpec{{modFile: "go.mod", path: "k8s.io/kubernetes"}},
+		runner:  &mockRunner{outputs: []mockOutput{{stdout: "https://github.com/kubernetes/kubernetes.git"}}},
+		want:    "https://github.com/kubernetes/kubernetes",
+	}, {
 		name:    "http: not upgraded",
 		modules: []modSpec{{modFile: "go.mod", path: "github.com/foo/bar"}},
 		runner:  &mockRunner{outputs: []mockOutput{{stdout: "http://github.com/foo/bar.git"}}},
@@ -276,6 +286,11 @@ func TestResolveRepoURL(t *testing.T) {
 		name:    "git://: standard",
 		modules: []modSpec{{modFile: "go.mod", path: "github.com/foo/bar"}},
 		runner:  &mockRunner{outputs: []mockOutput{{stdout: "git://github.com/foo/bar.git"}}},
+		want:    "https://github.com/foo/bar",
+	}, {
+		name:    "file: local bare repo",
+		modules: []modSpec{{modFile: "go.mod", path: "github.com/foo/bar"}},
+		runner:  &mockRunner{outputs: []mockOutput{{stdout: "file:///srv/repos/foo/bar.git"}}},
 		want:    "https://github.com/foo/bar",
 	}, {
 		name:    "suffix: trailing /",

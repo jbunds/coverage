@@ -118,95 +118,99 @@
     <div class="line" data-line="98">		}</div>
     <div class="line" data-line="99"><span class="hit">		originURL </span><span class="hit oper">=</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Host</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span><span class="hit">   </span><span class="hit comment">// preserve port (same protocol)</span></div>
     <div class="line" data-line="100"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit string">&#34;http&#34;</span><span class="hit"> </span><span class="hit oper">&amp;&amp;</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit string">&#34;https&#34;</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="101"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit call">Hostname</span><span class="hit">() </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span><span class="hit"> </span><span class="hit comment">// drop port (different protocol)</span></div>
-    <div class="line" data-line="102">		}</div>
-    <div class="line" data-line="103">	} <span class="kw">else</span> { <span class="comment">// SCP-style: user@host:path (no scheme)</span></div>
-    <div class="line" data-line="104"><span class="hit">		atIdx </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">LastIndex</span><span class="hit">(originURL, </span><span class="hit string">&#34;@&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="105"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> atIdx </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit number">1</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="106"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> originURL[atIdx </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">:]</span></div>
-    <div class="line" data-line="107">		}</div>
-    <div class="line" data-line="108"><span class="hit">		colonIdx </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Index</span><span class="hit">(originURL, </span><span class="hit string">&#34;:&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="109"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> colonIdx </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit number">1</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="110"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> originURL[:colonIdx] </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;/&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> originURL[colonIdx </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">:]</span></div>
-    <div class="line" data-line="111">		} <span class="kw">else</span> {</div>
-    <div class="line" data-line="112"><span class="hit">			</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">modules</span><span class="hit">[</span><span class="hit number">0</span><span class="hit">].</span><span class="hit field">path</span><span class="hit"> </span><span class="hit comment">// local path (e.g., /srv/repos/foo) - not a valid URL</span></div>
-    <div class="line" data-line="113"><span class="hit">			</span><span class="hit kw">return</span></div>
-    <div class="line" data-line="114">		}</div>
-    <div class="line" data-line="115">	}</div>
-    <div class="line" data-line="116"></div>
-    <div class="line" data-line="117"><span class="hit">	</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(originURL, </span><span class="hit string">&#34;/&#34;</span><span class="hit">), </span><span class="hit string">&#34;.git&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="118">}</div>
+    <div class="line" data-line="101"><span class="hit">			</span><span class="hit kw">if</span><span class="hit"> u.</span><span class="hit field">Scheme</span><span class="hit"> </span><span class="hit oper">==</span><span class="hit"> </span><span class="hit string">&#34;file&#34;</span><span class="hit"> </span><span class="hit oper">||</span><span class="hit"> u.</span><span class="hit call">Hostname</span><span class="hit">() </span><span class="hit oper">==</span><span class="hit"> </span><span class="hit string">&#34;&#34;</span><span class="hit"> </span>{</div>
+    <div class="line" data-line="102"><span class="hit">				</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">modules</span><span class="hit">[</span><span class="hit number">0</span><span class="hit">].</span><span class="hit field">path</span></div>
+    <div class="line" data-line="103"><span class="hit">				</span><span class="hit kw">return</span></div>
+    <div class="line" data-line="104">			}</div>
+    <div class="line" data-line="105"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit call">Hostname</span><span class="hit">() </span><span class="hit oper">+</span><span class="hit"> u.</span><span class="hit field">Path</span> <span class="comment">// drop port (different protocol)</span></div>
+    <div class="line" data-line="106">		}</div>
+    <div class="line" data-line="107">	} <span class="kw">else</span> { <span class="comment">// SCP-style: user@host:path (no scheme)</span></div>
+    <div class="line" data-line="108"><span class="hit">		atIdx </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">LastIndex</span><span class="hit">(originURL, </span><span class="hit string">&#34;@&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="109"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> atIdx </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit number">1</span><span class="hit"> </span>{</div>
+    <div class="line" data-line="110"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> originURL[atIdx </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">:]</span></div>
+    <div class="line" data-line="111">		}</div>
+    <div class="line" data-line="112"><span class="hit">		colonIdx </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Index</span><span class="hit">(originURL, </span><span class="hit string">&#34;:&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="113"><span class="hit">		</span><span class="hit kw">if</span><span class="hit"> colonIdx </span><span class="hit oper">!=</span><span class="hit"> </span><span class="hit oper">-</span><span class="hit number">1</span><span class="hit"> </span>{</div>
+    <div class="line" data-line="114"><span class="hit">			originURL </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> originURL[:colonIdx] </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit string">&#34;/&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> originURL[colonIdx </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit number">1</span><span class="hit">:]</span></div>
+    <div class="line" data-line="115">		} <span class="kw">else</span> {</div>
+    <div class="line" data-line="116"><span class="hit">			</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit string">&#34;https://&#34;</span><span class="hit"> </span><span class="hit oper">+</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">modules</span><span class="hit">[</span><span class="hit number">0</span><span class="hit">].</span><span class="hit field">path</span><span class="hit"> </span><span class="hit comment">// local path (e.g., /srv/repos/foo) - not a valid URL</span></div>
+    <div class="line" data-line="117"><span class="hit">			</span><span class="hit kw">return</span></div>
+    <div class="line" data-line="118">		}</div>
+    <div class="line" data-line="119">	}</div>
+    <div class="line" data-line="120"></div>
+    <div class="line" data-line="121"><span class="hit">	</span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">repoURL</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(strings.</span><span class="hit call">TrimSuffix</span><span class="hit">(originURL, </span><span class="hit string">&#34;/&#34;</span><span class="hit">), </span><span class="hit string">&#34;.git&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="122">}</div>
   </div>
 </div>
-<div class="line" data-line="119"></div>
-<div class="line" data-line="120"><span class="comment">// goModPaths returns the paths of the go.mod files associated with file.</span></div>
-<div class="line" data-line="121"><span class="comment">//</span></div>
-<div class="line" data-line="122"><span class="comment">// If file is a go.work file, it returns the path to the go.mod file of</span></div>
-<div class="line" data-line="123"><span class="comment">// each module in its use directives; otherwise it returns file itself.</span></div>
+<div class="line" data-line="123"></div>
+<div class="line" data-line="124"><span class="comment">// goModPaths returns the paths of the go.mod files associated with file.</span></div>
+<div class="line" data-line="125"><span class="comment">//</span></div>
+<div class="line" data-line="126"><span class="comment">// If file is a go.work file, it returns the path to the go.mod file of</span></div>
+<div class="line" data-line="127"><span class="comment">// each module in its use directives; otherwise it returns file itself.</span></div>
 <div class="func"><input type="checkbox" id="func-3" checked/>
-  <label for="func-3" class="line" data-line="124"><span class="kw">func</span> (<span class="arg">rg</span> <span class="oper">*</span><span class="type">reportGenerator</span>) <span class="call">goModPaths</span>(<span class="arg">file</span> <span class="type">string</span>) ([]<span class="type">string</span>, <span class="type">error</span>) {</label>
+  <label for="func-3" class="line" data-line="128"><span class="kw">func</span> (<span class="arg">rg</span> <span class="oper">*</span><span class="type">reportGenerator</span>) <span class="call">goModPaths</span>(<span class="arg">file</span> <span class="type">string</span>) ([]<span class="type">string</span>, <span class="type">error</span>) {</label>
   <div class="func-body">
-    <div class="line" data-line="125"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit oper">!</span><span class="hit">strings.</span><span class="hit call">HasSuffix</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">, </span><span class="hit string">&#34;.work&#34;</span><span class="hit">) </span>{</div>
-    <div class="line" data-line="126"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> []</span><span class="hit type">string</span><span class="hit">{</span><span class="hit arg">file</span><span class="hit">}, nil</span></div>
-    <div class="line" data-line="127">	}</div>
-    <div class="line" data-line="128"></div>
-    <div class="line" data-line="129"><span class="hit">	data, err </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">fsys</span><span class="hit">.</span><span class="hit call">ReadFile</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">)</span></div>
-    <div class="line" data-line="130"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="131"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> nil, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot read %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">file</span><span class="hit">, err)</span></div>
-    <div class="line" data-line="132">	}</div>
-    <div class="line" data-line="133"></div>
-    <div class="line" data-line="134"><span class="hit">	workFile, err </span><span class="hit oper">:=</span><span class="hit"> modfile.</span><span class="hit call">ParseWork</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">, data, nil)</span></div>
-    <div class="line" data-line="135"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="136"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> nil, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot parse %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">file</span><span class="hit">, err)</span></div>
-    <div class="line" data-line="137">	}</div>
-    <div class="line" data-line="138"></div>
-    <div class="line" data-line="139"><span class="hit">	paths </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit call">make</span><span class="hit">([]</span><span class="hit type">string</span><span class="hit">, </span><span class="hit call">len</span><span class="hit">(workFile.</span><span class="hit field">Use</span><span class="hit">))</span></div>
-    <div class="line" data-line="140"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, use </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> workFile.</span><span class="hit field">Use</span><span class="hit"> </span>{</div>
-    <div class="line" data-line="141"><span class="hit">		paths[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Join</span><span class="hit">(filepath.</span><span class="hit call">Dir</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">), use.</span><span class="hit field">Path</span><span class="hit">, </span><span class="hit string">&#34;go.mod&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="142">	}</div>
-    <div class="line" data-line="143"></div>
-    <div class="line" data-line="144"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> paths, nil</span></div>
-    <div class="line" data-line="145">}</div>
+    <div class="line" data-line="129"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> </span><span class="hit oper">!</span><span class="hit">strings.</span><span class="hit call">HasSuffix</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">, </span><span class="hit string">&#34;.work&#34;</span><span class="hit">) </span>{</div>
+    <div class="line" data-line="130"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> []</span><span class="hit type">string</span><span class="hit">{</span><span class="hit arg">file</span><span class="hit">}, nil</span></div>
+    <div class="line" data-line="131">	}</div>
+    <div class="line" data-line="132"></div>
+    <div class="line" data-line="133"><span class="hit">	data, err </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">fsys</span><span class="hit">.</span><span class="hit call">ReadFile</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">)</span></div>
+    <div class="line" data-line="134"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="135"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> nil, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot read %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">file</span><span class="hit">, err)</span></div>
+    <div class="line" data-line="136">	}</div>
+    <div class="line" data-line="137"></div>
+    <div class="line" data-line="138"><span class="hit">	workFile, err </span><span class="hit oper">:=</span><span class="hit"> modfile.</span><span class="hit call">ParseWork</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">, data, nil)</span></div>
+    <div class="line" data-line="139"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="140"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> nil, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot parse %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">file</span><span class="hit">, err)</span></div>
+    <div class="line" data-line="141">	}</div>
+    <div class="line" data-line="142"></div>
+    <div class="line" data-line="143"><span class="hit">	paths </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit call">make</span><span class="hit">([]</span><span class="hit type">string</span><span class="hit">, </span><span class="hit call">len</span><span class="hit">(workFile.</span><span class="hit field">Use</span><span class="hit">))</span></div>
+    <div class="line" data-line="144"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, use </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> workFile.</span><span class="hit field">Use</span><span class="hit"> </span>{</div>
+    <div class="line" data-line="145"><span class="hit">		paths[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Join</span><span class="hit">(filepath.</span><span class="hit call">Dir</span><span class="hit">(</span><span class="hit arg">file</span><span class="hit">), use.</span><span class="hit field">Path</span><span class="hit">, </span><span class="hit string">&#34;go.mod&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="146">	}</div>
+    <div class="line" data-line="147"></div>
+    <div class="line" data-line="148"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> paths, nil</span></div>
+    <div class="line" data-line="149">}</div>
   </div>
 </div>
-<div class="line" data-line="146"></div>
-<div class="line" data-line="147"><span class="comment">// readModPath parses the go.mod file at modFile and returns its module path.</span></div>
-<div class="line" data-line="148"><span class="comment">//</span></div>
-<div class="line" data-line="149"><span class="comment">// It returns an error if the file cannot be read or parsed, or if it</span></div>
-<div class="line" data-line="150"><span class="comment">// contains no module directive.</span></div>
+<div class="line" data-line="150"></div>
+<div class="line" data-line="151"><span class="comment">// readModPath parses the go.mod file at modFile and returns its module path.</span></div>
+<div class="line" data-line="152"><span class="comment">//</span></div>
+<div class="line" data-line="153"><span class="comment">// It returns an error if the file cannot be read or parsed, or if it</span></div>
+<div class="line" data-line="154"><span class="comment">// contains no module directive.</span></div>
 <div class="func"><input type="checkbox" id="func-4" checked/>
-  <label for="func-4" class="line" data-line="151"><span class="kw">func</span> (<span class="arg">rg</span> <span class="oper">*</span><span class="type">reportGenerator</span>) <span class="call">readModPath</span>(<span class="arg">modFile</span> <span class="type">string</span>) (<span class="type">string</span>, <span class="type">error</span>) {</label>
+  <label for="func-4" class="line" data-line="155"><span class="kw">func</span> (<span class="arg">rg</span> <span class="oper">*</span><span class="type">reportGenerator</span>) <span class="call">readModPath</span>(<span class="arg">modFile</span> <span class="type">string</span>) (<span class="type">string</span>, <span class="type">error</span>) {</label>
   <div class="func-body">
-    <div class="line" data-line="152"><span class="hit">	data, err </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">fsys</span><span class="hit">.</span><span class="hit call">ReadFile</span><span class="hit">(</span><span class="hit arg">modFile</span><span class="hit">)</span></div>
-    <div class="line" data-line="153"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="154"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit string">&#34;&#34;</span><span class="hit">, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot read %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">modFile</span><span class="hit">, err)</span></div>
-    <div class="line" data-line="155">	}</div>
-    <div class="line" data-line="156"></div>
-    <div class="line" data-line="157"><span class="hit">	goMod, err </span><span class="hit oper">:=</span><span class="hit"> modfile.</span><span class="hit call">Parse</span><span class="hit">(</span><span class="hit arg">modFile</span><span class="hit">, data, nil)</span></div>
-    <div class="line" data-line="158"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="159"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit string">&#34;&#34;</span><span class="hit">, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot parse %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">modFile</span><span class="hit">, err)</span></div>
-    <div class="line" data-line="160">	}</div>
-    <div class="line" data-line="161"></div>
-    <div class="line" data-line="162"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> goMod.</span><span class="hit field">Module</span><span class="hit"> </span><span class="hit oper">==</span><span class="hit"> nil </span>{</div>
-    <div class="line" data-line="163"><span class="miss">		</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss string">&#34;&#34;</span><span class="miss">, fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;%q contains no module directive&#34;</span><span class="miss">, </span><span class="miss arg">modFile</span><span class="miss">)</span></div>
+    <div class="line" data-line="156"><span class="hit">	data, err </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit arg">rg</span><span class="hit">.</span><span class="hit field">fsys</span><span class="hit">.</span><span class="hit call">ReadFile</span><span class="hit">(</span><span class="hit arg">modFile</span><span class="hit">)</span></div>
+    <div class="line" data-line="157"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="158"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit string">&#34;&#34;</span><span class="hit">, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot read %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">modFile</span><span class="hit">, err)</span></div>
+    <div class="line" data-line="159">	}</div>
+    <div class="line" data-line="160"></div>
+    <div class="line" data-line="161"><span class="hit">	goMod, err </span><span class="hit oper">:=</span><span class="hit"> modfile.</span><span class="hit call">Parse</span><span class="hit">(</span><span class="hit arg">modFile</span><span class="hit">, data, nil)</span></div>
+    <div class="line" data-line="162"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> err </span><span class="hit oper">!=</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="163"><span class="hit">		</span><span class="hit kw">return</span><span class="hit"> </span><span class="hit string">&#34;&#34;</span><span class="hit">, fmt.</span><span class="hit call">Errorf</span><span class="hit">(</span><span class="hit string">&#34;cannot parse %q: %w&#34;</span><span class="hit">, </span><span class="hit arg">modFile</span><span class="hit">, err)</span></div>
     <div class="line" data-line="164">	}</div>
     <div class="line" data-line="165"></div>
-    <div class="line" data-line="166"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> goMod.</span><span class="hit field">Module</span><span class="hit">.</span><span class="hit field">Mod</span><span class="hit">.</span><span class="hit field">Path</span><span class="hit">, nil</span></div>
-    <div class="line" data-line="167">}</div>
+    <div class="line" data-line="166"><span class="hit">	</span><span class="hit kw">if</span><span class="hit"> goMod.</span><span class="hit field">Module</span><span class="hit"> </span><span class="hit oper">==</span><span class="hit"> nil </span>{</div>
+    <div class="line" data-line="167"><span class="miss">		</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss string">&#34;&#34;</span><span class="miss">, fmt.</span><span class="miss call">Errorf</span><span class="miss">(</span><span class="miss string">&#34;%q contains no module directive&#34;</span><span class="miss">, </span><span class="miss arg">modFile</span><span class="miss">)</span></div>
+    <div class="line" data-line="168">	}</div>
+    <div class="line" data-line="169"></div>
+    <div class="line" data-line="170"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> goMod.</span><span class="hit field">Module</span><span class="hit">.</span><span class="hit field">Mod</span><span class="hit">.</span><span class="hit field">Path</span><span class="hit">, nil</span></div>
+    <div class="line" data-line="171">}</div>
   </div>
 </div>
-<div class="line" data-line="168"></div>
-<div class="line" data-line="169"><span class="comment">// splitModFiles splits the comma-delimited list of</span></div>
-<div class="line" data-line="170"><span class="comment">// user-specified go.mod files into a string slice.</span></div>
+<div class="line" data-line="172"></div>
+<div class="line" data-line="173"><span class="comment">// splitModFiles splits the comma-delimited list of</span></div>
+<div class="line" data-line="174"><span class="comment">// user-specified go.mod files into a string slice.</span></div>
 <div class="func"><input type="checkbox" id="func-5" checked/>
-  <label for="func-5" class="line" data-line="171"><span class="kw">func</span> <span class="call">splitModFiles</span>(<span class="arg">s</span> <span class="type">string</span>) []<span class="type">string</span> {</label>
+  <label for="func-5" class="line" data-line="175"><span class="kw">func</span> <span class="call">splitModFiles</span>(<span class="arg">s</span> <span class="type">string</span>) []<span class="type">string</span> {</label>
   <div class="func-body">
-    <div class="line" data-line="172"><span class="hit">	files </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Split</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">, </span><span class="hit string">&#34;,&#34;</span><span class="hit">)</span></div>
-    <div class="line" data-line="173"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, f </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> files </span>{</div>
-    <div class="line" data-line="174"><span class="hit">		files[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Clean</span><span class="hit">(f)</span></div>
-    <div class="line" data-line="175">	}</div>
-    <div class="line" data-line="176"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> files</span></div>
-    <div class="line" data-line="177">}</div>
+    <div class="line" data-line="176"><span class="hit">	files </span><span class="hit oper">:=</span><span class="hit"> strings.</span><span class="hit call">Split</span><span class="hit">(</span><span class="hit arg">s</span><span class="hit">, </span><span class="hit string">&#34;,&#34;</span><span class="hit">)</span></div>
+    <div class="line" data-line="177"><span class="hit">	</span><span class="hit kw">for</span><span class="hit"> i, f </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit kw">range</span><span class="hit"> files </span>{</div>
+    <div class="line" data-line="178"><span class="hit">		files[i] </span><span class="hit oper">=</span><span class="hit"> filepath.</span><span class="hit call">Clean</span><span class="hit">(f)</span></div>
+    <div class="line" data-line="179">	}</div>
+    <div class="line" data-line="180"><span class="hit">	</span><span class="hit kw">return</span><span class="hit"> files</span></div>
+    <div class="line" data-line="181">}</div>
   </div>
 </div>
 <script src="../../../child.js"></script>
