@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
-	"go/importer"
 	"go/parser"
 	"go/token"
 	"go/types"
@@ -245,8 +244,7 @@ func TestWriteCovHTMLFiles(t *testing.T) {
 				if tt.skipSeedASTCache { continue }
 				src, err           := fs.ReadFile(tt.fsys, prof.FileName);                              if err != nil { continue } // SUT will yield an error on its own read
 				fileAST, err       := parser.ParseFile(fset, prof.FileName, src, parser.ParseComments); if err != nil { t.Fatal(err) }
-				pkg                := types.NewPackage(fileAST.Name.Name, fileAST.Name.Name)
-				typs[prof.FileName] = newTypeInfo(t, fset, pkg, []*ast.File{fileAST})
+				typs[prof.FileName] = minimalTypeInfo(fileAST)
 				asts[prof.FileName] = fileAST
 			}
 
@@ -559,20 +557,34 @@ func TestSeedMissingASTs(t *testing.T) {
 	}
 }
 
-func newTypeInfo(t *testing.T, fset *token.FileSet, pkg *types.Package, files []*ast.File) *types.Info {
-	t.Helper()
+func minimalTypeInfo(file *ast.File) *types.Info {
 	info := &types.Info{
-		Defs:       make(map[*ast.Ident       ]types.Object),
-		Uses:       make(map[*ast.Ident       ]types.Object),
-		Types:      make(map[ast.Expr         ]types.TypeAndValue),
-		Instances:  make(map[*ast.Ident       ]types.Instance),
-		Implicits:  make(map[ast.Node         ]types.Object),
-		Selections: make(map[*ast.SelectorExpr]*types.Selection),
-		Scopes:     make(map[ast.Node         ]*types.Scope),
+		Defs: make(map[*ast.Ident]types.Object),
+		Uses: make(map[*ast.Ident]types.Object),
 	}
-	if err := types.NewChecker(&types.Config{
-		Importer: importer.ForCompiler(fset, "source", nil)}, fset, pkg, info).Files(files); err != nil {
-		t.Fatal(err)
-	}
+	pkg := types.NewPackage(file.Name.Name, file.Name.Name)
+
+	ast.Inspect(file, func(n ast.Node) bool { // Inspect guarantees parent-before-child visit order
+		switch node := n.(type) {
+		case *ast.FuncDecl:
+			fn := types.NewFunc(0, pkg, node.Name.Name, nil)
+			info.Defs[node.Name] = fn // definition, not use
+		case *ast.CallExpr: // always visited before its Fun
+			if se, ok := node.Fun.(*ast.SelectorExpr); ok {
+				info.Uses[se.Sel] = types.NewFunc(0, pkg, se.Sel.Name, nil)
+			}
+		case *ast.SelectorExpr: // if not already set by the CallExpr handler, it's a non-call access
+			if _, done := info.Uses[node.Sel]; !done {
+				info.Uses[node.Sel] = types.NewVar(0, nil, node.Sel.Name, nil)
+			}
+		case *ast.Ident:
+			if obj := types.Universe.Lookup(node.Name); obj != nil {
+				if _, ok := obj.(*types.TypeName); ok {
+					info.Uses[node] = obj
+				}
+			}
+		}
+		return true
+	})
 	return info
 }
