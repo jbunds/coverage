@@ -107,6 +107,8 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 		totalASTFiles += modASTFiles
 	}
 
+	pkgsProg.Close()
+
 	astsProg := progress.New(ctx, uint64(totalASTFiles), progressWriter)
 	defer astsProg.Close()
 
