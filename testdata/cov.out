@@ -600,7 +600,7 @@ github.com/jbunds/coverage/syntax.go:171.4,171.22 1 1
 github.com/jbunds/coverage/syntax.go:173.5,174.11 2 1
 github.com/jbunds/coverage/syntax.go:176.5,176.11 1 1
 github.com/jbunds/coverage/syntax.go:178.5,179.11 2 1
-github.com/jbunds/coverage/syntax.go:183.2,183.31 1 0
+github.com/jbunds/coverage/syntax.go:183.2,183.31 1 1
 github.com/jbunds/coverage/syntax.go:187.2,187.23 1 1
 github.com/jbunds/coverage/syntax.go:187.25,187.33 1 1
 github.com/jbunds/coverage/syntax.go:188.2,188.47 1 1

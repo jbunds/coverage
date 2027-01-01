@@ -3,6 +3,8 @@ package main
 import (
 	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -35,31 +37,158 @@ func TestAnnotateSourceNilTypeInfo(t *testing.T) {
 
 	got  := annotateSource(fileAST, file, src, nil, profile)
 	want := []annotatedLine{{
+		funcIdx: -1,
 		text:    `<span class="kw">package</span> pkg`,
-		funcIdx: -1,
 	}, {
 		funcIdx: -1,
 	}, {
-		text:    `<span class="kw">func</span>`  +
-		         ` `                             +
-		         `<span class="call">foo</span>` +
-		         `() int {`,
-		funcIdx: 0,
+		text: `<span class="kw">func</span>`  +
+		      ` `                             +
+		      `<span class="call">foo</span>` +
+		      `() int {`,
 	}, {
-		text:    `<span class="hit">	</span>`        +
-		         `<span class="hit kw">return</span>` +
-		         `<span class="hit"> </span>`         +
-		         `<span class="hit number">0</span>`,
-		funcIdx: 0,
+		text: `<span class="hit">	</span>`         +
+		      `<span class="hit kw">return</span>` +
+		      `<span class="hit"> </span>`         +
+		      `<span class="hit number">0</span>`,
 	}, {
 		text:      "}",
-		funcIdx:   0,
 		isFuncEnd: true,
 	}}
 
 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(annotatedLine{})); diff != "" {
 		t.Errorf("annotateSource(nil, ...) mismatch (-want +got):\n%s", diff)
 	}
+}
+
+func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
+	t.Parallel()
+	srcPath  := "testdata/coverage.go"
+	src, err := os.ReadFile(srcPath)
+	if err != nil { t.Fatal(err) }
+	fset         := token.NewFileSet()
+	fileAST, err := parser.ParseFile(fset, filepath.Base(srcPath), src, 0)
+	if err != nil { t.Fatal(err) }
+	file := fset.File(fileAST.Pos())
+
+	profile := &cover.Profile{
+		FileName: srcPath,
+		Blocks:   []cover.ProfileBlock{{
+			StartLine:  4, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:4.2,4.10 1 1
+			EndLine:    4, EndCol:   10,
+			NumStmt:    1, Count:     1,
+		}, {
+			StartLine:  4, StartCol: 12, // github.com/jbunds/coverage/testdata/coverage.go:4.12,4.28 1 1
+			EndLine:    4, EndCol:   28,
+			NumStmt:    1, Count:     1,
+		}, {
+			StartLine:  5, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:5.2,5.10 1 1
+			EndLine:    5, EndCol:   10,
+			NumStmt:    1, Count:     1,
+		}, {
+			StartLine:  9, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:9.2,9.11 1 1
+			EndLine:    9, EndCol:   11,
+			NumStmt:    1, Count:     1,
+		}, {
+			StartLine:  9, StartCol: 13, // github.com/jbunds/coverage/testdata/coverage.go:9.13,9.23 1 1
+			EndLine:    9, EndCol:   23,
+			NumStmt:    1, Count:     1,
+		}, {
+			StartLine: 10, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:10.2,10.16 1 1
+			EndLine:   10, EndCol:   16,
+			NumStmt:    1, Count:     1,
+		}, {
+			StartLine: 14, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:14.2,15.1 1 1
+			EndLine:   15, EndCol:    1,
+			NumStmt:    1, Count:     1,
+		}},
+	}
+
+	got  := annotateSource(fileAST, file, src, nil, profile)
+	want := []annotatedLine{{
+		funcIdx: -1,
+		text:    strings.Join([]string{
+			`<span class="kw">package</span>` + ` ` + `testdata`}, "\n"),
+	}, {
+		funcIdx: -1,
+	}, {
+		text: strings.Join([]string{
+			`<span class="kw">func</span> `   +
+			`<span class="call">Outer</span>` + `() int {`}, "\n"),
+	}, {
+		text: strings.Join([]string{
+			`<span class="hit">	</span>`          +
+			`<span class="hit kw">if</span>`      +
+			`<span class="hit"> true </span>{`    +
+			`<span class="hit"> </span>`          +
+			`<span class="hit kw">return</span>`  +
+			`<span class="hit"> </span>`          +
+			`<span class="hit call">Inner</span>` +
+			`<span class="hit">() }</span>`}, "\n"),
+	}, {
+		text: strings.Join([]string{
+			`<span class="hit">	</span>`         +
+			`<span class="hit kw">return</span>` +
+			`<span class="hit"> </span>`         +
+			`<span class="hit number">0</span>`}, "\n"),
+	}, {
+		text:      "}",
+		isFuncEnd: true,
+	}, {
+		funcIdx: -1,
+	}, {
+		funcIdx: 1,
+		text:    strings.Join([]string{
+			`<span class="kw">func</span>`    + ` ` +
+			`<span class="call">Inner</span>` + `() int {`}, "\n"),
+	}, {
+		funcIdx: 1,
+		text:    strings.Join([]string{
+			`<span class="hit">	</span>`         +
+			`<span class="hit kw">if</span>`     +
+			`<span class="hit"> false </span>`   + `{` +
+			`<span class="hit"> </span>`         +
+			`<span class="hit kw">return</span>` +
+			`<span class="hit"> </span>`         +
+			`<span class="hit number">1</span>`  +
+			`<span class="hit"> }</span>`}, "\n"),
+	}, {
+		funcIdx: 1,
+		text:    strings.Join([]string{
+			`<span class="hit">	</span>`          +
+			`<span class="hit kw">return</span>`  +
+			`<span class="hit"> </span>`          +
+			`<span class="hit call">Outer</span>` +
+			`<span class="hit">()</span>`         + ` ` +
+			`<span class="comment">// mutual recursion: overlapping coverage blocks</span>`}, "\n"),
+	}, {
+		funcIdx:   1,
+		isFuncEnd: true,
+		text:      "}",
+	}, {
+		funcIdx: -1,
+	}, {
+		funcIdx: 2,
+		text:    strings.Join([]string{
+			`<span class="kw">func</span>`   + ` ` +
+			`<span class="call">init</span>` + `() {`}, "\n"),
+	}, {
+		funcIdx: 2,
+		text:    strings.Join([]string{
+			`<span class="hit">	_ </span>`        +
+			`<span class="hit oper">=</span>`     +
+			`<span class="hit"> </span>`          +
+			`<span class="hit call">Outer</span>` +
+			`<span class="hit">()</span>`}, "\n"),
+	}, {
+		funcIdx:   2,
+		isFuncEnd: true,
+		text:      "}",
+  }}
+
+  if diff := cmp.Diff(want, got, cmp.AllowUnexported(annotatedLine{})); diff != "" {
+    t.Errorf("annotateSource() mismatch (-want +got):\n%s", diff)
+  }
 }
 
 func TestAnnotateSourceBlockOutOfRangePanics(t *testing.T) {
@@ -80,7 +209,7 @@ func TestAnnotateSourceBlockOutOfRangePanics(t *testing.T) {
 		FileName: "pkg/foo.go",
 		Blocks:   []cover.ProfileBlock{{
 			StartLine: 10, StartCol: 1, // references line 10 - beyond the file's 5 lines
-			EndLine:   10, EndCol:  10, // ..
+			EndLine:   10, EndCol:  10, // ibidem
 			NumStmt:    1, Count:    1,
 		}},
 	}
