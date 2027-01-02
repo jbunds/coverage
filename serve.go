@@ -61,6 +61,9 @@ func launchHTTPServer(ctx context.Context, runner runner, outDir string) error {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}     // new session: child survives parent exit without SIGHUP
 	cmd.ExtraFiles  = []*os.File{f}
 	cmd.Env         = append(os.Environ(), envCovListenFD + "=3")
+	cmd.Stdin       = nil
+	cmd.Stdout      = nil
+	cmd.Stderr      = nil
 
 	if err := runner.Start(cmd); err != nil { return err }
 
