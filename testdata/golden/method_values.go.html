@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon"       href="../../../../../favicon.ico" type="image/vnd.microsoft.icon">
+<link rel="stylesheet" href="../../../../../style.css">
+<link rel="stylesheet" href="../../../../../syntax.css">
+<title>github.com/jbunds/coverage/testdata/golden/method_values.go</title>
+</head>
+<body id="code" class="line-numbers">
+<div class="line" data-line="1"><span class="kw">package</span> testdata</div>
+<div class="line" data-line="2"></div>
+<div class="line" data-line="3"><span class="kw">import</span> <span class="string">&#34;math&#34;</span></div>
+<div class="line" data-line="4"></div>
+<div class="line" data-line="5"><span class="kw">type</span> <span class="type">Counter</span> <span class="kw">struct</span>{ <span class="field">n</span> <span class="type">int</span> }</div>
+<div class="line" data-line="6"></div>
+<div class="func"><input type="checkbox" id="func-0" checked/>
+  <label for="func-0" class="line" data-line="7"><span class="hit kw">func</span><span class="hit"> (</span><span class="hit arg">c</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit type">Counter</span><span class="hit">) </span><span class="hit call">Inc</span><span class="hit">() { </span><span class="hit arg">c</span><span class="hit">.</span><span class="hit field">n</span><span class="hit oper">++</span><span class="hit"> }</span></label>
+</div>
+<div class="func"><input type="checkbox" id="func-1" checked/>
+  <label for="func-1" class="line" data-line="8"><span class="hit kw">func</span><span class="hit"> (</span><span class="hit arg">c</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit type">Counter</span><span class="hit">) </span><span class="hit call">Val</span><span class="hit">() </span><span class="hit type">int</span><span class="hit"> { </span><span class="hit kw">return</span><span class="hit"> </span><span class="hit arg">c</span><span class="hit">.</span><span class="hit field">n</span><span class="hit"> }</span></label>
+</div>
+<div class="line" data-line="9"></div>
+<div class="line" data-line="10"><span class="kw">type</span> <span class="type">Shape</span> <span class="kw">interface</span> {</div>
+<div class="line" data-line="11">	<span class="call">Area</span>() <span class="type">float64</span></div>
+<div class="line" data-line="12">}</div>
+<div class="line" data-line="13"></div>
+<div class="line" data-line="14"><span class="kw">type</span> <span class="type">Circle</span> <span class="kw">struct</span>{ <span class="field">r</span> <span class="type">float64</span> }</div>
+<div class="line" data-line="15"></div>
+<div class="func"><input type="checkbox" id="func-2" checked/>
+  <label for="func-2" class="line" data-line="16"><span class="hit kw">func</span><span class="hit"> (</span><span class="hit arg">c</span><span class="hit"> </span><span class="hit type">Circle</span><span class="hit">) </span><span class="hit call">Area</span><span class="hit">() </span><span class="hit type">float64</span><span class="hit"> { </span><span class="hit kw">return</span><span class="hit"> math.Pi </span><span class="hit oper">*</span><span class="hit"> </span><span class="hit arg">c</span><span class="hit">.</span><span class="hit field">r</span><span class="hit"> </span><span class="hit oper">*</span><span class="hit"> </span><span class="hit arg">c</span><span class="hit">.</span><span class="hit field">r</span><span class="hit"> }</span></label>
+</div>
+<div class="line" data-line="17"></div>
+<div class="func"><input type="checkbox" id="func-3" checked/>
+  <label for="func-3" class="line" data-line="18"><span class="kw">func</span> <span class="call">MethodValues</span>() {</label>
+  <div class="func-body">
+    <div class="line" data-line="19"><span class="hit">	c   </span><span class="hit oper">:=</span><span class="hit"> </span><span class="hit oper">&amp;</span><span class="hit type">Counter</span><span class="hit">{}</span></div>
+    <div class="line" data-line="20"><span class="hit">	inc </span><span class="hit oper">:=</span><span class="hit"> c.</span><span class="hit call">Inc</span><span class="hit">   </span><span class="hit comment">// method value</span></div>
+    <div class="line" data-line="21"><span class="hit">	val </span><span class="hit oper">:=</span><span class="hit"> c.</span><span class="hit call">Val</span><span class="hit">   </span><span class="hit comment">// method value</span></div>
+    <div class="line" data-line="22"></div>
+    <div class="line" data-line="23"><span class="hit">	inc()</span></div>
+    <div class="line" data-line="24"><span class="hit">	_ </span><span class="hit oper">=</span><span class="hit"> val()</span></div>
+    <div class="line" data-line="25"></div>
+    <div class="line" data-line="26"><span class="hit">	</span><span class="hit kw">var</span><span class="hit"> s </span><span class="hit type">Shape</span><span class="hit"> </span><span class="hit oper">=</span><span class="hit"> </span><span class="hit type">Circle</span><span class="hit">{</span><span class="hit field">r</span><span class="hit">: </span><span class="hit number">1</span><span class="hit">}</span></div>
+    <div class="line" data-line="27"><span class="hit">	area </span><span class="hit oper">:=</span><span class="hit"> s.</span><span class="hit call">Area</span><span class="hit"> </span><span class="hit comment">// method value on interface</span></div>
+    <div class="line" data-line="28"><span class="hit">	_ </span><span class="hit oper">=</span><span class="hit"> area()</span></div>
+    <div class="line" data-line="29">}</div>
+  </div>
+</div>
+<script src="../../../../../child.js"></script>
+</body>
+</html>
