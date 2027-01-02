@@ -68,10 +68,10 @@ type reportGenerator struct {
 }
 
 func main() {
-	os.Exit(run())
+	os.Exit(run(os.Args[1:]))
 }
 
-func run() int {
+func run(args []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(),
 		syscall.SIGINT,  // ctrl+c
 		syscall.SIGTERM, // standard kill signal
@@ -84,7 +84,7 @@ func run() int {
 	ln := inheritedListener()
 	_ = os.Unsetenv(envCovListenFD)
 
-	fv, err := flags(flag.CommandLine, filterArgs(os.Args[1:]), ln != nil)
+	fv, err := flags(flag.CommandLine, filterArgs(args), ln != nil)
 	if err != nil {
 		if ln != nil { _ = ln.Close() }
 		return fatal(1, "cannot parse flags: %v", err)

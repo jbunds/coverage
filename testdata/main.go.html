@@ -80,13 +80,13 @@
 <div class="func"><input type="checkbox" id="func-0" checked/>
   <label for="func-0" class="line" data-line="70"><span class="kw">func</span> <span class="call">main</span>() {</label>
   <div class="func-body">
-    <div class="line" data-line="71"><span class="miss">	os.</span><span class="miss call">Exit</span><span class="miss">(</span><span class="miss call">run</span><span class="miss">())</span></div>
+    <div class="line" data-line="71"><span class="miss">	os.</span><span class="miss call">Exit</span><span class="miss">(</span><span class="miss call">run</span><span class="miss">(os.Args[</span><span class="miss number">1</span><span class="miss">:]))</span></div>
     <div class="line" data-line="72">}</div>
   </div>
 </div>
 <div class="line" data-line="73"></div>
 <div class="func"><input type="checkbox" id="func-1" checked/>
-  <label for="func-1" class="line" data-line="74"><span class="kw">func</span> <span class="call">run</span>() <span class="type">int</span> {</label>
+  <label for="func-1" class="line" data-line="74"><span class="kw">func</span> <span class="call">run</span>(<span class="arg">args</span> []<span class="type">string</span>) <span class="type">int</span> {</label>
   <div class="func-body">
     <div class="line" data-line="75"><span class="miss">	ctx, stop </span><span class="miss oper">:=</span><span class="miss"> signal.</span><span class="miss call">NotifyContext</span><span class="miss">(context.</span><span class="miss call">Background</span><span class="miss">(),</span></div>
     <div class="line" data-line="76"><span class="miss">		syscall.SIGINT,  </span><span class="miss comment">// ctrl+c</span></div>
@@ -100,7 +100,7 @@
     <div class="line" data-line="84"><span class="miss">	ln </span><span class="miss oper">:=</span><span class="miss"> </span><span class="miss call">inheritedListener</span><span class="miss">()</span></div>
     <div class="line" data-line="85"><span class="miss">	_ </span><span class="miss oper">=</span><span class="miss"> os.</span><span class="miss call">Unsetenv</span><span class="miss">(envCovListenFD)</span></div>
     <div class="line" data-line="86"></div>
-    <div class="line" data-line="87"><span class="miss">	fv, err </span><span class="miss oper">:=</span><span class="miss"> </span><span class="miss call">flags</span><span class="miss">(flag.CommandLine, </span><span class="miss call">filterArgs</span><span class="miss">(os.Args[</span><span class="miss number">1</span><span class="miss">:]), ln </span><span class="miss oper">!=</span><span class="miss"> nil)</span></div>
+    <div class="line" data-line="87"><span class="miss">	fv, err </span><span class="miss oper">:=</span><span class="miss"> </span><span class="miss call">flags</span><span class="miss">(flag.CommandLine, </span><span class="miss call">filterArgs</span><span class="miss">(</span><span class="miss arg">args</span><span class="miss">), ln </span><span class="miss oper">!=</span><span class="miss"> nil)</span></div>
     <div class="line" data-line="88"><span class="miss">	</span><span class="miss kw">if</span><span class="miss"> err </span><span class="miss oper">!=</span><span class="miss"> nil </span>{</div>
     <div class="line" data-line="89"><span class="miss">		</span><span class="miss kw">if</span><span class="miss"> ln </span><span class="miss oper">!=</span><span class="miss"> nil </span>{<span class="miss"> _ </span><span class="miss oper">=</span><span class="miss"> ln.</span><span class="miss call">Close</span><span class="miss">() }</span></div>
     <div class="line" data-line="90"><span class="miss">		</span><span class="miss kw">return</span><span class="miss"> </span><span class="miss call">fatal</span><span class="miss">(</span><span class="miss number">1</span><span class="miss">, </span><span class="miss string">&#34;cannot parse flags: %v&#34;</span><span class="miss">, err)</span></div>
