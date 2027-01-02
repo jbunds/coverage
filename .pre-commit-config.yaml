@@ -19,7 +19,7 @@ repos:
       - id:             biome-ci
         name:           biome ci
         entry:          biome ci
-        files:          \.(?:css|js|json|ts)$
+        files:          \.(?:css|html|js|json|toml|ts)$
         language:       system
         pass_filenames: false
         args:           [--error-on-warnings]
