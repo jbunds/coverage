@@ -14,8 +14,8 @@ import (
 	"golang.org/x/term"
 )
 
-// deltaEpsilon is the minimum coverage delta (in percentage points)
-// to consider a file changed; below this, it is treated as unchanged.
+// deltaEpsilon is the threshold below which a deleted file's prior
+// coverage is displayed as 0.00% rather than a negative delta.
 const deltaEpsilon = 0.005
 
 const (
@@ -108,9 +108,9 @@ func (cs *coverageState) printCoverage(w io.Writer) error {
 // printMarkdownSummary prints a Markdown-formatted coverage table to w,
 // intended for use in CI workflows (e.g., appended to GITHUB_STEP_SUMMARY).
 //
-// If baseline is non-empty, a delta table is emitted showing
-// files with a coverage delta exceeding deltaEpsilon%; the remainder
-// are collapsed into a <details> block.
+// If baseline is non-empty, a delta table is emitted showing files whose
+// rounded (to 2 decimal places) coverage differs from the prior run;
+// the remainder are collapsed into a <details> block.
 func (cs *coverageState) printMarkdownSummary(w io.Writer, baseline map[string]coverage) error {
 	summary := cs.summary()
 	ew      := newErrorWriter(w)
@@ -156,17 +156,21 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 			ew.write(fmt.Sprintf("| `%s` | - | %.2f%% | %s |\n", row.path, row.percent, iconNew))
 			continue
 		}
-		priorPct := prior.percent() * 100
-		delta    := row.percent - priorPct
-		if math.Abs(delta) < deltaEpsilon {
+
+		priorPct     := prior.percent() * 100
+		priorRounded := math.Round(priorPct    * 100) / 100
+		nowRounded   := math.Round(row.percent * 100) / 100
+		if priorRounded == nowRounded {
 			unchanged++
 			continue
 		}
+
+		delta := nowRounded - priorRounded
 		indicator := iconIncreased
 		if delta < 0 {
 			indicator = iconDecreased
 		}
-		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
+		ew.write(fmt.Sprintf("| `%s` | %.2f%% | %.2f%% | %s %+.2f%% |\n", row.path, priorPct, row.percent, indicator, delta))
 	}
 
 	current := make(map[string]struct{}, len(summary.rows))
@@ -184,7 +188,11 @@ func (cs *coverageState) writeDeltaTable(ew *errorWriter, summary coverageSummar
 	slices.Sort(deletedPaths)
 	for _, path := range deletedPaths {
 		priorPct := baseline[path].percent() * 100
-		ew.write(fmt.Sprintf("| `%s` | %.2f%% | - | %s -%.2f%% |\n", path, priorPct, iconDeleted, priorPct))
+		if priorPct < deltaEpsilon {
+			ew.write(fmt.Sprintf("| `%s` | 0.00%% | - | %s |\n", path, iconDeleted))
+		} else {
+			ew.write(fmt.Sprintf("| `%s` | %.2f%% | - | %s -%.2f%% |\n", path, priorPct, iconDeleted, priorPct))
+		}
 	}
 
 	return unchanged
@@ -197,18 +205,19 @@ func (cs *coverageState) writeTotalRow(ew *errorWriter, summary coverageSummary,
 		totalPrior.covered += cov.covered
 		totalPrior.total   += cov.total
 	}
-	priorTotal := totalPrior.percent() * 100
-	totalDelta := summary.total - priorTotal
-	if math.Abs(totalDelta) < deltaEpsilon {
-		totalDelta = 0
-	}
-	indicator := iconUnchanged
+	priorTotal   := totalPrior.percent() * 100
+	priorRounded := math.Round(priorTotal    * 100) / 100
+	nowRounded   := math.Round(summary.total * 100) / 100
+	totalDelta   := nowRounded - priorRounded
+	indicator    := iconUnchanged
+	deltaStr     := fmt.Sprintf("%.2f%%", totalDelta)
 	if totalDelta > 0 {
+		deltaStr = "+" + deltaStr
 		indicator = iconIncreased
 	} else if totalDelta < 0 {
 		indicator = iconDecreased
 	}
-	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** | **%.2f%%** | %s **%.2f%%** |\n", priorTotal, summary.total, indicator, totalDelta))
+	ew.write(fmt.Sprintf("| **Total** | **%.2f%%** | **%.2f%%** | %s **%s** |\n", priorTotal, summary.total, indicator, deltaStr))
 }
 
 // writeUnchangedDetails renders a collapsible <details> block listing files whose coverage didn't change.
@@ -217,9 +226,11 @@ func (cs *coverageState) writeUnchangedDetails(ew *errorWriter, summary coverage
 	ew.write("| File | Coverage |\n| :--- | :------- |\n")
 	for _, row := range summary.rows {
 		prior, ok := baseline[row.path]
-		if !ok || math.Abs(row.percent - prior.percent() * 100) >= deltaEpsilon {
-			continue
-		}
+		if !ok { continue }
+		priorPct     := prior.percent() * 100
+		priorRounded := math.Round(priorPct    * 100) / 100
+		nowRounded   := math.Round(row.percent * 100) / 100
+		if priorRounded != nowRounded { continue }
 		ew.write(fmt.Sprintf("| `%s` | %.2f%% |\n", row.path, row.percent))
 	}
 	ew.write("\n</details>\n")

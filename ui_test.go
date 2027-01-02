@@ -158,9 +158,9 @@ func TestPrintMarkdownSummary_WithBaseline(t *testing.T) {
 	want := strings.Join([]string{
 		"| File | Prior | Now | Δ |",
 		"| :--- | :---- | :-- | :-- |",
-		"| `foo` | 5.00% | 10.00% | "              + iconIncreased + " 5.00% |",
+		"| `foo` | 5.00% | 10.00% | "              + iconIncreased + " +5.00% |",
 		"| `new` | - | 100.00% | "                 + iconNew       + " |",
-		"| **Total** | **61.67%** | **68.57%** | " + iconIncreased + " **6.90%** |",
+		"| **Total** | **61.67%** | **68.57%** | " + iconIncreased + " **+6.90%** |",
 		"",
 		"<details><summary>1 file(s) unchanged</summary>",
 		"",
@@ -277,7 +277,7 @@ func TestWriteDeltaTable(t *testing.T) {
 		want: strings.Join([]string{
 			"| File | Prior | Now | Δ |",
 			"| :--- | :---- | :-- | :-- |",
-			"| `a` | 40.00% | 80.00% | " + iconIncreased + " 40.00% |",
+			"| `a` | 40.00% | 80.00% | " + iconIncreased + " +40.00% |",
 			"| `b` | 30.00% | 20.00% | " + iconDecreased + " -10.00% |\n"}, "\n"),
 		wantUnchanged: 0,
 	}, {
@@ -294,7 +294,7 @@ func TestWriteDeltaTable(t *testing.T) {
 		want: strings.Join([]string{
 			"| File | Prior | Now | Δ |",
 			"| :--- | :---- | :-- | :-- |",
-			"| `a` | 25.00% | 50.00% | " + iconIncreased + " 25.00% |",
+			"| `a` | 25.00% | 50.00% | " + iconIncreased + " +25.00% |",
 			"| `new` | - | 100.00% | "   + iconNew       + " |\n"}, "\n"),
 		wantUnchanged: 0,
 	}, {
@@ -365,7 +365,7 @@ func TestWriteTotalRow(t *testing.T) {
 			total: 80.0,
 		},
 		baseline: map[string]coverage{"a": {covered: 40, total: 100}},
-		want:     "| **Total** | **40.00%** | **80.00%** | " + iconIncreased + " **40.00%** |\n",
+		want:     "| **Total** | **40.00%** | **80.00%** | " + iconIncreased + " **+40.00%** |\n",
 	}, {
 		name:    "decreased",
 		summary: coverageSummary{
