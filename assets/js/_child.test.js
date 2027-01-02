@@ -1,4 +1,4 @@
-// this name of this file is prefixed with an underscore
+// the name of this file is prefixed with an underscore
 // to exclude it from being embedded in the executable:
 //
 //   pkg.go.dev/embed#hdr-Directives
