@@ -168,7 +168,7 @@ func TestPrimeCaches(t *testing.T) {
 		},
 		wantPatterns: map[string][]string{
 			".":   {"github.com/foo/bar"},
-			"baz": {"github.com/foo/bar/baz/pkg"},
+			"baz": {"./pkg"}, // relative pattern: cfg.Dir is "baz" (not ".")
 		},
 	}, {
 		name:       "packages.Load fails",

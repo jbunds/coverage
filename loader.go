@@ -59,6 +59,20 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			}
 		}
 		if len(modPkgPaths) == 0 { continue }
+		patterns := modPkgPaths
+		if dir := filepath.Dir(mod.modFile); dir != "." {
+			modPath := mod.path
+			patterns = make([]string, 0, len(modPkgPaths))
+			for _, p := range modPkgPaths {
+				rel := strings.TrimPrefix(p, modPath)
+				rel  = strings.TrimPrefix(rel, "/")
+				if rel == "" {
+					patterns = append(patterns, ".")
+				} else {
+					patterns = append(patterns, "./" + rel)
+				}
+			}
+		}
 		var buildFlags []string
 		if strings.TrimSpace(tags) != "" {
 			buildFlags = []string{"-tags", strings.TrimSpace(tags)}
@@ -82,7 +96,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			// and type-checks each shared dependency once, reusing the
 			// resulting *types.Package instance across all importers;
 			// this step cannot be trivially optimized
-			pkgs, err := pkgLoader.Load(cfg, modPkgPaths...)
+			pkgs, err := pkgLoader.Load(cfg, patterns...)
 			loadCh <- loadResult{pkgs, err}
 		}()
 
