@@ -8,5 +8,5 @@
 		"strict": true,
 		"types": ["bun"]
 	},
-	"include": ["*.ts"]
+	"include": ["assets/js/*.ts"]
 }

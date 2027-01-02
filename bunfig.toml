@@ -2,4 +2,4 @@
 scanner = "@socketsecurity/bun-security-scanner"
 
 [test]
-preload = ["./happydom.ts"]
+preload = ["./assets/js/happydom.ts"]

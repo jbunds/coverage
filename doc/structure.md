@@ -20,7 +20,8 @@
 │       ├── _child.test.js
 │       ├── _events.test.js
 │       ├── child.js
-│       └── events.js
+│       ├── events.js
+│       └── happydom.ts
 ├── assets_test.go
 ├── biome.json
 ├── bun.lock
@@ -38,7 +39,6 @@
 ├── flags_test.go
 ├── go.mod
 ├── go.sum
-├── happydom.ts
 ├── integration_test.go
 ├── integration_test.sh
 ├── interfaces.go
