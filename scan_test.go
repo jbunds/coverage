@@ -63,7 +63,7 @@ func TestAnnotateSourceNilTypeInfo(t *testing.T) {
 
 func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 	t.Parallel()
-	srcPath  := "testdata/coverage.go"
+	srcPath  := "testdata/golden/coverage.go"
 	src, err := os.ReadFile(srcPath)
 	if err != nil { t.Fatal(err) }
 	fset         := token.NewFileSet()
