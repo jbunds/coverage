@@ -497,8 +497,7 @@ func TestRenderSubDirHTML(t *testing.T) {
 	hb.renderSubDirHTML(res)
 	got      := res.html
 	gotLines := strings.Split(got, "\n")
-	var rep reporter
-	if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
+	if rep := new(reporter); !cmp.Equal(wantLines, gotLines, cmp.Reporter(rep)) {
 		t.Errorf("renderSubDirHTML() mismatch (-want +got):\n%s", strings.Join(rep.diffs, "\n"))
 	}
 }

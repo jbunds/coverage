@@ -63,8 +63,7 @@ func TestIntegrationTest(t *testing.T) {
 			wantLines  := strings.Split(strings.TrimSuffix(string(want), "\n"), "\n")
 			gotLines   := strings.Split(strings.TrimSuffix(string( got), "\n"), "\n")
 
-			var rep reporter
-			if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
+			if rep := new(reporter); !cmp.Equal(wantLines, gotLines, cmp.Reporter(rep)) {
 				t.Errorf("mismatch (-want +got):\n%s", strings.Join(rep.diffs, "\n"))
 				if term.IsTerminal(getFD(os.Stdout)) {
 					_ = exec.CommandContext(t.Context(), "meld", wantPath, gotPath).Run() // #nosec G204
@@ -85,8 +84,7 @@ func TestIntegrationTest(t *testing.T) {
 		wantLines := strings.Split(strings.TrimSuffix(string(want), "\n"), "\n")
 		gotLines  := strings.Split(strings.TrimSuffix(string(got),  "\n"), "\n")
 
-		var rep reporter
-		if !cmp.Equal(wantLines, gotLines, cmp.Reporter(&rep)) {
+		if rep := new(reporter); !cmp.Equal(wantLines, gotLines, cmp.Reporter(rep)) {
 			t.Errorf("mismatch (-want +got):\n%s", strings.Join(rep.diffs, "\n"))
 		}
 	})
