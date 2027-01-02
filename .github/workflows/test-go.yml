@@ -96,7 +96,7 @@ jobs:
         run: |
           [ -s "$COVERAGE_SUMMARY_FILE" ] || exit 0
           export MARKER='<!-- coverage-delta -->'
-          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+          EXISTING=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --jq '.[] | select(.body | contains(env.MARKER)) | .id' | head -1)
           BODY=$(printf '%s\n\n%s' "$MARKER" "$(cat "$COVERAGE_SUMMARY_FILE")")
           if [ -n "$EXISTING" ]; then
