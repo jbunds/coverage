@@ -9,7 +9,7 @@ see also [COCOMO][cocomo] on Wikipedia
 
 ```
 $ date
-Fri Jan  1 01:43:29 CET 2027
+Sat Jan  2 05:10:41 CET 2027
 ```
 
 ```
@@ -17,35 +17,35 @@ $ scc --exclude-dir .git,testdata --include-ext css,go,html,js,sh,toml,ts,yaml,y
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Language                    Files        Lines     Blanks   Comments         Code Complexity Complexity/Lines
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Go                             31        6,988        619        303        6,066        953            15.71
-(ULOC)                                   3,823
+Go                             31        7,216        626        309        6,281        979            15.59
+(ULOC)                                   3,922
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-pages_test.go                              578         16          0          562         40             7.12
+pages_test.go                              601         17          0          584         44             7.53
 ui_test.go                                 508         17          1          490         41             8.37
-tree_test.go                               502         14          2          486         50            10.29
+tree_test.go                               503         14          2          487         48             9.86
+modules_test.go                            404          9          0          395         31             7.85
 scan.go                                    368         46         44          278         68            24.46
 pages.go                                   345         49         24          272         56            20.59
 syntax_test.go                             342         12          0          330         17             5.15
 flags_test.go                              332          5          0          327         16             4.89
-tree.go                                    309         50         24          235         42            17.87
+tree.go                                    313         51         27          235         42            17.87
+ui.go                                      280         38         27          215         41            19.07
 tree_sitter_oracle_test.go                 279         41         29          209         73            34.93
-modules_test.go                            277          7          0          270         21             7.78
-syntax.go                                  272         27         18          227         69            30.40
-ui.go                                      269         36         27          206         38            18.45
+syntax.go                                  271         27         17          227         69            30.40
 scan_test.go                               225         14          0          211         14             6.64
-main.go                                    221         32         20          169         52            30.77
-loader.go                                  212         33         15          164         39            23.78
-loader_test.go                             210          4          0          206         22            10.68
-serve_test.go                              178         14          1          163         42            25.77
+loader_test.go                             224          4          0          220         22            10.00
+main.go                                    220         32         20          168         52            30.95
+loader.go                                  215         34         15          166         39            23.49
+serve_test.go                              202         14          1          187         47            25.13
+modules.go                                 185         25         25          135         50            37.04
 profile_test.go                            173          8          1          164         31            18.90
-modules.go                                 170         23         21          126         44            34.92
 mocks_test.go                              155         23         13          119         15            12.61
-serve.go                                   136         28         12           96         31            32.29
+serve.go                                   146         26         12          108         31            28.70
 trie.go                                    133         22         13           98         14            14.29
 sort_test.go                               133          6          0          127         14            11.02
 tools/loctrace/loctrace.go                 115         10          3          102         24            23.53
 interfaces.go                              102         20          7           75          6             8.00
-integration_test.go                         93         22          1           70         27            38.57
+integration_test.go                         91         22          1           68         27            39.71
 sort.go                                     88         10         12           66          8            12.12
 flags.go                                    86         13          2           71         13            18.31
 profile.go                                  84         12         12           60         13            21.67
@@ -113,14 +113,14 @@ TOML                            1            5          1          0            
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 bunfig.toml                                  5          1          0            4          0             0.00
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Total                          64        9,211        875        428        7,908      1,025            12.96
+Total                          64        9,439        882        434        8,123      1,051            12.94
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Unique Lines of Code (ULOC)              5,272
+Unique Lines of Code (ULOC)              5,371
 DRYness %                                 0.57
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Estimated Cost to Develop (organic) $236,925
-Estimated Schedule Effort (organic) 7.96 months
-Estimated People Required (organic) 2.65
-Processed 292,534 bytes, 0.293 megabytes (SI)
+Estimated Cost to Develop (organic) $243,693
+Estimated Schedule Effort (organic) 8.04 months
+Estimated People Required (organic) 2.69
+Processed 298,705 bytes, 0.299 megabytes (SI)
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ```
