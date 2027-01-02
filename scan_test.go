@@ -74,31 +74,36 @@ func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 	profile := &cover.Profile{
 		FileName: srcPath,
 		Blocks:   []cover.ProfileBlock{{
-			StartLine:  4, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:4.2,4.10 1 1
-			EndLine:    4, EndCol:   10,
+			// line 4: if n <= 0 { return 0 }
+			StartLine:  4, StartCol:  2, // if n <= 0
+			EndLine:    4, EndCol:   12,
 			NumStmt:    1, Count:     1,
 		}, {
-			StartLine:  4, StartCol: 12, // github.com/jbunds/coverage/testdata/coverage.go:4.12,4.28 1 1
-			EndLine:    4, EndCol:   28,
+			StartLine:  4, StartCol: 14, // return 0
+			EndLine:    4, EndCol:   24,
 			NumStmt:    1, Count:     1,
 		}, {
-			StartLine:  5, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:5.2,5.10 1 1
-			EndLine:    5, EndCol:   10,
+			// line 5: return Inner(n - 1)
+			StartLine:  5, StartCol:  2,
+			EndLine:    5, EndCol:   21,
 			NumStmt:    1, Count:     1,
 		}, {
-			StartLine:  9, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:9.2,9.11 1 1
-			EndLine:    9, EndCol:   11,
+			// line 9: if n <= 0 { return 1 }
+			StartLine:  9, StartCol:  2, // if n <= 0
+			EndLine:    9, EndCol:   12,
 			NumStmt:    1, Count:     1,
 		}, {
-			StartLine:  9, StartCol: 13, // github.com/jbunds/coverage/testdata/coverage.go:9.13,9.23 1 1
-			EndLine:    9, EndCol:   23,
+			StartLine:  9, StartCol: 14, // return 1
+			EndLine:    9, EndCol:   24,
 			NumStmt:    1, Count:     1,
 		}, {
-			StartLine: 10, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:10.2,10.16 1 1
-			EndLine:   10, EndCol:   16,
+			// line 10: return Outer(n - 1)
+			StartLine: 10, StartCol:  2,
+			EndLine:   10, EndCol:   21,
 			NumStmt:    1, Count:     1,
 		}, {
-			StartLine: 14, StartCol:  2, // github.com/jbunds/coverage/testdata/coverage.go:14.2,15.1 1 1
+			// lines 14-15: init body
+			StartLine: 14, StartCol:  2,
 			EndLine:   15, EndCol:    1,
 			NumStmt:    1, Count:     1,
 		}},
@@ -114,23 +119,33 @@ func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 	}, {
 		text: strings.Join([]string{
 			`<span class="kw">func</span> `   +
-			`<span class="call">Outer</span>` + `() int {`}, "\n"),
+			`<span class="call">Outer</span>` + `(` +
+			`<span class="arg">n</span>`      + ` int) int {`}, "\n"),
 	}, {
 		text: strings.Join([]string{
 			`<span class="hit">	</span>`          +
 			`<span class="hit kw">if</span>`      +
-			`<span class="hit"> true </span>{`    +
+			`<span class="hit"> n </span>`        +
+			`<span class="hit oper">&lt;=</span>` +
+			`<span class="hit"> </span>`          +
+			`<span class="hit number">0</span>`   +
+			`<span class="hit"> </span>`          + `{` +
 			`<span class="hit"> </span>`          +
 			`<span class="hit kw">return</span>`  +
 			`<span class="hit"> </span>`          +
-			`<span class="hit call">Inner</span>` +
-			`<span class="hit">() }</span>`}, "\n"),
+			`<span class="hit number">0</span>`   +
+			`<span class="hit"> }</span>`}, "\n"),
 	}, {
 		text: strings.Join([]string{
-			`<span class="hit">	</span>`         +
-			`<span class="hit kw">return</span>` +
-			`<span class="hit"> </span>`         +
-			`<span class="hit number">0</span>`}, "\n"),
+			`<span class="hit">	</span>`          +
+			`<span class="hit kw">return</span>`  +
+			`<span class="hit"> </span>`          +
+			`<span class="hit call">Inner</span>` +
+			`<span class="hit">(n </span>`        +
+			`<span class="hit oper">-</span>`     +
+			`<span class="hit"> </span>`          +
+			`<span class="hit number">1</span>`   +
+			`<span class="hit">)</span>`}, "\n"),
 	}, {
 		text:      "}",
 		isFuncEnd: true,
@@ -140,17 +155,22 @@ func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 		funcIdx: 1,
 		text:    strings.Join([]string{
 			`<span class="kw">func</span>`    + ` ` +
-			`<span class="call">Inner</span>` + `() int {`}, "\n"),
+			`<span class="call">Inner</span>` + `(` +
+			`<span class="arg">n</span>`      + ` int) int {`}, "\n"),
 	}, {
 		funcIdx: 1,
 		text:    strings.Join([]string{
-			`<span class="hit">	</span>`         +
-			`<span class="hit kw">if</span>`     +
-			`<span class="hit"> false </span>`   + `{` +
-			`<span class="hit"> </span>`         +
-			`<span class="hit kw">return</span>` +
-			`<span class="hit"> </span>`         +
-			`<span class="hit number">1</span>`  +
+			`<span class="hit">	</span>`          +
+			`<span class="hit kw">if</span>`      +
+			`<span class="hit"> n </span>`        +
+			`<span class="hit oper">&lt;=</span>` +
+			`<span class="hit"> </span>`          +
+			`<span class="hit number">0</span>`   +
+			`<span class="hit"> </span>`          + `{` +
+			`<span class="hit"> </span>`          +
+			`<span class="hit kw">return</span>`  +
+			`<span class="hit"> </span>`          +
+			`<span class="hit number">1</span>`   +
 			`<span class="hit"> }</span>`}, "\n"),
 	}, {
 		funcIdx: 1,
@@ -159,7 +179,11 @@ func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 			`<span class="hit kw">return</span>`  +
 			`<span class="hit"> </span>`          +
 			`<span class="hit call">Outer</span>` +
-			`<span class="hit">()</span>`         + ` ` +
+			`<span class="hit">(n </span>`        +
+			`<span class="hit oper">-</span>`     +
+			`<span class="hit"> </span>`          +
+			`<span class="hit number">1</span>`   +
+			`<span class="hit">)</span>` + ` `    +
 			`<span class="comment">// mutual recursion with Outer</span>`}, "\n"),
 	}, {
 		funcIdx:   1,
@@ -179,7 +203,9 @@ func TestAnnotateSourceMultipleBlocksOnSameLine(t *testing.T) {
 			`<span class="hit oper">=</span>`     +
 			`<span class="hit"> </span>`          +
 			`<span class="hit call">Outer</span>` +
-			`<span class="hit">()</span>`}, "\n"),
+			`<span class="hit">(</span>`          +
+			`<span class="hit number">0</span>`   +
+			`<span class="hit">)</span>`}, "\n"),
 	}, {
 		funcIdx:   2,
 		isFuncEnd: true,

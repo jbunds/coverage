@@ -257,8 +257,8 @@ func TestClassifierMatchesTreeSitter(t *testing.T) {
 		name string
 		root string
 	}{
-		{"sut",    "."         },
-		{"golden", "./testdata"},
+		{"sut",    "."},
+		{"golden", "./testdata/golden"},
 	}
 
 	for _, tt := range tests {

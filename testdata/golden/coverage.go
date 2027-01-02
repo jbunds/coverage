@@ -1,15 +1,15 @@
 package testdata
 
-func Outer() int {
-	if true { return Inner() }
-	return 0
+func Outer(n int) int {
+	if n <= 0 { return 0 }
+	return Inner(n - 1)
 }
 
-func Inner() int {
-	if false { return 1 }
-	return Outer() // mutual recursion with Outer
+func Inner(n int) int {
+	if n <= 0 { return 1 }
+	return Outer(n - 1) // mutual recursion with Outer
 }
 
 func init() {
-	_ = Outer()
+	_ = Outer(0)
 }
