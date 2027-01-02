@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/parser"
 	"io"
+	"os"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -59,20 +60,7 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			}
 		}
 		if len(modPkgPaths) == 0 { continue }
-		patterns := modPkgPaths
-		if dir := filepath.Dir(mod.modFile); dir != "." {
-			modPath := mod.path
-			patterns = make([]string, 0, len(modPkgPaths))
-			for _, p := range modPkgPaths {
-				rel := strings.TrimPrefix(p, modPath)
-				rel  = strings.TrimPrefix(rel, "/")
-				if rel == "" {
-					patterns = append(patterns, ".")
-				} else {
-					patterns = append(patterns, "./" + rel)
-				}
-			}
-		}
+
 		var buildFlags []string
 		if strings.TrimSpace(tags) != "" {
 			buildFlags = []string{"-tags", strings.TrimSpace(tags)}
@@ -87,6 +75,22 @@ func (rg *reportGenerator) primeCaches(ctx context.Context, tags string, pkgLoad
 			            packages.NeedSyntax   | // Fset, Syntax
 			            packages.NeedTypesInfo, // Fset, TypesInfo (requires NeedSyntax also be set)
 			Tests:      false,
+		}
+
+		patterns := modPkgPaths
+		if dir := filepath.Dir(mod.modFile); dir != "." {
+			cfg.Env  = append(os.Environ(), "GOWORK=off")
+			modPath := mod.path
+			patterns = make([]string, 0, len(modPkgPaths))
+			for _, p := range modPkgPaths {
+				rel := strings.TrimPrefix(p, modPath)
+				rel  = strings.TrimPrefix(rel, "/")
+				if rel == "" {
+					patterns = append(patterns, ".")
+				} else {
+					patterns = append(patterns, "./" + rel)
+				}
+			}
 		}
 
 		loadCh := make(chan loadResult, 1)
