@@ -107,8 +107,7 @@ jobs:
       - name: update coverage badge
         if: |
           always() &&
-          github.event_name == 'push' &&
-          (github.base_ref || github.ref_name) == 'main'
+          github.ref == 'refs/heads/main'
         env:
           GH_TOKEN:         ${{ secrets.GIST_SECRET                            }}
           COVERAGE_PERCENT: ${{ steps.coverage_report.outputs.coverage-percent }}
