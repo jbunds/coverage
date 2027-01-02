@@ -66,6 +66,7 @@ func loadPackage(t *testing.T, dir string) *packages.Package {
 		Context: t.Context(),
 		Mode:    packages.NeedSyntax | packages.NeedTypesInfo,
 		Dir:     dir,
+		Env:     append(os.Environ(), "GOWORK=off"),
 	}, ".")
 	if err != nil { t.Fatal(err) }
 
